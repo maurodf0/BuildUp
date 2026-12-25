@@ -38,11 +38,11 @@ const rows = computed(() => Array.from({ length: props.count }, (_, index) => ({
         class="text-lg" :class="(row.set ? row.set.id === editingId : row.index === activeIndex && !editingId) ? 'bg-(--selected) text-(--selected-text)' : ''"
         :aria-current="row.index === activeIndex && !row.set ? 'step' : undefined"
       >
-        <th scope="row" class="h-13 rounded-l-lg pl-3 font-medium">{{ row.index + 1 }}</th>
+        <th scope="row" class="h-13 rounded-l-2xl pl-3 font-medium">{{ row.index + 1 }}</th>
         <td class="text-muted">{{ row.before ? format.setValues(row.before, exercise) : $t('sets.none') }}</td>
-        <td v-if="row.set" colspan="2" class="rounded-r-lg p-0">
+        <td v-if="row.set" colspan="2" class="rounded-r-2xl p-0">
           <button
-            type="button" class="flex w-full min-h-13 items-center justify-between rounded-lg text-left font-semibold text-highlighted active:bg-muted transition-colors duration-100"
+            type="button" class="flex w-full min-h-13 items-center justify-between rounded-2xl text-left font-semibold text-highlighted active:bg-muted transition-colors duration-100"
             :aria-label="$t('sets.edit', { n: row.index + 1, values: format.setValues(row.set, exercise) })" @click="emit('edit', row.set)"
           >
             <span>
@@ -52,7 +52,7 @@ const rows = computed(() => Array.from({ length: props.count }, (_, index) => ({
             <span class="w-12 grid place-items-center"><UIcon name="i-lucide-check" class="size-6 text-(--done)" /></span>
           </button>
         </td>
-        <td v-else colspan="2" class="rounded-r-lg" :class="row.index === activeIndex && !editingId ? 'font-semibold' : 'text-dimmed'">
+        <td v-else colspan="2" class="rounded-r-2xl" :class="row.index === activeIndex && !editingId ? 'font-semibold' : 'text-dimmed'">
           {{ row.index === activeIndex && !editingId ? pending : $t('sets.none') }}
         </td>
       </tr>

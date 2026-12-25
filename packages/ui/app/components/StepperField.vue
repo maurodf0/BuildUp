@@ -18,10 +18,10 @@ const select = (e: FocusEvent) => (e.target as HTMLInputElement).select()
   <div class="min-w-0">
     <label :for="id" class="block text-sm text-muted mb-1">{{ label }}</label>
     <div
-      class="flex items-stretch h-14 rounded-lg bg-muted has-[input:focus-visible]:outline-2 outline-offset-0 outline-primary"
+      class="flex items-stretch h-14 rounded-2xl bg-muted has-[input:focus-visible]:outline-2 outline-offset-0 outline-primary"
       :class="{ 'ring-2 ring-error': error }"
     >
-      <button type="button" class="w-[48px] shrink-0 grid place-items-center rounded-l-lg text-toned active:bg-accented transition-colors duration-100" :aria-label="decrease" @click="emit('step', -1)">
+      <button type="button" class="w-[48px] shrink-0 grid place-items-center rounded-l-2xl text-toned active:bg-accented transition-colors duration-100" :aria-label="decrease" @click="emit('step', -1)">
         <UIcon name="i-lucide-minus" class="size-5" />
       </button>
       <input
@@ -31,7 +31,7 @@ const select = (e: FocusEvent) => (e.target as HTMLInputElement).select()
         :aria-invalid="!!error" :aria-describedby="error ? `${id}-error` : undefined"
         @focus="select" @keydown.enter="($event.target as HTMLInputElement).blur()"
       >
-      <button type="button" class="w-[48px] shrink-0 grid place-items-center rounded-r-lg text-toned active:bg-accented transition-colors duration-100" :aria-label="increase" @click="emit('step', 1)">
+      <button type="button" class="w-[48px] shrink-0 grid place-items-center rounded-r-2xl text-toned active:bg-accented transition-colors duration-100" :aria-label="increase" @click="emit('step', 1)">
         <UIcon name="i-lucide-plus" class="size-5" />
       </button>
     </div>

@@ -17,7 +17,8 @@ export interface Today {
   programVersionId: string
   content: ProgramContent
   day: Day
-  active: { id: string, done: number } | null
+  /** Serie registrate per ogni posto della scheda. */
+  active: { id: string, done: Record<string, number> } | null
   last: SessionSummary | null
   /** Serie migliore dell'ultima volta, per esercizio. */
   bests: Record<string, LoggedSet>
@@ -66,9 +67,10 @@ export function createRepository(db: SqlDriver) {
       if (!program) throw new Error('Nessuna scheda sul telefono')
       const content = programContentSchema.parse(JSON.parse(program.content))
       const [last] = await db.query<SessionRow>(`SELECT * FROM workout_session WHERE status = 'completed' ORDER BY ended_at DESC LIMIT 1`)
-      const [active] = await db.query<SessionRow & { done: number }>(
-        `SELECT w.*, (SELECT count(*) FROM set_log s WHERE s.session_id = w.id AND s.deleted_at IS NULL) AS done
-         FROM workout_session w WHERE w.status = 'active'`)
+      const [active] = await db.query<SessionRow>(`SELECT * FROM workout_session WHERE status = 'active'`)
+      const done = active
+        ? await db.query<{ slot_id: string, n: number }>('SELECT slot_id, count(*) AS n FROM set_log WHERE session_id = ? AND deleted_at IS NULL GROUP BY slot_id', [active.id])
+        : []
       const day = active ? toSummary(active).snapshot.day : nextDay(content, last?.day_id)
       const bests: Record<string, LoggedSet> = {}
       for (const { exerciseId } of daySlots(day)) {
@@ -81,7 +83,7 @@ export function createRepository(db: SqlDriver) {
         content,
         bests,
         day,
-        active: active ? { id: active.id, done: active.done } : null,
+        active: active ? { id: active.id, done: Object.fromEntries(done.map(d => [d.slot_id, d.n])) } : null,
         last: last ? toSummary(last) : null,
       }
     },

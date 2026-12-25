@@ -13,6 +13,8 @@ const sheet = ref<Sheet | null>(null)
 
 if (!store.session) await navigateTo('/', { replace: true })
 
+useTone(() => store.session?.dayId)
+
 const position = computed(() => store.slots.findIndex(s => s.id === store.slot?.id))
 const partners = computed(() => (store.block?.slots ?? []).filter(s => s.id !== store.slot?.id).map(s => store.exerciseOf(s).name).join(', '))
 const prescription = computed(() => {
@@ -45,7 +47,7 @@ async function finish() {
 </script>
 
 <template>
-  <div v-if="store.session && store.slot && store.exercise" class="h-dvh flex flex-col">
+  <div v-if="store.session && store.slot && store.exercise" class="h-dvh flex flex-col tone-halo">
     <header class="pt-(--inset-top)">
       <div class="mx-auto max-w-xl flex items-center gap-1 pl-1 pr-2 h-14">
         <NuxtLink to="/" class="size-12 grid place-items-center rounded-lg text-toned active:bg-muted" :aria-label="$t('workout.back')">
@@ -63,7 +65,7 @@ async function finish() {
 
     <main class="flex-1 overflow-y-auto overscroll-contain">
       <div class="mx-auto max-w-xl px-5 pt-5 pb-4">
-        <h1 class="text-2xl font-semibold tracking-tight text-highlighted">{{ store.exercise.name }}</h1>
+        <h1 class="text-[1.75rem] leading-tight font-bold tracking-tight text-highlighted">{{ store.exercise.name }}</h1>
         <p class="num mt-1 text-toned">{{ prescription }}</p>
         <p v-if="partners" class="mt-1 flex items-center gap-1.5 text-toned">
           <UIcon name="i-lucide-repeat" class="size-4 shrink-0" />{{ $t('workout.supersetWith', { names: partners }) }}

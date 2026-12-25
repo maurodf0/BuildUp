@@ -1,12 +1,12 @@
 export default defineAppConfig({
   ui: {
-    colors: { primary: 'cobalt', neutral: 'ash' },
+    colors: { primary: 'tone', neutral: 'ash' },
     icons: { close: 'i-lucide-x', loading: 'i-lucide-loader-circle' },
     button: {
-      slots: { base: 'rounded-lg font-semibold transition-colors duration-100' },
+      slots: { base: 'rounded-full font-semibold transition-colors duration-100' },
       variants: { size: { xl: { base: 'min-h-14 px-5 text-lg', leadingIcon: 'size-5' }, lg: { base: 'min-h-12 px-4 text-base', leadingIcon: 'size-5' } } },
       // Il bottone pieno resta acceso anche nel tema scuro.
-      compoundVariants: [{ color: 'primary', variant: 'solid', class: 'bg-(--action) text-white hover:bg-(--action-press) active:bg-(--action-press) disabled:bg-(--action) aria-disabled:bg-(--action)' }],
+      compoundVariants: [{ color: 'primary', variant: 'solid', class: 'tone-button text-white hover:brightness-95 active:brightness-85 transition-[filter]' }],
       defaultVariants: { size: 'lg' },
     },
     slideover: {
@@ -20,7 +20,7 @@ export default defineAppConfig({
         footer: 'px-5 pt-3 pb-[max(1.25rem,var(--inset-bottom))]',
         close: 'top-3 end-3 size-12 justify-center',
       },
-      variants: { side: { bottom: { content: 'max-h-[85dvh] rounded-t-2xl mx-auto max-w-xl' } } },
+      variants: { side: { bottom: { content: 'max-h-[85dvh] rounded-t-3xl mx-auto max-w-xl' } } },
     },
   },
 })

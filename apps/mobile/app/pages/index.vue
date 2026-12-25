@@ -9,9 +9,12 @@ const askAlert = ref(false)
 const today = computed(() => store.today!)
 const active = computed(() => today.value.active)
 const day = computed<Day>(() => today.value.day)
+const doneCount = computed(() => Object.values(active.value?.done ?? {}).reduce((a, b) => a + b, 0))
 const total = computed(() => day.value.blocks.flatMap(b => b.slots).reduce((n, s) => n + s.sets, 0))
 const count = computed(() => day.value.blocks.flatMap(b => b.slots).length)
 const exercise = (id: string) => today.value.content.exercises.find(e => e.id === id)!
+
+useTone(() => day.value.id)
 
 async function begin() {
   if (active.value) {
@@ -36,13 +39,13 @@ onMounted(() => store.loadToday())
 
 <template>
   <div class="min-h-dvh flex flex-col">
-    <PageField tone="action" :title="day.name">
+    <PageField :title="day.name" :day="day" :done="active?.done ?? {}">
       <p class="num">
-        <template v-if="active">{{ $t('today.progress', { done: active.done, total }) }}</template>
+        <template v-if="active">{{ $t('today.progress', { done: doneCount, total }) }}</template>
         <template v-else>{{ $t('today.summary', { exercises: count, sets: total, minutes: day.estimatedMinutes }) }}</template>
       </p>
       <ol class="mt-5 flex flex-wrap gap-x-5 gap-y-1" :aria-label="$t('today.sequence')">
-        <li v-for="d in today.content.days" :key="d.id" :aria-current="d.id === day.id ? 'step' : undefined" class="border-b-2 pb-1" :class="d.id === day.id ? 'border-white font-semibold' : 'border-transparent'">{{ d.name }}</li>
+        <li v-for="d in today.content.days" :key="d.id" :aria-current="d.id === day.id ? 'step' : undefined" class="flex items-center gap-2" :class="d.id === day.id ? 'font-bold' : 'opacity-90'"><span v-if="d.id === day.id" class="size-2 rounded-full bg-white" aria-hidden="true" />{{ d.name }}</li>
       </ol>
     </PageField>
     <main class="flex-1 w-full mx-auto max-w-xl px-5 pb-8">

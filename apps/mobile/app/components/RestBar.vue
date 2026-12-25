@@ -12,20 +12,20 @@ const fraction = computed(() => Math.min(1, Math.max(0, (props.timer.endsAt - no
 
 <template>
   <section class="relative overflow-hidden bg-(--rest) text-(--rest-text)" :aria-label="$t('rest.label')">
-    <div class="absolute inset-0 origin-left bg-(--rest-fill)" :style="{ transform: `scaleX(${fraction})` }" aria-hidden="true" />
+    <div class="absolute inset-0 [background:var(--rest-fill)]" :style="{ clipPath: `inset(0 ${(1 - fraction) * 100}% 0 0)` }" aria-hidden="true" />
     <div class="relative mx-auto max-w-xl flex items-center gap-1 pl-5 pr-2 min-h-16">
       <template v-if="left > 0">
         <p class="flex-1 flex items-baseline gap-2.5" role="timer">
           <span class="num text-3xl font-semibold" data-testid="rest-clock">{{ formatClock(left) }}</span>
           <span class="text-sm max-[359px]:sr-only">{{ $t('rest.label') }}</span>
         </p>
-        <button type="button" class="num size-12 rounded-lg font-semibold active:bg-black/10" :aria-label="$t('rest.less')" @click="emit('adjust', -15)">-15</button>
-        <button type="button" class="num size-12 rounded-lg font-semibold active:bg-black/10" :aria-label="$t('rest.more')" @click="emit('adjust', 15)">+15</button>
-        <button type="button" class="h-12 px-3 rounded-lg font-semibold active:bg-black/10" @click="emit('skip')">{{ $t('rest.skip') }}</button>
+        <button type="button" class="num size-12 rounded-full font-semibold active:bg-black/10" :aria-label="$t('rest.less')" @click="emit('adjust', -15)">-15</button>
+        <button type="button" class="num size-12 rounded-full font-semibold active:bg-black/10" :aria-label="$t('rest.more')" @click="emit('adjust', 15)">+15</button>
+        <button type="button" class="h-12 px-3 rounded-full font-semibold active:bg-black/10" @click="emit('skip')">{{ $t('rest.skip') }}</button>
       </template>
       <template v-else>
         <p class="flex-1 text-lg font-semibold" role="status">{{ $t('rest.done') }}</p>
-        <button type="button" class="size-12 grid place-items-center rounded-lg active:bg-black/10" :aria-label="$t('rest.close')" @click="emit('skip')">
+        <button type="button" class="size-12 grid place-items-center rounded-full active:bg-black/10" :aria-label="$t('rest.close')" @click="emit('skip')">
           <UIcon name="i-lucide-x" class="size-5" />
         </button>
       </template>

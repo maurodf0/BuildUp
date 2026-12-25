@@ -1,8 +1,9 @@
 <script setup lang="ts">
+import type { Day } from '@buildup/shared'
 import { Capacitor, SystemBars, SystemBarsStyle } from '@capacitor/core'
 
-/** Testata piena: cobalto per ciò che resta da fare, verde per ciò che è fatto. */
-defineProps<{ tone: 'action' | 'done', title: string }>()
+/** Testata nel colore del giorno, con la pila di serie come copertina. */
+defineProps<{ title: string, day?: Day, done: Record<string, number> }>()
 
 // Sul campo colorato orologio e batteria del telefono devono restare chiari.
 const native = Capacitor.isNativePlatform()
@@ -11,10 +12,11 @@ onBeforeUnmount(() => { if (native) void SystemBars.setStyle({ style: SystemBars
 </script>
 
 <template>
-  <header class="text-white" :class="tone === 'done' ? 'bg-(--done-field)' : 'bg-(--action)'">
-    <div class="mx-auto max-w-xl px-5 pt-[calc(var(--inset-top)+1.75rem)] pb-5">
-      <h1 class="text-4xl font-semibold tracking-tight mb-2">{{ title }}</h1>
+  <header class="tone-field text-white">
+    <div class="mx-auto max-w-xl px-5 pt-[calc(var(--inset-top)+2rem)] pb-20">
+      <h1 class="text-5xl font-bold tracking-tight mb-2">{{ title }}</h1>
       <slot />
+      <WorkoutStack v-if="day" class="mt-6" :day="day" :done="done" />
     </div>
   </header>
 </template>
