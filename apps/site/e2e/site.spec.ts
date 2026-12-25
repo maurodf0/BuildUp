@@ -30,6 +30,29 @@ test('la scheda scritta sul sito si ritrova nel pannello dopo l\'iscrizione', as
   expect(draft.days[0].blocks.at(-1).slots[0]).toMatchObject({ sets: 3, target: { min: 12, max: 12 }, load: '12.5' })
 })
 
+test('la serie registrata sul telefono si accende nella scheda del coach', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/')
+  const phone = page.getByRole('region', { name: 'Il telefono di chi alleni' })
+  await expect(page.getByText('5 serie fatte su 11')).toBeVisible()
+  await phone.getByRole('button', { name: 'Registra serie 2' }).click()
+  await expect(page.getByText('6 serie fatte su 11')).toBeVisible()
+  await page.getByLabel('Scrivi il prossimo esercizio').fill('stacco 3x5 100')
+  await page.keyboard.press('Enter')
+  await expect(phone.getByRole('listitem')).toHaveCount(3)
+  await expect(page.getByText('6 serie fatte su 14')).toBeVisible()
+})
+
+test('la dimostrazione si ferma appena si tocca la scheda', async ({ page }) => {
+  await page.goto('/')
+  await page.getByLabel('Scrivi il prossimo esercizio').click()
+  await page.waitForTimeout(4200)
+  await expect(list(page)).toHaveCount(3)
+  await page.reload()
+  await expect(list(page)).toHaveCount(4, { timeout: 8000 })
+  await expect(page.getByText('7 serie fatte su 14')).toBeVisible()
+})
+
 test('un esercizio sconosciuto spiega cosa fare', async ({ page }) => {
   await page.goto('/')
   await page.getByLabel('Scrivi il prossimo esercizio').fill('zzz 3x5')
@@ -41,13 +64,14 @@ test('un esercizio sconosciuto spiega cosa fare', async ({ page }) => {
 test('prova offline: le serie aspettano sul telefono e poi arrivano', async ({ page }) => {
   await page.goto('/')
   await page.getByRole('switch', { name: 'Stacca la rete' }).click()
-  await page.getByRole('button', { name: 'Registra serie 2' }).click()
-  await page.getByRole('button', { name: 'Registra serie 3' }).click()
+  await page.locator('#allena').getByRole('button', { name: 'Registra serie 2' }).click()
+  await expect(page.locator('#allena').getByText(/^1:(30|2\d)$/)).toBeVisible()
+  await page.locator('#allena').getByRole('button', { name: 'Registra serie 3' }).click()
   await expect(page.getByText('Salvato sul telefono, 2 da inviare')).toBeVisible()
   await expect(page.getByText('1 serie su 17 arrivate')).toBeVisible()
   await page.getByRole('button', { name: 'Chiudi l\'app' }).click()
   await page.getByRole('button', { name: 'Riapri l\'app' }).click()
-  await expect(page.getByRole('button', { name: 'Registra serie 4' })).toBeVisible()
+  await expect(page.locator('#allena').getByRole('button', { name: 'Registra serie 4' })).toBeVisible()
   await page.getByRole('switch', { name: 'Riattacca la rete' }).click()
   await expect(page.getByText('3 serie su 17 arrivate')).toBeVisible()
 })

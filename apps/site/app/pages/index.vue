@@ -32,13 +32,12 @@ useHead({
     </SiteHeader>
 
     <main id="contenuto">
-      <section id="scrivi" class="wrap pt-12 md:pt-20 pb-20 md:pb-28">
-        <h1 class="text-[clamp(2.625rem,6.6vw,5.5rem)] leading-[1] tracking-[-0.035em] font-bold text-ink"><span class="block">La scheda in pochi minuti.</span> <span class="block">Nessuna serie persa.</span></h1>
-        <div class="mt-7 mb-12 md:mb-16 grid md:grid-cols-[minmax(0,34rem)_auto] md:justify-between items-end gap-x-10 gap-y-6">
-          <p class="text-xl text-pretty">Il pannello per personal trainer, con l'app per chi alleni. Funziona anche nella palestra dove il telefono non prende.</p>
-          <div class="flex flex-wrap items-center gap-x-5 gap-y-2 max-sm:flex-col"><p class="max-sm:order-last text-quiet">Senza carta</p><a :href="href" class="pill pill-main max-sm:w-full">Prova gratis per 14 giorni</a></div>
-        </div>
-        <PlanWriter />
+      <section id="scrivi" class="wrap pt-10 md:pt-12 pb-20 md:pb-28">
+        <PlanWriter>
+          <h1 class="text-[clamp(2.375rem,5vw,4.25rem)] leading-[1.02] tracking-[-0.035em] font-bold text-ink text-balance">Scrivi la scheda. Chi alleni la segue dal telefono.</h1>
+          <p class="mt-5 text-xl text-pretty max-w-[38rem]">Il programma per personal trainer. Ogni serie fatta in palestra arriva a te, anche se lì il telefono non prende.</p>
+          <a :href="href" class="mt-7 pill pill-main max-sm:w-full">Prova 14 giorni, senza carta</a>
+        </PlanWriter>
       </section>
 
       <section id="allena" class="bg-soft">

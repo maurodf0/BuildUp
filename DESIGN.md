@@ -32,7 +32,7 @@ Denso e calmo: il colore non riempie, segna. Una fascia (`tone-rail`) e la pila 
 
 ## Sito promozionale
 
-Bianco e nero, un solo blu. Il colore non decora: segna l'azione principale, la riga che hai appena scritto e le serie arrivate al coach. L'apertura è una scheda vera, con righe sottili come un foglio, e la riga successiva è quella in cui scrivi. Una sola sezione scura, quella finale. Nessun numero, cliente o giudizio inventato.
+Bianco e nero, un solo blu. Il colore non decora: segna l'azione principale, la riga che hai appena scritto e le serie arrivate al coach. L'apertura mostra i due lati del prodotto collegati: la scheda del coach, in cui si scrive davvero, e il telefono di chi si allena, unico oggetto acceso della pagina. Ogni serie registrata lì si accende nella scheda. Una dimostrazione di quattro secondi parte una volta, si ferma al primo tocco e non parte con prefers-reduced-motion. Una sola sezione scura, quella finale. Nessun numero, cliente o giudizio inventato.
 
 ## Grafici
 

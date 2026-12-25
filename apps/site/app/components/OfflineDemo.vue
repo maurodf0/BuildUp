@@ -66,7 +66,7 @@ watch(online, send)
             <tbody><tr v-for="(s, i) in SETS" :key="i" class="h-12 text-lg border-t border-line"><td class="text-ink">{{ i + 1 }}</td><td class="text-quiet">{{ s.before }}</td><td class="text-ink" :class="i <= done ? 'font-bold' : ''">{{ i <= done ? s.now : '-' }}</td><td><LineIcon v-if="i < done" name="check" :class="i < sent ? 'text-(--mark)' : 'text-ink'" /></td></tr></tbody>
           </table>
         </div>
-        <p v-if="left" class="num flex items-baseline gap-3 px-6 py-3 bg-soft text-ink"><strong class="text-2xl">{{ formatClock(left * 1000) }}</strong>Recupero</p>
+        <p v-if="left" class="num flex items-baseline gap-3 px-6 py-3 bg-soft text-ink"><strong class="text-2xl">{{ formatClock(left) }}</strong>Recupero</p>
         <div class="p-4">
           <button v-if="done < SETS.length" type="button" class="num pill pill-main w-full" @click="register">Registra serie {{ done + 1 }}</button>
           <button v-else type="button" class="pill w-full bg-soft text-ink" @click="restart">Ricomincia la prova</button>
