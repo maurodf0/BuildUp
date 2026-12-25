@@ -29,7 +29,7 @@ background:radial-gradient(70% 52% at 104% 100%,${glow},color-mix(in oklab,${glo
 .brand{display:flex;align-items:center;gap:${unit * 1.6}px;font-weight:800;font-size:${unit * (wide ? 5.4 : 4)}px;letter-spacing:-.02em}
 svg{width:1.3em}h1{font-size:${unit * (wide ? 10.5 : 11)}px;line-height:1;letter-spacing:-.035em;font-weight:800;text-wrap:balance}
 p{font-size:${unit * (wide ? 5 : 4)}px;line-height:1.3;font-weight:500;margin-top:.8em;text-wrap:pretty}
-.stack{align-self:${wide ? 'center' : 'end'};display:grid;gap:${unit * 1.4}px;${wide ? '' : `padding-top:${unit * 5}px`}}.row{display:flex;gap:${unit * 0.9}px}.row i{flex:1;height:${unit * (wide ? 8.5 : 6.6)}px;border-radius:99px;background:#fff}.row i.no{opacity:.32}
+.stack{align-self:${wide ? 'center' : 'end'};display:grid;gap:${unit * 1.4}px;${wide ? '' : `padding-top:${unit * 5}px`}}.row{display:flex;gap:${unit * 0.9}px}.row i{flex:1;height:${unit * (wide ? 8.5 : h / w > 1.6 ? 6.6 : 4.4)}px;border-radius:99px;background:#fff}.row i.no{opacity:.32}
 .cta{display:inline-block;background:#fff;color:${deep};font-weight:800;border-radius:99px;font-size:${unit * (wide ? 4.8 : 4)}px;padding:.75em 1.4em;margin-top:${unit * (wide ? 5 : 6)}px;justify-self:start}
 .copy{display:flex;flex-direction:column;align-items:flex-start;${wide ? 'justify-content:space-between' : ''}}h1{margin-top:${wide ? 0 : unit * 8}px}
 </style><body>${(() => {
