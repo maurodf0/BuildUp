@@ -32,9 +32,13 @@ jobs:
         run: pnpm build
       - name: Archivio S3 e secondo database
         run: |
-          docker run -d -p 9100:9000 minio/minio server /data
+          cd "$RUNNER_TEMP"
+          curl -sSfo minio.conda https://conda.anaconda.org/conda-forge/linux-64/minio-server-2025.01.20.14.49.07-hbcca054_2.conda
+          echo "7d67dd77d913a718e5642c84894311974e3b188032c2efe9d821c80f416b4019  minio.conda" | sha256sum -c
+          unzip -q minio.conda && zstd -dc pkg-minio-server-*.tar.zst | tar x bin/minio
+          nohup ./bin/minio server data --address :9100 > minio.log 2>&1 &
           PGPASSWORD=buildup createdb -h localhost -p 5499 -U buildup buildup_e2e
-          for i in $(seq 30); do curl -sf localhost:9100/minio/health/live && break; sleep 1; done
+          for i in $(seq 30); do curl -sf localhost:9100/minio/health/live && exit 0; sleep 1; done; exit 1
       - name: Test unitari e di integrazione
         env: { TEST_S3_ENDPOINT: 'http://localhost:9100' }
         run: pnpm test
