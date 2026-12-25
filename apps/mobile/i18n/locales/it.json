@@ -24,7 +24,12 @@
     "start": "Inizia allenamento",
     "resume": "Riprendi allenamento",
     "sequence": "Giorni della scheda",
-    "best": "Ultima volta {values}"
+    "best": "Ultima volta {values}",
+    "emptyTitle": "Quasi pronto",
+    "emptyText": "{coach} sta preparando la tua scheda. Comparirà qui appena pubblicata.",
+    "check": "Controlla ora",
+    "demo": "Esempio, salvato solo su questo telefono",
+    "week": "Settimana {n} di {total}"
   },
   "workout": {
     "back": "Torna a oggi",
@@ -37,7 +42,8 @@
   "prescription": {
     "rir": "RIR {n}",
     "tempo": "tempo {tempo}",
-    "rest": "recupero {time}"
+    "rest": "recupero {time}",
+    "rpe": "RPE {n}"
   },
   "sets": {
     "caption": "Serie di {name}",
@@ -135,5 +141,184 @@
     "back": "Torna a oggi",
     "sets": "{n} serie",
     "minutes": "in {n} minuto | in {n} minuti"
+  },
+  "video": {
+    "action": "Video"
+  },
+  "nav": {
+    "main": "Navigazione principale",
+    "today": "Oggi",
+    "progress": "Progressi",
+    "checks": "Check",
+    "profile": "Profilo"
+  },
+  "sync": {
+    "title": "Sincronizzazione",
+    "done": "Sincronizzato",
+    "running": "In sincronizzazione",
+    "attention": "Da controllare nel profilo",
+    "expired": "Accedi di nuovo per inviare",
+    "pending": "Una modifica da inviare | Una modifica da inviare | {n} modifiche da inviare",
+    "last": "Ultima volta {when}",
+    "now": "Sincronizza ora",
+    "signIn": "Accedi di nuovo",
+    "set": "serie {n}",
+    "conflict": "Allenamento del {when}. La serie è stata corretta anche su un altro telefono: quale valore tieni?",
+    "mine": "Su questo telefono",
+    "theirs": "Sull'altro telefono",
+    "deleted": "Eliminata",
+    "rejected": "Nessun problema | Un dato non è stato accettato dal server. È ancora su questo telefono. | {n} dati non sono stati accettati dal server. Sono ancora su questo telefono.",
+    "retry": "Riprova a inviare"
+  },
+  "access": {
+    "title": {
+      "start": "Il tuo allenamento, anche senza rete",
+      "code": "Il tuo codice",
+      "signup": "Crea il tuo account",
+      "signin": "Accedi"
+    },
+    "text": {
+      "start": "La scheda la prepara chi ti allena. Tu registri ogni serie.",
+      "code": "Sono 10 caratteri. Li trovi nell'invito di chi ti allena.",
+      "signup": "Serve a ritrovare i tuoi allenamenti se cambi telefono.",
+      "signin": "Con l'email usata la prima volta."
+    },
+    "back": "Indietro",
+    "again": "Accedi di nuovo",
+    "againText": "La sessione è scaduta. Gli allenamenti sono ancora sul telefono.",
+    "invitedBy": "{coach} ti ha invitato",
+    "haveCode": "Ho un codice",
+    "haveAccount": "Ho già un account",
+    "demo": "Prova con dati di esempio",
+    "code": "Codice d'invito",
+    "next": "Continua",
+    "name": "Nome",
+    "email": "Email",
+    "password": "Password",
+    "newPassword": "Password, almeno 10 caratteri",
+    "already": "Ho già un account",
+    "create": "Crea account",
+    "enter": "Accedi",
+    "server": "Indirizzo del server (versione di prova)"
+  },
+  "problem": {
+    "network": "Il server non risponde. Controlla la connessione e riprova: quello che hai scritto resta qui.",
+    "unknown": "Qualcosa non ha funzionato. Riprova tra poco.",
+    "429": "Troppi tentativi. Aspetta un minuto e riprova.",
+    "401": "Accedi di nuovo.",
+    "bad_url": "Scrivi un indirizzo completo, che inizia con https.",
+    "invite_invalid": "Codice non valido o scaduto. Chiedine uno nuovo a chi ti allena.",
+    "invalid_input": "Controlla i campi: qualcosa non è valido.",
+    "invalid_email_or_password": "Email o password non corrette.",
+    "user_already_exists_use_another_email": "Esiste già un account con questa email. Accedi.",
+    "password_too_short": "La password deve avere almeno 10 caratteri.",
+    "coach_account": "Questo è un account da coach: usa il pannello sul web.",
+    "no_invite": "Questo account non è ancora collegato a un coach. Entra con il codice d'invito.",
+    "other_account": "Su questo telefono ci sono gli allenamenti di un'altra persona. Prima deve uscire dal suo profilo.",
+    "already_client": "Questo account è già collegato a un coach.",
+    "wrong_password": "Password non corretta.",
+    "consent_required": "Serve il tuo consenso. Puoi darlo dal profilo.",
+    "storage_not_configured": "L'archivio delle foto non è ancora attivo.",
+    "answers_incomplete": "Mancano alcune risposte."
+  },
+  "consent": {
+    "accept": "Acconsento",
+    "withdraw": "Puoi ritirare il consenso quando vuoi, dal profilo.",
+    "on": "Consenso dato",
+    "off": "Consenso non dato",
+    "health": {
+      "short": "Misure e check",
+      "title": "Misure e risposte ai check",
+      "text": "Peso, misure e risposte possono dire qualcosa sulla tua salute. Li vede solo chi ti allena, per adattare la scheda."
+    },
+    "photos": {
+      "short": "Foto dei progressi",
+      "title": "Foto dei progressi",
+      "text": "Le foto sono private: le vedete solo tu e chi ti allena. Prima dell'invio togliamo posizione e altri dati nascosti."
+    }
+  },
+  "progress": {
+    "month": "Nessun allenamento negli ultimi 30 giorni | Un allenamento negli ultimi 30 giorni | {n} allenamenti negli ultimi 30 giorni",
+    "lifts": "Carichi",
+    "measures": "Misure",
+    "photos": "Foto",
+    "records": "Record",
+    "none": "Ancora nessun carico",
+    "noneText": "Concludi un allenamento con pesi: qui vedrai come cambiano.",
+    "noMeasure": "Nessuna misura registrata.",
+    "add": "Aggiungi misura",
+    "addText": "Vale per oggi. Una nuova misura nello stesso giorno sostituisce la precedente.",
+    "save": "Salva misura"
+  },
+  "measure": {
+    "weight": "Peso",
+    "waist": "Vita",
+    "chest": "Torace",
+    "hips": "Fianchi",
+    "arm": "Braccio",
+    "thigh": "Coscia"
+  },
+  "pose": {
+    "front": "Fronte",
+    "side": "Lato",
+    "back": "Retro"
+  },
+  "photos": {
+    "failed": "Foto non inviata. Controlla la connessione e riprova.",
+    "alt": "{pose}, {date}",
+    "none": "Nessuna foto.",
+    "delete": "Elimina foto",
+    "unavailable": "Le foto non sono ancora disponibili."
+  },
+  "checks": {
+    "summary": "Nessun check da compilare | Un check da compilare | {n} check da compilare",
+    "open": "nessuno da compilare | uno da compilare | {n} da compilare",
+    "questions": "Nessuna domanda | Una domanda | {n} domande",
+    "from": "dal {date}",
+    "sent": "Inviati",
+    "replied": "Risposta",
+    "none": "Qui troverai le domande di chi ti allena.",
+    "demo": "I check arrivano da chi ti allena: nell'esempio non ci sono.",
+    "back": "Torna ai check",
+    "replyFrom": "Risposta di {coach}",
+    "optional": "facoltativa",
+    "yes": "Sì",
+    "no": "No",
+    "outOfTen": "{n} su 10",
+    "photos": "Nessuna foto | Una foto inviata | {n} foto inviate",
+    "missing": "Manca la risposta",
+    "incomplete": "Mancano alcune risposte: le trovi segnate.",
+    "send": "Invia"
+  },
+  "profile": {
+    "demoTitle": "Esempio",
+    "demoText": "Scheda e storico sono inventati. Quello che registri resta solo su questo telefono.",
+    "coach": "Ti allena {coach}",
+    "look": "Aspetto e avvisi",
+    "system": "Automatico",
+    "light": "Chiaro",
+    "dark": "Scuro",
+    "enable": "Attiva",
+    "alert": {
+      "unknown": "Non attivo",
+      "granted": "Attivo",
+      "inexact": "Può tardare: mancano gli allarmi precisi",
+      "denied": "Notifiche bloccate nelle impostazioni del telefono"
+    },
+    "privacy": "I tuoi dati",
+    "export": "Scarica i tuoi dati",
+    "exportText": "Un file con allenamenti, misure e check",
+    "delete": "Elimina account",
+    "deleteTitle": "Eliminare l'account?",
+    "deleteText": "Si cancellano allenamenti, misure, check e foto, anche dal server. Non si può annullare.",
+    "password": "Conferma con la password",
+    "deleteAction": "Elimina per sempre",
+    "leave": "Esci",
+    "leaveText": "I tuoi allenamenti sono al sicuro sul server: li ritrovi al prossimo accesso.",
+    "leaveUnsent": "Tutto inviato. | Una modifica non è ancora arrivata al server. Se esci ora va persa. | {n} modifiche non sono ancora arrivate al server. Se esci ora vanno perse.",
+    "leaveAnyway": "Esci e perdi le modifiche",
+    "leaveDemo": "Esci dall'esempio",
+    "leaveDemoText": "Le serie registrate nell'esempio verranno cancellate.",
+    "leaveDemoAction": "Esci e cancella"
   }
 }

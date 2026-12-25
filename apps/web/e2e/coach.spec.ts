@@ -23,8 +23,8 @@ const test = base.extend<{ coach: { page: Page, api: APIRequestContext, clientId
     expect(errors).toEqual([])
   },
 })
-const newProgram = async (coach: { api: APIRequestContext, page: Page, clientId: string, templates: { id: string }[] }, template = 0) => {
-  const { id } = await post(coach.api, '/api/v1/programs', { name: 'Prova', clientId: coach.clientId, copyOf: coach.templates[template]!.id })
+const newProgram = async (coach: { api: APIRequestContext, page: Page, clientId: string, templates: { id: string, name: string }[] }, template = 0) => {
+  const { id } = await post(coach.api, '/api/v1/programs', { name: 'Prova', clientId: coach.clientId, copyOf: coach.templates.find(t => t.name.startsWith(template === 0 ? 'Tre' : 'Quattro'))!.id })
   await coach.page.goto(`/schede/${id}`)
   await expect(coach.page.getByLabel('Nome del giorno 1')).toBeVisible()
   return { id: id as string, read: async () => (await coach.api.get(`/api/v1/programs/${id}`)).json() }
@@ -53,7 +53,7 @@ test('dall\'iscrizione alla scheda pubblicata, solo dall\'interfaccia', async ({
 
 test('accettazione 6: 4 giorni da 6 esercizi partendo da un modello, tutto da tastiera', async ({ coach }) => {
   const { page } = coach
-  const program = await newProgram(coach, coach.templates.findIndex(t => t.name.startsWith('Quattro')))
+  const program = await newProgram(coach, 1)
   const started = Date.now()
   // Personalizza carico e sforzo di tutte le 24 righe, scendendo colonna per colonna.
   for (const [col, value] of [['load', '12,5'], ['effort', '2']] as const) {

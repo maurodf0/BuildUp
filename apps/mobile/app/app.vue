@@ -3,6 +3,8 @@ import { App } from '@capacitor/app'
 import { Capacitor } from '@capacitor/core'
 
 const store = useWorkoutStore()
+const account = useAccountStore()
+const sync = useSyncStore()
 const alert = useRestAlert()
 const router = useRouter()
 const route = useRoute()
@@ -11,13 +13,17 @@ const state = ref<'opening' | 'ready' | 'failed'>('opening')
 async function open() {
   state.value = 'opening'
   try {
+    await account.boot()
     await store.loadToday()
+    await sync.load()
+    if (account.mode === 'none' && route.path !== '/accesso') await router.replace('/accesso')
     // Un allenamento aperto si riprende da dove era, senza passaggi intermedi.
-    if (store.today!.active) {
-      await store.resume(store.today!.active.id)
+    if (store.today?.active) {
+      await store.resume(store.today.active.id)
       await router.replace('/allenamento')
     }
     state.value = 'ready'
+    void sync.run(true)
   }
   catch {
     state.value = 'failed'
@@ -27,7 +33,16 @@ async function open() {
 onMounted(async () => {
   void open()
   void alert.refresh().catch(() => undefined)
+  window.addEventListener('online', () => void sync.run(true))
+  document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && void sync.run(true))
   if (!Capacitor.isNativePlatform()) return
+  // Link d'invito: buildup://invito/CODICE
+  const follow = (url?: string) => {
+    const code = url && /^buildup:\/\/invito\/([A-Za-z0-9-]{10,12})$/.exec(url)?.[1]
+    if (code && account.mode !== 'account') void router.push({ path: '/accesso', query: { codice: code } })
+  }
+  await App.addListener('appUrlOpen', ({ url }) => follow(url))
+  void App.getLaunchUrl().then(launch => follow(launch?.url))
   await App.addListener('resume', () => void alert.refresh().catch(() => undefined))
   await App.addListener('backButton', () => {
     // Il tasto Indietro chiude prima il pannello aperto, poi la schermata, infine l'app.
@@ -46,7 +61,7 @@ onMounted(async () => {
       <p class="text-toned">{{ $t('boot.failedBody') }}</p>
       <UButton size="xl" block :label="$t('boot.retry')" @click="open" />
     </main>
-    <NuxtPage v-else-if="state === 'ready'" />
+    <NuxtLayout v-else-if="state === 'ready'"><NuxtPage /></NuxtLayout>
     <main v-else class="min-h-dvh mx-auto max-w-xl px-5 pt-[calc(var(--inset-top)+1.5rem)]" aria-busy="true">
       <p class="sr-only">{{ $t('boot.opening') }}</p>
       <div class="h-9 w-40 rounded bg-muted" />

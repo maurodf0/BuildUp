@@ -169,7 +169,7 @@ const pendingChecks = computed(() => data.value?.checks.filter(c => c.submittedA
               </NuxtLink>
               <p v-else class="text-muted">{{ t(data.joined ? 'today.neverTrained' : 'client.notJoined') }}</p>
             </section>
-            <section v-if="lift && lift.points.length > 1" class="lg:col-span-2 max-w-3xl"><LineChart :points="lift.points" :label="lift.name" unit="kg" /></section>
+            <section v-if="lift && lift.points.length > 1" class="lg:col-span-2 max-w-3xl"><LineChart :date="date" :decimal="decimal" :points="lift.points" :label="lift.name" unit="kg" /></section>
           </div>
 
           <div v-else-if="view === 'schede'">
@@ -216,11 +216,11 @@ const pendingChecks = computed(() => data.value?.checks.filter(c => c.submittedA
                   </li>
                 </ul>
               </div>
-              <LineChart :key="lift.id" :points="lift.points" :label="t('client.bestSet', { name: lift.name })" unit="kg" />
+              <LineChart :key="lift.id" :date="date" :decimal="decimal" :points="lift.points" :label="t('client.bestSet', { name: lift.name })" unit="kg" />
             </section>
             <section v-if="measures.length">
               <h2 class="text-lg font-semibold text-highlighted mb-4">{{ t('client.measures') }}</h2>
-              <div class="grid gap-10 lg:grid-cols-2"><LineChart v-for="m in measures" :key="m.kind" :points="m.points" :label="t(`measure.${m.kind}`)" :unit="m.kind === 'weight' ? 'kg' : 'cm'" /></div>
+              <div class="grid gap-10 lg:grid-cols-2"><LineChart v-for="m in measures" :key="m.kind" :date="date" :decimal="decimal" :points="m.points" :label="t(`measure.${m.kind}`)" :unit="m.kind === 'weight' ? 'kg' : 'cm'" /></div>
             </section>
             <section v-if="photos.length || photosError">
               <h2 class="text-lg font-semibold text-highlighted mb-3">{{ t('client.photos') }}</h2>

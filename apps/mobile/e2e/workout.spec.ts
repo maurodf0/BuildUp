@@ -7,6 +7,7 @@ import type { Page } from '@playwright/test'
 
 const start = async (page: Page) => {
   await page.goto('/')
+  await page.getByRole('button', { name: 'Prova con dati di esempio' }).click()
   await page.getByRole('button', { name: 'Inizia allenamento' }).click()
   await expect(page.getByTestId('register')).toBeVisible()
 }

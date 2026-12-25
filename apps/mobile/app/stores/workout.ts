@@ -9,6 +9,7 @@ export type FieldError = DecimalError | 'amount'
 export const useWorkoutStore = defineStore('workout', () => {
   const nuxt = useNuxtApp()
   const alert = useRestAlert()
+  const sync = useSyncStore()
 
   const today = shallowRef<Today | null>(null)
   const session = shallowRef<SessionDetail | null>(null)
@@ -44,6 +45,7 @@ export const useWorkoutStore = defineStore('workout', () => {
       await job(db)
       if (session.value) session.value = await db.session(session.value.id)
       saving.value = 'saved'
+      sync.request()
       return true
     }
     catch {
@@ -72,6 +74,18 @@ export const useWorkoutStore = defineStore('workout', () => {
 
   async function loadToday() {
     today.value = await (await repo()).today()
+  }
+
+  /** Dopo uno scaricamento: si aggiorna ciò che si vede, mai ciò che si sta scrivendo. */
+  async function refresh() {
+    await loadToday()
+    const busy = () => saving.value === 'saving'
+    if (!session.value || busy()) return
+    const latest = await (await repo()).session(session.value.id)
+    if (busy()) return
+    const before = openIndex.value
+    session.value = latest?.status === 'active' ? latest : null
+    if (session.value && openIndex.value !== before && !editing.value) fillInput()
   }
 
   async function resume(id: string) {
@@ -204,7 +218,7 @@ export const useWorkoutStore = defineStore('workout', () => {
 
   return {
     today, session, past, saving, editing, input, errors, steps, slots, slot, block, exercise, previousSets, openIndex, upcoming, remaining,
-    setsOf, exerciseOf, exerciseById, loadToday, resume, start, register, edit, saveEdit, removeEdited, type, step, goTo,
+    setsOf, exerciseOf, exerciseById, loadToday, refresh, resume, start, register, edit, saveEdit, removeEdited, type, step, goTo,
     adjustRest, skipRest, saveNote, substitute, finish,
   }
 })

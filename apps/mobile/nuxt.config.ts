@@ -11,6 +11,8 @@ export default defineNuxtConfig({
       meta: [{ name: 'format-detection', content: 'telephone=no' }],
     },
   },
+  /** Indirizzo del server, fissato in compilazione: NUXT_PUBLIC_API_URL. Vuoto nelle versioni di prova, che lo chiedono. */
+  runtimeConfig: { public: { apiUrl: '' } },
   compatibilityDate: '2026-12-01',
   vite: {
     optimizeDeps: { exclude: ['@sqlite.org/sqlite-wasm'] },
@@ -24,4 +26,5 @@ export default defineNuxtConfig({
     detectBrowserLanguage: false,
     locales: [{ code: 'it', language: 'it-IT', name: 'Italiano', file: 'it.json' }],
   },
+  icon: { clientBundle: { scan: true, icons: ['check', 'chevron-down', 'search'].map(i => `lucide:${i}`) } },
 })

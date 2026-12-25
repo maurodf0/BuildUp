@@ -10,10 +10,15 @@ const alert = useRestAlert()
 const format = useFormat()
 const { t } = useI18n()
 const sheet = ref<Sheet | null>(null)
+const saveState = useSaveState()
+definePageMeta({ layout: 'focus' })
 
 if (!store.session) await navigateTo('/', { replace: true })
 
 useTone(() => store.session?.dayId)
+// Conclusa da un altro telefono mentre era aperta qui.
+watch(() => store.session, s => !s && !leaving && navigateTo('/', { replace: true }))
+let leaving = false
 
 const position = computed(() => store.slots.findIndex(s => s.id === store.slot?.id))
 const partners = computed(() => (store.block?.slots ?? []).filter(s => s.id !== store.slot?.id).map(s => store.exerciseOf(s).name).join(', '))
@@ -23,6 +28,7 @@ const prescription = computed(() => {
   return [
     format.target(slot, exercise),
     slot.rir !== undefined && t('prescription.rir', { n: slot.rir }),
+    slot.rpe !== undefined && t('prescription.rpe', { n: format.decimal(String(slot.rpe)) }),
     slot.tempo && t('prescription.tempo', { tempo: slot.tempo }),
     t('prescription.rest', { time: formatClock(block.restSeconds) }),
   ].filter(Boolean).join(', ')
@@ -39,7 +45,8 @@ async function register() {
   if (await store.register() && Capacitor.isNativePlatform()) void Haptics.impact({ style: ImpactStyle.Medium })
 }
 async function finish() {
-  const id = await store.finish()
+  leaving = true
+  const id = await store.finish().finally(() => { leaving = false })
   if (id === null) return
   sheet.value = null
   await navigateTo(id ? `/riepilogo/${id}` : '/', { replace: true })
@@ -53,7 +60,7 @@ async function finish() {
         <NuxtLink to="/" class="size-12 grid place-items-center rounded-lg text-toned active:bg-muted" :aria-label="$t('workout.back')">
           <UIcon name="i-lucide-arrow-left" class="size-6" />
         </NuxtLink>
-        <SaveStatus class="flex-1" :state="store.saving" :label="$t(`save.${store.saving}`)" />
+        <SaveStatus class="flex-1" :state="saveState.state" :label="saveState.label" />
         <UButton variant="ghost" color="neutral" trailing-icon="i-lucide-list" :label="$t('workout.position', { n: position + 1, total: store.slots.length })" :aria-label="$t('workout.openList', { n: position + 1, total: store.slots.length })" class="num" @click="sheet = 'list'" />
       </div>
       <div class="mx-auto max-w-xl flex gap-1 px-5" aria-hidden="true">
@@ -83,6 +90,7 @@ async function finish() {
 
         <div class="mt-3 -mx-3 flex flex-wrap">
           <UButton variant="ghost" color="neutral" icon="i-lucide-history" :label="$t('history.action')" class="px-3" @click="sheet = 'history'" />
+          <UButton v-if="store.exercise.videoUrl" variant="ghost" color="neutral" icon="i-lucide-play" :label="$t('video.action')" :to="store.exercise.videoUrl" external target="_blank" rel="noreferrer" class="px-3" />
           <UButton v-if="store.slot.alternatives.length" variant="ghost" color="neutral" icon="i-lucide-arrow-left-right" :label="$t('substitute.action')" class="px-3" @click="sheet = 'substitute'" />
           <UButton variant="ghost" color="neutral" icon="i-lucide-pencil-line" :label="$t('note.action')" class="px-3" @click="sheet = 'note'" />
         </div>

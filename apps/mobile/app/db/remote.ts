@@ -1,0 +1,27 @@
+import { checkAnswersSchema, checkQuestionsSchema, daySnapshotSchema, decimalSchema, measurementKindSchema, programContentSchema } from '@buildup/shared'
+import { z } from 'zod'
+
+/** Ciò che il server manda al telefono. Una risposta malformata non entra nel database. */
+const setSchema = z.object({
+  id: z.uuid(), slotId: z.string(), exerciseId: z.string(), setIndex: z.int(), weightKg: decimalSchema.nullable(),
+  amount: z.int(), performedAt: z.number(), rev: z.int(),
+})
+export const remoteCheckSchema = z.object({
+  id: z.uuid(), name: z.string(), questions: checkQuestionsSchema, dueOn: z.string(), answers: checkAnswersSchema.nullable(),
+  submittedAt: z.string().nullable(), reply: z.string().nullable(), repliedAt: z.string().nullable(),
+})
+export type RemoteCheck = z.infer<typeof remoteCheckSchema>
+export const remoteStateSchema = z.object({
+  coach: z.string(),
+  program: z.object({ id: z.uuid(), programId: z.uuid(), number: z.int(), content: programContentSchema, publishedAt: z.number() }).nullable(),
+  sessions: z.array(z.object({
+    id: z.uuid(), dayId: z.string(), programVersionId: z.uuid(), snapshot: daySnapshotSchema, startedAt: z.number(), endedAt: z.number().nullable(),
+    status: z.enum(['active', 'completed']), slots: z.record(z.string(), z.object({ note: z.string().optional(), substituteId: z.string().optional() })), sets: z.array(setSchema),
+  })),
+  checks: z.array(remoteCheckSchema),
+  measurements: z.array(z.object({ id: z.uuid(), kind: measurementKindSchema, value: decimalSchema, measuredOn: z.string() })),
+  consents: z.array(z.object({ kind: z.enum(['health', 'photos']), textVersion: z.string(), grantedAt: z.string() })),
+  photosAvailable: z.boolean(),
+})
+export type RemoteState = z.infer<typeof remoteStateSchema>
+export type RemoteExtras = Pick<RemoteState, 'coach' | 'measurements' | 'consents' | 'photosAvailable'>

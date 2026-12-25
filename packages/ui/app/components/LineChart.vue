@@ -2,8 +2,7 @@
 import { useElementSize } from '@vueuse/core'
 
 /** Andamento di una misura sola nel tempo. Tabella equivalente per chi non vede il grafico. */
-const props = defineProps<{ points: { at: number, value: number }[], label: string, unit: string }>()
-const { date, decimal } = useWhen()
+const props = defineProps<{ points: { at: number, value: number }[], label: string, unit: string, date: (at: number) => string, decimal: (value: string) => string }>()
 const svg = useTemplateRef<SVGSVGElement>('svg')
 const { width } = useElementSize(svg)
 // Il disegno segue la larghezza reale: il testo degli assi non rimpicciolisce sul telefono.
@@ -38,7 +37,7 @@ function track(e: PointerEvent) {
   const x = (e.clientX - box.left) / box.width * W.value
   active.value = dots.value.reduce((best, d, i) => Math.abs(d.x - x) < Math.abs(dots.value[best]!.x - x) ? i : best, 0)
 }
-const text = (v: number) => `${decimal(String(Math.round(v * 100) / 100))} ${props.unit}`
+const text = (v: number) => `${props.decimal(String(Math.round(v * 100) / 100))} ${props.unit}`
 </script>
 
 <template>

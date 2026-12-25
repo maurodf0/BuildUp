@@ -1,6 +1,7 @@
-import { bestSet, daySlots, daySnapshotSchema, newId, nextDay, programContentSchema, snapshotDay, syncOperationSchema } from '@buildup/shared'
-import type { Day, DaySnapshot, LoggedSet, ProgramContent, RestTimer, SyncOperation } from '@buildup/shared'
+import { bestSet, compareBest, daySlots, daySnapshotSchema, newId, nextDay, programContentSchema, snapshotDay, syncOperationSchema } from '@buildup/shared'
+import type { CheckAnswers, Day, DaySnapshot, LoggedSet, ProgramContent, RestTimer, SyncOperation, SyncOutcome } from '@buildup/shared'
 import type { SqlDriver, Statement } from './driver'
+import type { RemoteCheck, RemoteState } from './remote'
 
 export interface SessionSummary { id: string, dayId: string, snapshot: DaySnapshot, startedAt: number, endedAt: number | null, status: string }
 export interface Draft { weight: string, amount: string }
@@ -24,6 +25,14 @@ export interface Today {
   bests: Record<string, LoggedSet>
 }
 
+export interface PendingOperation { seq: number, opId: string, operation: unknown, attempts: number, nextAttemptAt: number }
+export interface SyncCounts { pending: number, conflicts: number, rejected: number }
+/** Una serie corretta altrove nel frattempo: il cliente sceglie quale valore tenere. */
+export interface Conflict { set: LoggedSet, sessionId: string, exerciseName: string, startedAt: number, deletedHere: boolean, theirs: Extract<SyncOutcome, { status: 'conflict' }>['current'] }
+export interface Lift { exerciseId: string, name: string, points: { at: number, value: number }[], best: LoggedSet, bestAt: number }
+
+const UNCONTESTED = `entity_id NOT IN (SELECT entity_id FROM outbox WHERE state = 'conflict')`
+
 interface SessionRow { id: string, day_id: string, snapshot: string, started_at: number, ended_at: number | null, status: string, current_slot_id: string }
 interface SetRow { id: string, session_id: string, slot_id: string, exercise_id: string, set_index: number, weight_kg: string | null, amount: number, performed_at: number, rev: number }
 
@@ -41,8 +50,8 @@ const toSummary = (r: SessionRow): SessionSummary => ({
 function enqueue(operation: SyncOperation): Statement {
   const op = syncOperationSchema.parse(operation)
   return {
-    sql: 'INSERT INTO outbox (op_id, kind, entity_id, operation, created_at) VALUES (?, ?, ?, ?, ?)',
-    params: [op.opId, op.kind, op.entityId, JSON.stringify(op), op.createdAt],
+    sql: 'INSERT INTO outbox (op_id, kind, entity_id, operation, created_at, session_id) VALUES (?, ?, ?, ?, ?, ?)',
+    params: [op.opId, op.kind, op.entityId, JSON.stringify(op), op.createdAt, op.kind === 'set.put' || op.kind === 'set.delete' ? op.payload.sessionId : op.entityId],
   }
 }
 
@@ -54,6 +63,10 @@ const timerStatement = (timer: RestTimer | null): Statement => timer
     }
   : { sql: 'DELETE FROM rest_timer WHERE id = 1' }
 
+/** `apiUrl` si salva solo nelle versioni di prova, senza un indirizzo fissato in compilazione. */
+export type MetaKey = 'mode' | 'user' | 'clientId' | 'apiUrl' | 'remote' | 'syncedAt'
+const metaStatement = (key: MetaKey, value: string): Statement => ({ sql: 'INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value', params: [key, value] })
+
 export function createRepository(db: SqlDriver) {
   async function setsOf(sessionId: string): Promise<LoggedSet[]> {
     const rows = await db.query<SetRow>(
@@ -62,9 +75,9 @@ export function createRepository(db: SqlDriver) {
   }
 
   return {
-    async today(): Promise<Today> {
+    async today(): Promise<Today | null> {
       const [program] = await db.query<{ id: string, content: string }>('SELECT id, content FROM program_version ORDER BY published_at DESC, number DESC LIMIT 1')
-      if (!program) throw new Error('Nessuna scheda sul telefono')
+      if (!program) return null
       const content = programContentSchema.parse(JSON.parse(program.content))
       const [last] = await db.query<SessionRow>(`SELECT * FROM workout_session WHERE status = 'completed' ORDER BY ended_at DESC LIMIT 1`)
       const [active] = await db.query<SessionRow>(`SELECT * FROM workout_session WHERE status = 'active'`)
@@ -212,10 +225,179 @@ export function createRepository(db: SqlDriver) {
       return [...bySession.values()]
     },
 
-    async pendingOperations(): Promise<number> {
-      const [row] = await db.query<{ n: number }>(`SELECT count(*) AS n FROM outbox WHERE state = 'pending'`)
+    async counts(): Promise<SyncCounts> {
+      const rows = await db.query<{ state: string, n: number }>(`SELECT state, count(*) AS n FROM outbox WHERE state <> 'pending' OR ${UNCONTESTED} GROUP BY state`)
+      const of = (state: string) => rows.find(r => r.state === state)?.n ?? 0
+      const [conflicts] = await db.query<{ n: number }>(`SELECT count(DISTINCT entity_id) AS n FROM outbox WHERE state = 'conflict'`)
+      return { pending: of('pending'), conflicts: conflicts!.n, rejected: of('rejected') }
+    },
+
+    /**
+     * Le operazioni più vecchie, nell'ordine in cui sono state fatte. Mai due volte la stessa serie in un invio, e nessuna
+     * finché ha un conflitto aperto: la correzione successiva parte dalla revisione locale e, se quella del server
+     * coincidesse per caso, sovrascriverebbe in silenzio il valore altrui.
+     */
+    async nextOperations(limit: number): Promise<PendingOperation[]> {
+      const rows = await db.query<{ seq: number, op_id: string, kind: string, entity_id: string, operation: string, attempts: number, next_attempt_at: number }>(
+        `SELECT seq, op_id, kind, entity_id, operation, attempts, next_attempt_at FROM outbox WHERE state = 'pending' AND ${UNCONTESTED} ORDER BY seq LIMIT ?`, [limit])
+      const seen = new Set<string>()
+      const end = rows.findIndex((r) => {
+        if (!r.kind.startsWith('set.')) return false
+        const again = seen.has(r.entity_id)
+        seen.add(r.entity_id)
+        return again
+      })
+      return (end < 0 ? rows : rows.slice(0, end)).map(r => ({ seq: r.seq, opId: r.op_id, operation: JSON.parse(r.operation), attempts: r.attempts, nextAttemptAt: r.next_attempt_at }))
+    },
+
+    /** Si toglie dalla coda solo ciò che il server ha confermato. Il resto rimane, con il motivo. */
+    settle: (results: { opId: string, outcome: SyncOutcome }[]) => db.transaction(results.map(({ opId, outcome }) => outcome.status === 'applied'
+      ? { sql: 'DELETE FROM outbox WHERE op_id = ?', params: [opId] }
+      : { sql: 'UPDATE outbox SET state = ?, outcome = ? WHERE op_id = ?', params: [outcome.status, JSON.stringify(outcome), opId] })),
+
+    /** Nuovo tentativo sempre più distante. Vale per tutta la coda, che resta in ordine. */
+    postpone: (seq: number, nextAttemptAt: number) =>
+      db.transaction([{ sql: 'UPDATE outbox SET attempts = attempts + 1, next_attempt_at = ? WHERE seq = ?', params: [nextAttemptAt, seq] }]),
+
+    retryRejected: () => db.transaction([{ sql: `UPDATE outbox SET state = 'pending', outcome = NULL, attempts = 0, next_attempt_at = 0 WHERE state = 'rejected'` }]),
+
+    async conflicts(): Promise<Conflict[]> {
+      const rows = await db.query<SetRow & { deleted_at: number | null, outcome: string, snapshot: string, started_at: number }>(
+        `SELECT ${SET_COLUMNS}, s.deleted_at, o.outcome, w.snapshot, w.started_at
+         FROM set_log s JOIN workout_session w ON w.id = s.session_id
+         JOIN outbox o ON o.seq = (SELECT max(seq) FROM outbox WHERE entity_id = s.id AND state = 'conflict')
+         ORDER BY o.seq`)
+      return rows.map((row) => {
+        const { current } = JSON.parse(row.outcome) as Extract<SyncOutcome, { status: 'conflict' }>
+        const { exercises } = daySnapshotSchema.parse(JSON.parse(row.snapshot))
+        return { set: toSet(row), sessionId: row.session_id, exerciseName: exercises.find(e => e.id === row.exercise_id)?.name ?? '', startedAt: row.started_at, deletedHere: row.deleted_at !== null, theirs: current }
+      })
+    },
+
+    /** La scelta parte dalla revisione del server, quindi viene accettata; il valore scartato resta nello storico del server. */
+    async resolveConflict(conflict: Conflict, keep: 'mine' | 'theirs', now: number): Promise<void> {
+      const { set, sessionId, theirs, deletedHere } = conflict
+      const clear: Statement = { sql: 'DELETE FROM outbox WHERE entity_id = ?', params: [set.id] }
+      if (keep === 'theirs') {
+        await db.transaction([clear, {
+          sql: 'UPDATE set_log SET weight_kg = ?, amount = ?, rev = ?, deleted_at = ? WHERE id = ?',
+          params: [theirs.weightKg, theirs.amount, theirs.rev, theirs.deleted ? now : null, set.id],
+        }])
+        return
+      }
+      const { id: entityId, slotId, exerciseId, setIndex, weightKg, amount, performedAt } = set
+      const base = { opId: newId(), entityId, createdAt: now, baseRev: theirs.rev }
+      await db.transaction([
+        clear,
+        { sql: 'UPDATE set_log SET rev = ? WHERE id = ?', params: [theirs.rev + 1, set.id] },
+        enqueue(deletedHere
+          ? { kind: 'set.delete', ...base, payload: { sessionId } }
+          : { kind: 'set.put', ...base, payload: { sessionId, slotId, exerciseId, setIndex, weightKg, amount, performedAt } }),
+      ])
+    },
+
+    /**
+     * Porta sul telefono lo stato del server. Una sessione con operazioni ancora in coda non si tocca:
+     * il controllo sta dentro le istruzioni SQL, così vale anche se una serie viene registrata proprio adesso.
+     */
+    async merge(state: RemoteState): Promise<void> {
+      const free = 'NOT EXISTS (SELECT 1 FROM outbox WHERE session_id = ?)'
+      const statements: Statement[] = []
+      if (state.program) {
+        const p = state.program
+        statements.push({ sql: 'INSERT OR IGNORE INTO program_version (id, program_id, number, content, published_at) VALUES (?, ?, ?, ?, ?)', params: [p.id, p.programId, p.number, JSON.stringify(p.content), p.publishedAt] })
+      }
+      for (const s of state.sessions) {
+        // Serve solo a soddisfare il riferimento: la sessione porta con sé la copia del giorno.
+        statements.push({
+          sql: 'INSERT OR IGNORE INTO program_version (id, program_id, number, content, published_at) VALUES (?, ?, 0, ?, 0)',
+          params: [s.programVersionId, '', JSON.stringify({ name: s.snapshot.day.name, exercises: s.snapshot.exercises, days: [s.snapshot.day] })],
+        })
+        statements.push({
+          sql: `INSERT OR IGNORE INTO workout_session (id, program_version_id, day_id, snapshot, started_at, ended_at, status, current_slot_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+          params: [s.id, s.programVersionId, s.dayId, JSON.stringify(s.snapshot), s.startedAt, s.endedAt, s.status, daySlots(s.snapshot.day)[0]!.id],
+        })
+        const known = 'EXISTS (SELECT 1 FROM workout_session WHERE id = ?)'
+        // Una sessione conclusa altrove si chiude anche qui; una conclusa qui non si riapre.
+        if (s.status === 'completed') statements.push({ sql: `UPDATE workout_session SET status = 'completed', ended_at = ? WHERE id = ? AND status = 'active' AND ${free}`, params: [s.endedAt, s.id, s.id] })
+        statements.push({
+          sql: `UPDATE set_log SET deleted_at = ? WHERE session_id = ? AND deleted_at IS NULL AND id NOT IN (SELECT value FROM json_each(?)) AND ${free}`,
+          params: [Date.now(), s.id, JSON.stringify(s.sets.map(x => x.id)), s.id],
+        })
+        for (const x of s.sets) {
+          statements.push({
+            sql: `INSERT OR IGNORE INTO set_log (id, session_id, slot_id, exercise_id, set_index, weight_kg, amount, performed_at, rev)
+              SELECT ?, ?, ?, ?, ?, ?, ?, ?, ? WHERE ${known} AND ${free}`,
+            params: [x.id, s.id, x.slotId, x.exerciseId, x.setIndex, x.weightKg, x.amount, x.performedAt, x.rev, s.id, s.id],
+          }, {
+            sql: `UPDATE set_log SET weight_kg = ?, amount = ?, rev = ?, deleted_at = NULL WHERE id = ? AND rev < ? AND ${free}`,
+            params: [x.weightKg, x.amount, x.rev, x.id, x.rev, s.id],
+          })
+        }
+        for (const [slotId, slot] of Object.entries(s.slots)) {
+          statements.push({
+            sql: `INSERT INTO slot_state (session_id, slot_id, note, substitute_id) SELECT ?, ?, ?, ? WHERE ${known} AND ${free}
+              ON CONFLICT (session_id, slot_id) DO UPDATE SET note = excluded.note, substitute_id = excluded.substitute_id`,
+            params: [s.id, slotId, slot.note ?? '', slot.substituteId ?? null, s.id, s.id],
+          })
+        }
+      }
+      statements.push({ sql: 'DELETE FROM remote_check' })
+      for (const c of state.checks) statements.push({ sql: 'INSERT INTO remote_check (id, data) VALUES (?, ?)', params: [c.id, JSON.stringify(c)] })
+      const { coach, measurements, consents, photosAvailable } = state
+      statements.push(metaStatement('remote', JSON.stringify({ coach, measurements, consents, photosAvailable })), metaStatement('syncedAt', String(Date.now())))
+      await db.transaction(statements)
+    },
+
+    async meta(key: MetaKey): Promise<string | null> {
+      const [row] = await db.query<{ value: string }>('SELECT value FROM meta WHERE key = ?', [key])
+      return row?.value ?? null
+    },
+    setMeta: (values: Partial<Record<MetaKey, string>>) => db.transaction(Object.entries(values).map(([k, v]) => metaStatement(k as MetaKey, v))),
+
+    async checks(): Promise<RemoteCheck[]> {
+      const rows = await db.query<{ data: string }>('SELECT data FROM remote_check')
+      return rows.map(r => JSON.parse(r.data) as RemoteCheck).sort((a, b) => b.dueOn.localeCompare(a.dueOn))
+    },
+    async checkDraft(id: string): Promise<CheckAnswers> {
+      const [row] = await db.query<{ answers: string }>('SELECT answers FROM check_draft WHERE check_id = ?', [id])
+      return row ? JSON.parse(row.answers) as CheckAnswers : {}
+    },
+    saveCheckDraft: (id: string, answers: CheckAnswers | null) => db.transaction([answers
+      ? { sql: 'INSERT INTO check_draft (check_id, answers) VALUES (?, ?) ON CONFLICT (check_id) DO UPDATE SET answers = excluded.answers', params: [id, JSON.stringify(answers)] }
+      : { sql: 'DELETE FROM check_draft WHERE check_id = ?', params: [id] }]),
+
+    /** La serie migliore di ogni allenamento concluso, per ogni esercizio con carico. */
+    async lifts(): Promise<Lift[]> {
+      const rows = await db.query<SetRow & { started_at: number }>(
+        `SELECT ${SET_COLUMNS}, w.started_at FROM set_log s JOIN workout_session w ON w.id = s.session_id
+         WHERE s.deleted_at IS NULL AND s.weight_kg IS NOT NULL AND w.status = 'completed' ORDER BY w.started_at`)
+      const names = new Map<string, string>()
+      for (const { snapshot } of await db.query<{ snapshot: string }>('SELECT snapshot FROM workout_session ORDER BY started_at')) {
+        for (const e of (JSON.parse(snapshot) as DaySnapshot).exercises) names.set(e.id, e.name)
+      }
+      const lifts = new Map<string, Lift>()
+      for (const [key, sets] of Map.groupBy(rows, r => `${r.exercise_id}\n${r.session_id}`)) {
+        const [exerciseId] = key.split('\n') as [string]
+        const best = bestSet(sets.map(toSet))!
+        const at = sets[0]!.started_at
+        const lift = lifts.get(exerciseId) ?? { exerciseId, name: names.get(exerciseId) ?? exerciseId, points: [], best, bestAt: at }
+        lift.points.push({ at, value: Number(best.weightKg) })
+        // A parità di risultato il record resta quello raggiunto per primo.
+        const change = compareBest([best], [lift.best])
+        if (change?.direction === 'up') Object.assign(lift, { best, bestAt: at })
+        lifts.set(exerciseId, lift)
+      }
+      return [...lifts.values()].sort((a, b) => b.points.length - a.points.length || a.name.localeCompare(b.name))
+    },
+    async completedSince(at: number): Promise<number> {
+      const [row] = await db.query<{ n: number }>(`SELECT count(*) AS n FROM workout_session WHERE status = 'completed' AND started_at >= ?`, [at])
       return row!.n
     },
+
+    /** Uscita dall'account o dall'esempio: sul telefono non resta nulla. */
+    wipe: () => db.transaction(['set_log', 'slot_state', 'input_draft', 'rest_timer', 'outbox', 'workout_session', 'program_version', 'remote_check', 'check_draft', 'meta'].map(t => ({ sql: `DELETE FROM ${t}` }))),
+    driver: db,
   }
 }
 export type Repository = ReturnType<typeof createRepository>

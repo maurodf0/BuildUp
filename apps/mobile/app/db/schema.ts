@@ -33,6 +33,17 @@ const migrations: string[][] = [
       attempts INTEGER NOT NULL DEFAULT 0, next_attempt_at INTEGER NOT NULL DEFAULT 0,
       state TEXT NOT NULL DEFAULT 'pending')`,
   ],
+  [
+    // session_id: sapere con una sola query se una sessione ha ancora qualcosa da inviare.
+    'ALTER TABLE outbox ADD COLUMN session_id TEXT',
+    // Esito ricevuto dal server quando l'operazione richiede una scelta.
+    'ALTER TABLE outbox ADD COLUMN outcome TEXT',
+    'CREATE INDEX outbox_session ON outbox(session_id)',
+    'CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)',
+    // Copia di ciò che vive sul server, per leggerlo offline.
+    'CREATE TABLE remote_check (id TEXT PRIMARY KEY, data TEXT NOT NULL)',
+    'CREATE TABLE check_draft (check_id TEXT PRIMARY KEY, answers TEXT NOT NULL)',
+  ],
 ]
 
 export async function migrate(driver: SqlDriver): Promise<void> {

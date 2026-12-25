@@ -23,7 +23,7 @@ async function boot(path?: string) {
 }
 const start = async () => {
   const today = await repo.today()
-  return repo.startSession(today.programVersionId, today.content, today.day.id, NOW)
+  return repo.startSession(today!.programVersionId, today!.content, today!.day.id, NOW)
 }
 const set = (setIndex: number, over = {}) =>
   ({ id: newId(), slotId: 's1a', exerciseId: 'panca-piana', setIndex, weightKg: '62.5', amount: 8, performedAt: NOW + setIndex, ...over })
@@ -35,21 +35,21 @@ describe('database locale', () => {
   it('migrazioni e dati di esempio si applicano una sola volta', async () => {
     await migrate(driver)
     await seedSample(driver, NOW)
-    expect(await driver.query('SELECT version FROM schema_migration')).toEqual([{ version: 1 }])
+    expect(await driver.query('SELECT version FROM schema_migration')).toEqual([{ version: 1 }, { version: 2 }])
     expect(await driver.query('SELECT count(*) AS n FROM workout_session')).toEqual([{ n: 6 }])
   })
 
   it('propone il giorno successivo all\'ultimo concluso', async () => {
-    expect((await repo.today()).day.id).toBe('spinta')
+    expect((await repo.today())!.day.id).toBe('spinta')
     const id = await start()
     await repo.logSet(id, set(0), next)
     await repo.finish(id, 'completed', NOW + 1000)
-    expect((await repo.today()).day.id).toBe('trazione')
+    expect((await repo.today())!.day.id).toBe('trazione')
   })
 
   it('un allenamento scartato non fa avanzare la sequenza', async () => {
     await repo.finish(await start(), 'discarded', NOW + 1000)
-    expect(await repo.today()).toMatchObject({ day: { id: 'spinta' }, active: null })
+    expect(await repo.today())!.toMatchObject({ day: { id: 'spinta' }, active: null })
   })
 
   it('ammette una sola sessione aperta', async () => {
@@ -68,7 +68,7 @@ describe('database locale', () => {
     driver.close()
 
     await boot(path)
-    const session = (await repo.session((await repo.today()).active!.id))!
+    const session = (await repo.session((await repo.today())!.active!.id))!
     expect(session.sets.map(s => [s.setIndex, s.weightKg])).toEqual([[0, '62.5'], [1, '62.5'], [2, '62.5'], [3, '62.5']])
     expect(session).toMatchObject({
       currentSlotId: 's2a',
@@ -80,11 +80,11 @@ describe('database locale', () => {
 
   it('una scrittura fallita non lascia nulla a metà', async () => {
     const id = await start()
-    const pending = await repo.pendingOperations()
+    const pending = (await repo.counts()).pending
     driver.failNext = 'before'
     await expect(repo.logSet(id, set(0), { slotId: 's2a', timer: { sessionId: id, endsAt: 1, durationSeconds: 1 } })).rejects.toThrow('disco pieno')
     expect(await repo.session(id)).toMatchObject({ sets: [], currentSlotId: 's1a', timer: null })
-    expect(await repo.pendingOperations()).toBe(pending)
+    expect((await repo.counts()).pending).toBe(pending)
   })
 
   it('non accetta due serie nello stesso posto, ma ne permette una nuova dopo l\'eliminazione', async () => {
@@ -118,8 +118,8 @@ describe('database locale', () => {
     changed.days[0]!.blocks[0]!.slots[0]!.sets = 9
     await driver.transaction([{ sql: 'INSERT INTO program_version VALUES (?, ?, 2, ?, ?)', params: [newId(), 'p', JSON.stringify(changed), NOW] }])
     expect((await repo.session(id))!.snapshot.day.blocks[0]!.slots[0]!.sets).toBe(4)
-    expect((await repo.today()).content.days[0]!.blocks[0]!.slots[0]!.sets).toBe(9)
-    expect((await repo.today()).last!.snapshot.day.id).toBe('gambe')
+    expect((await repo.today())!.content.days[0]!.blocks[0]!.slots[0]!.sets).toBe(9)
+    expect((await repo.today())!.last!.snapshot.day.id).toBe('gambe')
   })
 
   it('lo storico parte dalla sessione più recente ed esclude quella in corso', async () => {

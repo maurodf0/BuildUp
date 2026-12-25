@@ -59,6 +59,9 @@ importers:
       '@capacitor/core':
         specifier: 9.2.0
         version: 9.2.0
+      '@capacitor/filesystem':
+        specifier: 9.0.0
+        version: 9.0.0(@capacitor/core@9.2.0)
       '@capacitor/haptics':
         specifier: 9.0.0
         version: 9.0.0(@capacitor/core@9.2.0)
@@ -71,6 +74,9 @@ importers:
       '@capacitor/local-notifications':
         specifier: 9.0.1
         version: 9.0.1(@capacitor/core@9.2.0)
+      '@capacitor/share':
+        specifier: 9.0.3
+        version: 9.0.3(@capacitor/core@9.2.0)
       '@iconify-json/lucide':
         specifier: 1.2.169
         version: 1.2.169
@@ -86,6 +92,12 @@ importers:
       '@sqlite.org/sqlite-wasm':
         specifier: 3.55.0-build1
         version: 3.55.0-build1
+      '@vueuse/core':
+        specifier: 14.4.0
+        version: 14.4.0(vue@3.5.48(typescript@6.0.3))
+      capacitor-secure-storage-plugin:
+        specifier: 0.15.0
+        version: 0.15.0(@capacitor/core@9.2.0)
       nuxt:
         specifier: 'catalog:'
         version: 4.7.1(546cf5c015846e291109d2d3fa327bad)
@@ -98,6 +110,9 @@ importers:
       vue:
         specifier: 'catalog:'
         version: 3.5.48(typescript@6.0.3)
+      zod:
+        specifier: 'catalog:'
+        version: 4.6.7
     devDependencies:
       '@capacitor/cli':
         specifier: 9.2.0
@@ -236,6 +251,9 @@ importers:
       '@nuxt/ui':
         specifier: 4.13.3
         version: 4.13.3(76f45b299a696f49f37cbb6509c16095)
+      '@vueuse/core':
+        specifier: 14.4.0
+        version: 14.4.0(vue@3.5.48(typescript@6.0.3))
       tailwindcss:
         specifier: 4.3.5
         version: 4.3.5
@@ -579,6 +597,11 @@ packages:
   '@capacitor/core@9.2.0':
     resolution: {integrity: sha512-9vQsUqeDrHHhfZPcqbgcg2X/0QEy3rzIlt6UxL2ozgSnET3ELJBDxJedMl9bHyfeCrOnEmdYBLDyuGPgEVUiWA==}
 
+  '@capacitor/filesystem@9.0.0':
+    resolution: {integrity: sha512-+vyUuzuWFpBAhzOUF1AbfX4BqnUhRZBRrIDyYsBMjwoW9Y9PgJ/4RXDVQTm8pADasdvpGV6qF9jMJgSV+/GXCg==}
+    peerDependencies:
+      '@capacitor/core': '>=9.0.0'
+
   '@capacitor/haptics@9.0.0':
     resolution: {integrity: sha512-WQCYaUm8Mq84JeB7vhfnChZuNjSZsTMa8hYRNhsEVwPKCuToMx3kKe3E2l6p21PjA1eeaEpbG2WXIf3uXjhIbw==}
     peerDependencies:
@@ -598,6 +621,14 @@ packages:
     resolution: {integrity: sha512-21n+SrtB7Oh19QYFgmQg3fIYhBlCqYyav2HnCNxqdpovIv4JYxAeEQK+OrXOXLLbcXuo8g2bFeZvxsAqFaY+5A==}
     peerDependencies:
       '@capacitor/core': '>=9.0.0'
+
+  '@capacitor/share@9.0.3':
+    resolution: {integrity: sha512-0vpyFfZob0f0dLu2ZnDkVwBb926eqMPg6hrHM2/fJ32XpVMO90PXJZt6QHOjtmU1c8RjM2hSjzLIMlHBi1n0EA==}
+    peerDependencies:
+      '@capacitor/core': '>=9.0.0'
+
+  '@capacitor/synapse@1.0.4':
+    resolution: {integrity: sha512-/C1FUo8/OkKuAT4nCIu/34ny9siNHr9qtFezu4kxm6GY1wNFxrCFWjfYx5C1tUhVGz3fxBABegupkpjXvjCHrw==}
 
   '@capsizecss/unpack@4.0.1':
     resolution: {integrity: sha512-CuNiSqg7+e1cO/GjffyMOm5Tt2jUF9CWHHnvQ/UkqvtkGfHdgwEC0wpmq7fkN3gxwpRnrAN0WzO3vREKmNolMQ==}
@@ -3558,6 +3589,11 @@ packages:
 
   caniuse-lite@1.0.30001835:
     resolution: {integrity: sha512-IG9v1v4TDMba/t3JZ1D1z1N+t2WIkFg3OnHbYwKR0tgbFbDK86BjYKUF1tPV4AzSESzvrSEDCPHvNs6oL5oyww==}
+
+  capacitor-secure-storage-plugin@0.15.0:
+    resolution: {integrity: sha512-GvS6eKR5BM7ZtiHv1ajncgCdwSTlWk1yZWZqJDbX0PcNdYHXU5H2DwmKzX9wE35RvcgtQtyxfuUU0nxOYGHpDg==}
+    peerDependencies:
+      '@capacitor/core': '>=9.0.0'
 
   chai@6.3.0:
     resolution: {integrity: sha512-XWAtwJ6OHO+tj0EKCs0Y2UamnyOxseZWltU4x2U2wh8g4AigdjwvtUjvLP2tqkA/avxHEtzxNaqGq/YGNwckKg==}
@@ -6917,6 +6953,11 @@ snapshots:
     dependencies:
       tslib: 2.9.1
 
+  '@capacitor/filesystem@9.0.0(@capacitor/core@9.2.0)':
+    dependencies:
+      '@capacitor/core': 9.2.0
+      '@capacitor/synapse': 1.0.4
+
   '@capacitor/haptics@9.0.0(@capacitor/core@9.2.0)':
     dependencies:
       '@capacitor/core': 9.2.0
@@ -6932,6 +6973,12 @@ snapshots:
   '@capacitor/local-notifications@9.0.1(@capacitor/core@9.2.0)':
     dependencies:
       '@capacitor/core': 9.2.0
+
+  '@capacitor/share@9.0.3(@capacitor/core@9.2.0)':
+    dependencies:
+      '@capacitor/core': 9.2.0
+
+  '@capacitor/synapse@1.0.4': {}
 
   '@capsizecss/unpack@4.0.1':
     dependencies:
@@ -10185,6 +10232,10 @@ snapshots:
       caniuse-lite: 1.0.30001835
 
   caniuse-lite@1.0.30001835: {}
+
+  capacitor-secure-storage-plugin@0.15.0(@capacitor/core@9.2.0):
+    dependencies:
+      '@capacitor/core': 9.2.0
 
   chai@6.3.0: {}
 

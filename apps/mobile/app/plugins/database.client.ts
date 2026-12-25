@@ -2,7 +2,6 @@ import { Capacitor } from '@capacitor/core'
 import { serialized } from '~/db/driver'
 import { createRepository } from '~/db/repository'
 import type { Repository } from '~/db/repository'
-import { seedSample } from '~/db/sample'
 import { migrate } from '~/db/schema'
 
 async function open(): Promise<Repository> {
@@ -10,7 +9,6 @@ async function open(): Promise<Repository> {
     ? await (await import('~/db/native')).openNative()
     : (await import('~/db/web')).openWeb())
   await migrate(driver)
-  await seedSample(driver, Date.now())
   return createRepository(driver)
 }
 

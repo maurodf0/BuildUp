@@ -1,0 +1,189 @@
+import { randomUUID } from 'node:crypto'
+import { expect, test as base } from '@playwright/test'
+import type { APIRequestContext, Browser, Page } from '@playwright/test'
+
+/** App e server veri, collegati: qui non c'è nulla di simulato tranne la perdita della rete. */
+const API = 'http://localhost:3197'
+const PASSWORD = 'una-password-lunga'
+const ip = () => `10.${[0, 0, 0].map(() => Math.floor(Math.random() * 250)).join('.')}`
+
+interface Coach { api: APIRequestContext, clientId: string, programId: string, code: string, detail: () => Promise<any>, post: (path: string, data?: unknown) => Promise<any> }
+const test = base.extend<{ coach: Coach }>({
+  coach: async ({ playwright }, use) => {
+    const api = await playwright.request.newContext({ baseURL: API, extraHTTPHeaders: { 'x-forwarded-for': ip(), 'origin': API } })
+    const post = async (path: string, data: unknown = {}) => {
+      const response = await api.post(path, { data })
+      expect(response.status(), path).toBe(200)
+      return response.json()
+    }
+    await post('/api/auth/sign-up/email', { name: 'Marta', email: `${randomUUID()}@example.test`, password: PASSWORD })
+    await post('/api/v1/setup', { name: 'Marta Conti' })
+    const { id: clientId } = await post('/api/v1/clients', { name: 'Giulia' })
+    const template = (await (await api.get('/api/v1/programs')).json()).find((p: any) => p.name.startsWith('Tre'))
+    const { id: programId } = await post('/api/v1/programs', { name: 'Forza', clientId, copyOf: template.id })
+    await post(`/api/v1/programs/${programId}/publish`)
+    const { code } = await post(`/api/v1/clients/${clientId}/invite`)
+    await use({ api, clientId, programId, code, post, detail: async () => (await api.get(`/api/v1/clients/${clientId}`)).json() })
+    await api.dispose()
+  },
+})
+const phone = async (browser: Browser) => {
+  const context = await browser.newContext({ baseURL: 'http://localhost:3101', locale: 'it-IT', viewport: { width: 390, height: 844 } })
+  // Un indirizzo diverso per ogni telefono di prova, altrimenti scatta il limite di richieste.
+  const address = ip()
+  await context.route(`${API}/**`, route => route.continue({ headers: { ...route.request().headers(), 'x-forwarded-for': address } }))
+  return { context, page: await context.newPage() }
+}
+async function join(page: Page, code: string, email = `${randomUUID()}@example.test`) {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Ho un codice' }).click()
+  await page.getByLabel('Indirizzo del server').fill(API)
+  await page.getByLabel('Codice d\'invito').fill(code)
+  await page.getByRole('button', { name: 'Continua' }).click()
+  await expect(page.getByRole('heading', { name: 'Marta Conti ti ha invitato' })).toBeVisible()
+  await page.getByLabel('Email').fill(email)
+  await page.getByLabel('Password').fill(PASSWORD)
+  await page.getByRole('button', { name: 'Crea account' }).click()
+  await expect(page.getByRole('heading', { name: 'Corpo intero A' })).toBeVisible()
+  return email
+}
+const place = (page: Page) => page.evaluate(() => `${document.querySelector('h1')?.textContent} ${document.querySelector('[data-testid=register]')?.textContent}`)
+const register = async (page: Page) => {
+  const before = await place(page)
+  await page.getByTestId('register').click()
+  await expect.poll(() => place(page)).not.toBe(before)
+}
+
+test('accettazioni 2 e 3: offline, scheda modificata dal coach, poi tutto arriva una volta sola', async ({ coach, browser }) => {
+  const { page, context } = await phone(browser)
+  await join(page, coach.code)
+  await page.getByRole('button', { name: 'Inizia allenamento' }).click()
+  await page.getByLabel('Peso in kg').fill('12,5')
+  await context.setOffline(true)
+  for (let i = 0; i < 9; i++) {
+    if (await page.getByLabel('Peso in kg').isVisible() && !await page.getByLabel('Peso in kg').inputValue()) await page.getByLabel('Peso in kg').fill('20')
+    await register(page)
+  }
+  await expect(page.getByText('Salvato sul telefono')).toBeVisible()
+  expect((await coach.detail()).sessions.flatMap((s: any) => s.sets)).toHaveLength(0)
+
+  // Il coach cambia e pubblica la scheda mentre l'allenamento è in corso.
+  const program = await (await coach.api.get(`/api/v1/programs/${coach.programId}`)).json()
+  const draft = structuredClone(program.draft)
+  draft.days[0].blocks[0].slots[0].sets = 7
+  draft.days[0].name = 'Nuovo nome'
+  expect((await coach.api.put(`/api/v1/programs/${coach.programId}/draft`, { data: { baseRev: program.draftRev, draft, endsOn: null } })).status()).toBe(200)
+  await coach.post(`/api/v1/programs/${coach.programId}/publish`)
+
+  // La prima risposta si perde per strada: il telefono rimanda le stesse operazioni.
+  let lost = false
+  await context.route(`${API}/api/v1/client/sync`, async (route) => {
+    if (lost) return route.fallback()
+    lost = true
+    await route.fetch()
+    await route.abort()
+  })
+  await context.setOffline(false)
+  await expect.poll(async () => (await coach.detail()).sessions[0]?.sets.length, { timeout: 20_000 }).toBe(9)
+  await expect(page.getByText('Sincronizzato')).toBeVisible({ timeout: 20_000 })
+  const { sessions } = await coach.detail()
+  expect(sessions).toHaveLength(1)
+  expect(sessions[0].sets).toHaveLength(9)
+  expect(sessions[0].sets[0].weightKg).toBe('12.5')
+  // La sessione aperta conserva la scheda con cui è iniziata.
+  expect(sessions[0].snapshot.day).toMatchObject({ name: 'Corpo intero A' })
+  await page.getByRole('button', { name: /apri l'elenco/ }).click()
+  await expect(page.getByRole('dialog').getByText('3 di 3').first()).toBeVisible()
+  await context.close()
+})
+
+test('conflitto tra due telefoni: sceglie il cliente', async ({ coach, browser }) => {
+  const one = await phone(browser)
+  const email = await join(one.page, coach.code)
+  await one.page.getByRole('button', { name: 'Inizia allenamento' }).click()
+  await one.page.getByLabel('Peso in kg').fill('60')
+  await register(one.page)
+  await expect(one.page.getByText('Sincronizzato')).toBeVisible()
+
+  const two = await phone(browser)
+  await two.page.goto('/')
+  await two.page.getByRole('button', { name: 'Ho già un account' }).click()
+  await two.page.getByLabel('Indirizzo del server').fill(API)
+  await two.page.getByLabel('Email').fill(email)
+  await two.page.getByLabel('Password').fill(PASSWORD)
+  await two.page.getByRole('button', { name: 'Accedi' }).click()
+  await two.page.getByRole('button', { name: 'Riprendi allenamento' }).click()
+
+  const edit = async (page: Page, weight: string) => {
+    await page.getByRole('button', { name: /Modifica serie 1/ }).click()
+    await page.getByLabel('Peso in kg').fill(weight)
+    await page.getByRole('button', { name: 'Salva modifica' }).click()
+    await expect(page.getByRole('button', { name: new RegExp(`Modifica serie 1: ${weight}`) })).toBeVisible()
+  }
+  await one.context.setOffline(true)
+  await edit(one.page, '62,5')
+  await edit(one.page, '70')
+  await edit(two.page, '65')
+  await expect.poll(async () => (await coach.detail()).sessions[0].sets[0].weightKg).toBe('65')
+  await one.context.setOffline(false)
+  await expect(one.page.getByText('Da controllare nel profilo')).toBeVisible({ timeout: 20_000 })
+  expect((await coach.detail()).sessions[0].sets[0].weightKg).toBe('65')
+  await one.page.getByRole('link', { name: 'Torna a oggi' }).click()
+  await one.page.getByRole('link', { name: 'Profilo' }).click()
+  await one.page.getByRole('button', { name: /Su questo telefono 70/ }).click()
+  await expect(one.page.getByText('Sincronizzato')).toBeVisible()
+  expect((await coach.detail()).sessions[0].sets[0].weightKg).toBe('70')
+  await one.context.close()
+  await two.context.close()
+})
+
+test('check con consenso, risposta del coach, misura e profilo', async ({ coach, browser }) => {
+  const [template] = await (await coach.api.get('/api/v1/check-templates')).json()
+  await coach.post(`/api/v1/clients/${coach.clientId}/checks`, { templateId: template.id, dueOn: new Date().toISOString().slice(0, 10), everyDays: null })
+  const { page, context } = await phone(browser)
+  await join(page, coach.code)
+  await page.getByRole('link', { name: 'Check' }).click()
+  await page.getByRole('link', { name: /Check settimanale/ }).click()
+  await page.getByRole('button', { name: 'Acconsento' }).click()
+  await page.getByLabel('kg').fill('71,4')
+  await page.getByRole('button', { name: 'Invia' }).click()
+  await expect(page.getByText('Manca la risposta')).toHaveCount(3)
+  const scales = page.getByRole('button', { name: '7', exact: true })
+  await scales.nth(0).click()
+  await scales.nth(1).click()
+  await page.getByRole('button', { name: 'No', exact: true }).click()
+  await page.getByRole('textbox', { name: 'Cosa vuoi dirmi?' }).fill('Tutto bene')
+  // Le risposte non inviate sopravvivono alla chiusura.
+  await page.reload()
+  await expect(page.getByRole('textbox', { name: 'Cosa vuoi dirmi?' })).toHaveValue('Tutto bene')
+  await expect(page.getByLabel('kg')).toHaveValue('71,4')
+  await page.getByRole('button', { name: 'Invia' }).click()
+  await expect(page.getByRole('heading', { name: 'Inviati' })).toBeVisible()
+  const { checks, measurements } = await coach.detail()
+  expect(checks[0].answers).toBeTruthy()
+  expect(measurements).toMatchObject([{ kind: 'weight' }])
+  await coach.post(`/api/v1/checks/${checks[0].id}/reply`, { reply: 'Ottimo lavoro' })
+
+  await page.getByRole('link', { name: 'Profilo' }).click()
+  await page.getByRole('button', { name: 'Sincronizza ora' }).click()
+  await page.getByRole('link', { name: 'Check' }).click()
+  await page.getByRole('link', { name: /Risposta/ }).click()
+  await expect(page.getByText('Ottimo lavoro')).toBeVisible()
+  await page.getByRole('link', { name: 'Torna ai check' }).click()
+
+  await page.getByRole('link', { name: 'Progressi' }).click()
+  await page.getByRole('button', { name: 'Misure' }).click()
+  await page.getByRole('button', { name: 'Vita' }).click()
+  await page.getByRole('button', { name: 'Aggiungi misura' }).click()
+  await page.getByLabel('cm').fill('80,5')
+  await page.getByRole('button', { name: 'Salva misura' }).click()
+  await expect(page.getByText('80,5 cm').first()).toBeVisible()
+
+  await page.getByRole('link', { name: 'Profilo' }).click()
+  await page.getByRole('button', { name: 'Elimina account' }).click()
+  await page.getByLabel('Conferma con la password').fill(PASSWORD)
+  await page.getByRole('button', { name: 'Elimina per sempre' }).click()
+  await expect(page.getByRole('button', { name: 'Ho un codice' })).toBeVisible()
+  expect((await coach.api.get(`/api/v1/clients/${coach.clientId}`)).status()).toBe(404)
+  await context.close()
+})

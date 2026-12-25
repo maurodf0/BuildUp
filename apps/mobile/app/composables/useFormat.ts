@@ -23,5 +23,7 @@ export function useFormat() {
     const days = Math.round((midnight(now) - midnight(at)) / 86_400_000)
     return new Intl.RelativeTimeFormat(language.value, { numeric: 'auto' }).format(-days, 'day')
   }
-  return { decimal, setValues, target, day, daysAgo }
+  const shortDay = (at: number) => new Intl.DateTimeFormat(language.value, { day: 'numeric', month: 'short', ...(new Date(at).getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' }) }).format(at)
+  const moment = (at: number) => new Intl.DateTimeFormat(language.value, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(at)
+  return { shortDay, moment, decimal, setValues, target, day, daysAgo }
 }
