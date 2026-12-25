@@ -20,6 +20,7 @@ async function run([width, height], colorScheme) {
   }
   const register = () => page.getByTestId('register').click()
   await page.goto(process.env.URL ?? 'http://localhost:3100')
+  await page.getByRole('button', { name: 'Prova con dati di esempio' }).click()
   await page.getByRole('button', { name: 'Inizia allenamento' }).waitFor()
   await shot('1-oggi')
   await page.getByRole('button', { name: 'Inizia allenamento' }).click()

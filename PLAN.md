@@ -1,4 +1,4 @@
-# BUILDUP: piano (fase 0)
+# BUILDUP: piano
 
 Stato: approvato il 25/12/2026. **Fase 1 in corso.**
 Le scelte minori sono in [DECISIONS.md](./DECISIONS.md). Le domande per te sono nella sezione 10.
@@ -160,7 +160,7 @@ Si salva l'orario di fine; lo schermo calcola `ends_at - adesso`. Allungare, acc
 Limite noto: se l'utente cambia a mano l'ora del telefono, il timer ne risente.
 
 ### Invio
-- Lotti ordinati a `POST /api/v1/sync`, ognuno con `op_id` (UUIDv7) come chiave di idempotenza.
+- Lotti ordinati a `POST /api/v1/client/sync`, ognuno con `op_id` (UUIDv7) come chiave di idempotenza.
 - Il server, in una transazione, inserisce `op_id` e applica l'operazione. Se `op_id` esiste, restituisce l'esito già salvato.
 - Un'operazione esce dalla coda solo dopo conferma esplicita. Se la risposta si perde, si reinvia senza effetti doppi.
 - Nuovi tentativi: 2 s, 4 s, 8 s… fino a 5 min, con variazione casuale. Ripartono subito con rete o app in primo piano.
@@ -175,13 +175,14 @@ Limite noto: se l'utente cambia a mano l'ora del telefono, il timer ne risente.
 | Stessa operazione inviata più volte | Applicata una volta |
 | Serie corretta sullo stesso telefono | Nuova revisione; la precedente resta in `set_log_revision` |
 | Stessa serie corretta su due telefoni | Se `base_rev` non è l'ultima, il valore corrente non cambia. Il secondo è conservato come conflitto e il cliente sceglie |
-| Stessa sessione su due telefoni | UUID diversi: si tengono tutte le serie, segnalate come possibile doppione |
+| Più correzioni offline di una serie contesa | La serie esce dalla coda finché il cliente non sceglie: una correzione successiva non può scavalcare la scelta |
+| Stessa serie registrata da due telefoni nella stessa sessione | Il server le conserva entrambe; ogni telefono mostra la propria |
 | Eliminata su un telefono, corretta sull'altro | Conflitto: vale la regola del cliente che sceglie |
 | Il coach pubblica una nuova versione | La sessione in corso usa la propria copia; la nuova vale dal prossimo allenamento |
 | Il coach vuole correggere una serie | Non può, nella prima versione. Può commentare |
 
 ### Stato visibile
-"Salvato sul telefono", "In sincronizzazione", "Sincronizzato", "Errore": testo e icona, mai solo colore.
+"Salvato sul telefono", "In sincronizzazione", "Sincronizzato", "Da controllare", "Errore"; "Non inviato da oltre un giorno" dopo 24 ore: testo e icona, mai solo colore.
 
 ### Decimali
 Virgola e punto sono equivalenti, al massimo due decimali. "1.250" e "1.250,5" vengono **rifiutati con un messaggio**, non interpretati:
@@ -268,21 +269,18 @@ Nulla in questo piano equivale a una dichiarazione di conformità.
 6. Fornitori, sede dei server, trasferimenti fuori dall'UE.
 7. Termini di abbonamento, recesso, fatturazione italiana.
 8. Moduli privacy degli store.
-9. Diritti sui contenuti della libreria e sui video dei coach.
+9. Segnalazioni tecniche degli errori: partono senza identificativi, ma vanno citate nell'informativa.
+10. Diritti sui contenuti della libreria e sui video dei coach.
 
 ## 10. Decisioni aperte
 
-Se approvi senza commenti, procedo con la proposta.
-
-| # | Domanda | Proposta | Serve per |
-|---|---|---|---|
-| 1 | Il perimetro della demo (sezione 2) va bene? | Sì, così com'è | Fase 1 |
-| 2 | Come si sceglie l'allenamento del giorno? | **In sequenza**: si propone il successivo a quello completato. Saltare un giorno non fa perdere il filo. Il giorno della settimana è un suggerimento facoltativo | Fase 1 |
-| 3 | Su quali telefoni provi? Hai un Mac con Xcode? | Android con APK per primo, poi iPhone | Fase 1 |
-| 4 | Schede come documento JSONB versionato? | Sì; cambiarlo dopo la fase 4 costa molto | Fase 3 |
-| 5 | Database locale cifrato con SQLCipher? | No: protezione del sistema operativo ed esclusione dai backup. Perdere la chiave significherebbe perdere le serie | Fase 5 |
-| 6 | Dove ospitare server e file? | Regione UE, fornitore da scegliere | Fase 3 |
-| 7 | Prezzo e limiti dell'abbonamento? | Un solo piano, da definire | Fase 7 |
+| # | Cosa serve | Blocca |
+|---|---|---|
+| 1 | Fornitore in regione UE per server, PostgreSQL e file, con un dominio HTTPS | L'app non può collegarsi fuori dai test |
+| 2 | Prezzo e chiavi Stripe | Abbonamento reale. Senza chiavi resta il periodo di prova |
+| 3 | Id definitivo dell'app (`app.buildup.client` è provvisorio) | Pubblicazione: dopo non si cambia |
+| 4 | Email transazionali: verifica indirizzo e recupero password | Apertura al pubblico |
+| 5 | Database locale cifrato con SQLCipher? Proposta: no, vedi sezione 9 | Nulla |
 
 ## 11. Fonti
 - Allarmi esatti: https://developer.android.com/about/versions/14/changes/schedule-exact-alarms

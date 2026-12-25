@@ -156,6 +156,7 @@
     "title": "Sincronizzazione",
     "done": "Sincronizzato",
     "running": "In sincronizzazione",
+    "stale": "Non inviato da oltre un giorno",
     "attention": "Da controllare nel profilo",
     "expired": "Accedi di nuovo per inviare",
     "pending": "Una modifica da inviare | Una modifica da inviare | {n} modifiche da inviare",

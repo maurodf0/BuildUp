@@ -26,4 +26,12 @@ Il colore non è mai l'unico segnale: c'è sempre un testo o un'icona.
 - **Tocco**: almeno 48 px, azione principale in basso, una per schermata.
 - **Movimento**: sotto i 200 ms e solo per i cambi di stato. Si annulla con `prefers-reduced-motion`.
 
+## Pannello
+
+Denso e calmo: il colore non riempie, segna. Una fascia (`tone-rail`) e la pila dicono di quale giorno o cliente si parla. Nell'editor ogni giorno ha lo stesso colore che il cliente vedrà nell'app, e lo mantiene di settimana in settimana.
+
+## Grafici
+
+Una sola serie, nel colore corrente, con l'ultimo valore scritto in chiaro e una tabella equivalente per lettori di schermo (`LineChart`).
+
 I token sono in `packages/ui/app/assets/css/main.css`.

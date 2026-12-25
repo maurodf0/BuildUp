@@ -46,6 +46,7 @@ async function run(colorScheme) {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, colorScheme, deviceScaleFactor: 1, locale: 'it-IT' })
   const page = await context.newPage()
   await page.goto(process.env.URL ?? 'http://localhost:3100')
+  await page.getByRole('button', { name: 'Prova con dati di esempio' }).click()
   await page.getByRole('button', { name: 'Inizia allenamento' }).waitFor()
   for (let tone = 0; tone < 5; tone++) {
     await page.evaluate((t) => { document.documentElement.dataset.tone = String(t) }, tone)

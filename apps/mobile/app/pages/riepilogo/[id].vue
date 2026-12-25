@@ -48,7 +48,7 @@ const minutes = computed(() => Math.max(1, Math.round(((session.value?.endedAt ?
       <template v-if="session">
         <p class="first-letter:uppercase">{{ format.day(session.startedAt) }}</p>
         <p class="num">{{ $t('recap.sets', { n: session.sets.length }, session.sets.length) }} {{ $t('recap.minutes', { n: minutes }, minutes) }}</p>
-        <p class="mt-3 flex items-center gap-1.5"><UIcon :name="saveState.state === 'saved' ? 'i-lucide-check' : 'i-lucide-loader-circle'" class="size-5" />{{ saveState.label }}</p>
+        <p class="mt-3 flex items-center gap-1.5"><UIcon :name="saveState.state === 'error' ? 'i-lucide-triangle-alert' : saveState.state === 'saving' ? 'i-lucide-loader-circle' : 'i-lucide-check'" class="size-5" />{{ saveState.label }}</p>
       </template>
     </PageField>
     <main class="flex-1 w-full mx-auto max-w-xl px-5 pb-8">

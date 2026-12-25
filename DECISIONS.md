@@ -26,3 +26,14 @@ Scelte minori, prese senza chiedere conferma. Quelle costose da cambiare sono in
 | 2026-12-25 | Id dell'app `app.buildup.client`, provvisorio | Va confermato prima della pubblicazione: poi non si cambia |
 | 2026-12-25 | Backup di Android disattivato | Dati potenzialmente sanitari fuori dal cloud personale |
 | 2026-12-25 | Colore per giorno, sfumature e pila di serie; sostituisce l'accento unico | Richiesta di un aspetto più particolare, sul modello di Deep Music |
+| 2026-12-25 | Il pannello è reso solo nel browser (`ssr: false`) | Sta tutto dietro l'accesso; un solo modello mentale con l'app |
+| 2026-12-25 | Row Level Security con ruolo `buildup_app`, oltre ai filtri nelle query | Un filtro dimenticato non espone dati |
+| 2026-12-25 | Limite di richieste in memoria, per istanza | Basta per un server solo; con più istanze va spostato su PostgreSQL |
+| 2026-12-25 | Note e sostituzioni di una sessione: vale l'ultima scrittura | Le serie hanno revisioni e conflitti, le note no: il rischio è minore |
+| 2026-12-25 | Una serie contesa resta fuori dalla coda finché il cliente non sceglie | Due correzioni offline di fila potevano sovrascrivere in silenzio l'altro telefono |
+| 2026-12-25 | Check, misure e foto si inviano solo con la rete; la bozza del check resta sul telefono | L'offline garantito riguarda l'allenamento |
+| 2026-12-25 | `capacitor-secure-storage-plugin` per il token | L'alternativa aveva una versione troppo recente per la regola dei 3 giorni |
+| 2026-12-25 | Monitoraggio errori interno: righe JSON nei log, senza messaggi né valori | Nessun fornitore esterno riceve dati; i messaggi del database contengono nomi e pesi |
+| 2026-12-25 | Le foto vengono ridisegnate sul telefono prima dell'invio | Toglie posizione e metadati e riduce il peso |
+| 2026-12-25 | La demo si sceglie all'ingresso ed è etichettata; chi aveva la prima versione resta nella demo | Le serie già registrate non spariscono con l'aggiornamento |
+| 2026-12-25 | Nelle versioni di prova l'app chiede l'indirizzo del server; `NUXT_PUBLIC_API_URL` lo fissa in compilazione | Non c'è ancora un server pubblico |
