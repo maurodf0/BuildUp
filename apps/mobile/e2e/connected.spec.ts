@@ -200,6 +200,7 @@ test.describe('accettazioni 1 e 2 insieme', () => {
     await context.route(`${API}/**`, route => route.abort())
     const log = async (n: number) => {
       for (let i = 0; i < n; i++) {
+        await expect(page.getByTestId('register')).toBeVisible()
         const weight = page.getByLabel('Peso in kg')
         if (await weight.isVisible() && !await weight.inputValue()) await weight.fill('22,5')
         await register(page)

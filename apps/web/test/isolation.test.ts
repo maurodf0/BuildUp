@@ -66,6 +66,8 @@ describe('accettazione 7: un coach non raggiunge i dati di un altro', () => {
     const other = await (isClient ? b.trainee : b.coach).call(method, url, body)
     expect(other.status).toBe(404)
     expect(other.text).not.toMatch(/Anna|segreto|71\.5/i)
+    // I video caricati si aprono da link, senza ruoli: vedi files.test.ts.
+    if (prefix === 'videos') return
     const wrongRole = await (isClient ? b.coach : a.trainee).call(method, url, body)
     expect(wrongRole.status).toBe(403)
     expect(await fingerprint(a)).toBe(before)
