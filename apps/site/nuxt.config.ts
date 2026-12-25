@@ -2,12 +2,12 @@ import tailwindcss from '@tailwindcss/vite'
 
 /** Sito statico: niente cookie, niente script di terzi, un solo foglio di stile. */
 export default defineNuxtConfig({
-  components: [{ path: '~/components' }, { path: '../../../packages/ui/app/components', pattern: 'WorkoutStack.vue' }],
+  components: [{ path: '~/components' }],
   devtools: { enabled: false },
   app: {
     head: {
       htmlAttrs: { lang: 'it' },
-      meta: [{ name: 'theme-color', content: '#2443f5' }],
+      meta: [{ name: 'theme-color', content: '#ffffff' }],
       link: [{ rel: 'icon', type: 'image/svg+xml', href: '/icona.svg' }],
       script: [{ innerHTML: 'if(matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark")', tagPosition: 'head' }],
     },

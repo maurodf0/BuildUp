@@ -32,7 +32,7 @@ Denso e calmo: il colore non riempie, segna. Una fascia (`tone-rail`) e la pila 
 
 ## Sito promozionale
 
-La pagina è una scheda di quattro giorni: Scrivi (cobalto), Allena (magenta), Segui (petrolio), Inizia (rame). L'apertura non mostra il prodotto, lo fa usare: la riga di testo è lo stesso editor del pannello e la pila cresce mentre si scrive. La luce di ogni campo sta in una fascia senza testo. Nessun numero, cliente o giudizio inventato.
+Bianco e nero, un solo blu. Il colore non decora: segna l'azione principale, la riga che hai appena scritto e le serie arrivate al coach. L'apertura è una scheda vera, con righe sottili come un foglio, e la riga successiva è quella in cui scrivi. Una sola sezione scura, quella finale. Nessun numero, cliente o giudizio inventato.
 
 ## Grafici
 

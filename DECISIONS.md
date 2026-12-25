@@ -42,3 +42,5 @@ Scelte minori, prese senza chiedere conferma. Quelle costose da cambiare sono in
 | 2026-12-25 | Il sito è un'app separata e statica, senza Nuxt UI | Si carica in fretta e resta in piedi anche se il server ha problemi |
 | 2026-12-25 | Scheda ed email passano dal sito al pannello dopo il `#` | Non arrivano nei log di nessun server |
 | 2026-12-25 | Provenienza delle iscrizioni salvata come nome della campagna, senza cookie | Misura le inserzioni senza tracciare le persone |
+| 2026-12-25 | Sito in bianco e nero con un solo blu; sostituisce la versione a campi di colore | Richiesta: troppo colore |
+| 2026-12-25 | `render.yaml` per pubblicare su Render, a Francoforte | Regione UE, database gestito, nessun server da amministrare |

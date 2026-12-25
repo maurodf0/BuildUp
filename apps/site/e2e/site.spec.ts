@@ -6,10 +6,10 @@ const list = (page: Page) => page.getByRole('list', { name: 'La tua scheda di pr
 
 test('la scheda scritta sul sito si ritrova nel pannello dopo l\'iscrizione', async ({ page }) => {
   await page.goto('/?utm_source=instagram&utm_medium=cpc&utm_campaign=offline')
-  await page.getByLabel(/Prova a scrivere/).fill('curl manubri 3x12 12,5')
+  await page.getByLabel('Scrivi il prossimo esercizio').fill('curl manubri 3x12 12,5')
   await page.keyboard.press('Enter')
   await expect(list(page)).toHaveCount(4)
-  await expect(list(page).last()).toContainText('Curl con manubri3 × 12, 12,5 kg')
+  await expect(list(page).last()).toContainText(/Curl con manubri\s*3 × 12\s*12,5 kg/)
   await page.getByRole('button', { name: 'Togli Squat con bilanciere' }).click()
   await expect(list(page)).toHaveCount(3)
   const email = `${randomUUID()}@example.test`
@@ -32,7 +32,7 @@ test('la scheda scritta sul sito si ritrova nel pannello dopo l\'iscrizione', as
 
 test('un esercizio sconosciuto spiega cosa fare', async ({ page }) => {
   await page.goto('/')
-  await page.getByLabel(/Prova a scrivere/).fill('zzz 3x5')
+  await page.getByLabel('Scrivi il prossimo esercizio').fill('zzz 3x5')
   await page.keyboard.press('Enter')
   await expect(page.getByRole('alert')).toContainText('non è tra i')
   await expect(list(page)).toHaveCount(3)
@@ -52,23 +52,23 @@ test('prova offline: le serie aspettano sul telefono e poi arrivano', async ({ p
   await expect(page.getByText('3 serie su 17 arrivate')).toBeVisible()
 })
 
-for (const [width, height] of [[360, 740], [390, 844], [768, 1024], [1440, 900], [1920, 1080]] as const) {
-  test(`a ${width} px il testo si legge e nulla trabocca`, async ({ page }) => {
+for (const [width, height, colorScheme] of [[360, 740, 'light'], [390, 844, 'dark'], [768, 1024, 'light'], [1440, 900, 'light'], [1440, 900, 'dark'], [1920, 1080, 'light']] as const) {
+  test(`a ${width} px, tema ${colorScheme}, il testo si legge e nulla trabocca`, async ({ page }) => {
     const errors: string[] = []
     page.on('pageerror', e => errors.push(e.message))
     await page.setViewportSize({ width, height })
-    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.emulateMedia({ reducedMotion: 'reduce', colorScheme })
     await page.goto('/', { waitUntil: 'networkidle' })
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
     for (const d of await page.locator('details').all()) await d.evaluate((e: HTMLDetailsElement) => { e.open = true })
     // Si fotografa la pagina senza testo e si misura il contrasto con i pixel che stanno davvero dietro ogni riga.
     const texts = await page.evaluate(() => {
       const found: { text: string, color: string, size: number, bold: boolean, x: number, y: number, w: number, h: number }[] = []
-      const walker = document.createTreeWalker(document.querySelector('main')!, NodeFilter.SHOW_TEXT)
+      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
       while (walker.nextNode()) {
         const node = walker.currentNode
         const parent = node.parentElement!
-        if (!node.textContent!.trim() || !parent.closest('.day-field') || parent.offsetWidth <= 1) continue
+        if (!node.textContent!.trim() || parent.offsetWidth <= 1) continue
         const style = getComputedStyle(parent)
         const range = document.createRange()
         range.selectNodeContents(node)
@@ -76,7 +76,7 @@ for (const [width, height] of [[360, 740], [390, 844], [768, 1024], [1440, 900],
       }
       return found
     })
-    await page.addStyleTag({ content: '* { color: transparent !important; -webkit-text-fill-color: transparent !important } header { position: static !important } svg { visibility: hidden }' })
+    await page.addStyleTag({ content: '* { color: transparent !important; -webkit-text-fill-color: transparent !important } header { position: static !important } svg, img { visibility: hidden }' })
     const shot = (await page.screenshot({ fullPage: true })).toString('base64')
     const bad = await page.evaluate(async ({ shot, texts }) => {
       const image = await createImageBitmap(await (await fetch(`data:image/png;base64,${shot}`)).blob())

@@ -54,3 +54,11 @@ NUXT_PUBLIC_API_URL=https://... pnpm build   # senza, l'app chiede l'indirizzo
 npx cap sync android
 cd android && ./gradlew assembleDebug        # app/build/outputs/apk/debug/app-debug.apk
 ```
+
+## Messa online
+
+`render.yaml` descrive database, server e sito su Render, a Francoforte. Dal pannello di Render: New, Blueprint, scegli il repository e il branch. Le voci lasciate vuote (email, archivio, Stripe) spengono solo la loro funzione.
+
+Le migrazioni partono a ogni avvio. L'utente del database deve poter creare ruoli, perché l'isolamento tra coach usa `buildup_app`: se non può, l'avvio si ferma con "permission denied to create role".
+
+Con un dominio proprio imposta `NUXT_PUBLIC_URL` (server) e `NUXT_PUBLIC_SITE_URL` e `NUXT_PUBLIC_APP_URL` (sito), poi ricompila l'APK con `NUXT_PUBLIC_API_URL`.

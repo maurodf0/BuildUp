@@ -17,12 +17,14 @@ const text = ref('')
 const problem = ref('')
 const said = ref('')
 const touched = ref(false)
+/** L'ultima riga scritta: l'unica colorata. */
+const fresh = ref('')
 const day = computed(() => days.value[0]!)
 const rows = computed(() => {
   const slots = day.value.blocks.flatMap(b => b.slots)
   const size = (n: number) => n > 30 ? n / 4 : n
   const longest = Math.max(1, ...slots.map(s => s.sets * size(s.target.max)))
-  return slots.map(s => ({ ...s, name: byId.get(s.exerciseId)!.name, width: s.sets * size(s.target.max) / longest * 100, detail: `${s.sets} × ${formatTarget(s.target)}${s.load ? `, ${formatDecimal(s.load, 'it')} kg` : ''}` }))
+  return slots.map(s => ({ ...s, name: byId.get(s.exerciseId)!.name, width: s.sets * size(s.target.max) / longest * 100, target: `${s.sets} × ${formatTarget(s.target)}`, weight: s.load ? `${formatDecimal(s.load, 'it')} kg` : '' }))
 })
 const total = computed(() => rows.value.reduce((n, r) => n + r.sets, 0))
 const matches = computed(() => { const { query } = parseQuickAdd(text.value); return query.length > 1 ? searchExercises(baseExercises, query).slice(0, 4) : [] })
@@ -44,7 +46,9 @@ function add(line = text.value, exact?: string) {
     return
   }
   if (!days.value.length) days.value = addDay([], 1)
-  days.value = addSlot(days.value, day.value.id, found.id, undefined, { load: undefined, ...patch }).days
+  const added = addSlot(days.value, day.value.id, found.id, undefined, { load: undefined, ...patch })
+  days.value = added.days
+  fresh.value = added.slotId
   text.value = ''
   problem.value = ''
   said.value = `Aggiunto ${found.name}`
@@ -59,36 +63,38 @@ function remove(id: string, name: string) {
 
 <template>
   <div>
-    <form class="relative" @submit.prevent="add()">
-      <label for="riga" class="block mb-2 font-semibold">Prova a scrivere un esercizio, come faresti con un messaggio</label>
-      <div class="flex items-center gap-2 bg-white rounded-full p-2 pl-6 has-[input:focus-visible]:outline-3 outline-offset-3 outline-white">
-        <input id="riga" v-model="text" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="done" placeholder="stacco 3x5 100" maxlength="80" class="flex-1 min-w-0 h-12 bg-transparent text-xl md:text-2xl font-semibold text-(--tone-deep) placeholder:text-[#5a63a8] placeholder:font-medium focus:outline-none" aria-describedby="riga-aiuto">
-        <button type="submit" class="h-12 px-5 rounded-full bg-(--tone-deep) text-white font-bold flex items-center gap-2 hover:bg-(--tone) focus-visible:outline-(--tone-deep)"><LineIcon name="plus" /><span class="max-sm:sr-only">Aggiungi</span></button>
+    <div class="border-t-2 border-ink">
+      <div class="flex flex-wrap items-baseline justify-between gap-x-6 py-3 border-b border-line">
+        <h2 class="font-bold text-ink text-lg">Giorno 1</h2>
+        <p class="num text-quiet">{{ total }} serie<template v-if="rows.length">, circa {{ estimateMinutes(day.blocks) }} minuti</template></p>
       </div>
-      <div class="mt-3 min-h-11 flex flex-wrap items-center gap-x-2 gap-y-2">
-        <p v-if="problem" role="alert" class="font-medium">{{ problem }}</p>
-        <template v-else-if="matches.length">
-          <button v-for="m in matches" :key="m.id" type="button" class="min-h-11 px-4 rounded-full bg-white/15 hover:bg-white/25 font-medium" @click="add(text, m.id)">{{ m.name }}</button>
-        </template>
-        <template v-else>
-          <span id="riga-aiuto">Oppure tocca:</span>
-          <button v-for="h in HINTS" :key="h" type="button" class="min-h-11 px-4 rounded-full bg-white/15 hover:bg-white/25 font-medium" @click="add(h)">{{ h }}</button>
-        </template>
-      </div>
-    </form>
-
-    <ol class="mt-6 md:mt-8 space-y-3 md:space-y-2.5" aria-label="La tua scheda di prova">
-      <li v-for="(row, i) in rows" :key="row.id" class="group grid md:grid-cols-[17rem_minmax(0,1fr)_2.75rem] md:items-center gap-x-6 gap-y-1.5 max-md:grid-cols-[minmax(0,1fr)_2.75rem]">
-        <p class="leading-tight"><span class="block font-bold text-lg">{{ row.name }}</span><span class="num block">{{ row.detail }}</span></p>
-        <button type="button" class="md:order-last size-11 grid place-items-center rounded-full hover:bg-white/20" :aria-label="`Togli ${row.name}`" @click="remove(row.id, row.name)"><LineIcon name="x" /></button>
-        <div class="max-md:col-span-2 flex gap-1.5 compose" :style="{ 'width': `${row.width}%`, '--row': i < 3 && !touched ? i : 0 }" aria-hidden="true"><span v-for="n in row.sets" :key="n" class="flex-1 h-5 md:h-11 rounded-full bg-white" /></div>
-      </li>
-    </ol>
-    <p v-if="!rows.length" class="mt-4 text-lg">La scheda è vuota. Scrivi il primo esercizio.</p>
-    <div class="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3">
-      <p class="num text-lg"><strong>{{ total }} serie</strong><template v-if="rows.length">, circa {{ estimateMinutes(day.blocks) }} minuti</template></p>
-      <a v-if="touched && rows.length" :href="href" class="font-bold text-lg underline underline-offset-4 decoration-2 inline-flex items-center gap-2 min-h-11">Tieni questa scheda<LineIcon name="arrow-right" /></a>
-      <p class="sr-only" role="status">{{ said }}</p>
+      <ol aria-label="La tua scheda di prova">
+        <li v-for="row in rows" :key="row.id" class="num grid grid-cols-[minmax(0,1fr)_5.5rem_4.5rem_2.75rem] gap-y-0 md:grid-cols-[minmax(0,13rem)_4rem_5rem_minmax(0,1fr)_2.75rem] lg:grid-cols-[minmax(0,19rem)_6rem_6rem_minmax(0,1fr)_2.75rem] items-center gap-x-3 md:gap-x-5 lg:gap-x-6 min-h-16 max-md:py-2 border-b border-line">
+          <span class="font-semibold text-ink text-lg leading-tight">{{ row.name }}</span>
+          <span class="text-lg">{{ row.target }}</span>
+          <span class="text-lg">{{ row.weight }}</span>
+          <span class="max-md:order-last max-md:col-span-full max-md:mt-2 flex gap-1" :class="{ compose: row.id === fresh }" :style="{ width: `${row.width}%` }" aria-hidden="true"><span v-for="n in row.sets" :key="n" class="flex-1 h-3 md:h-6 rounded-full" :class="row.id === fresh ? 'bg-(--mark)' : 'bg-ink'" /></span>
+          <button type="button" class="size-11 grid place-items-center rounded-full text-quiet hover:bg-soft hover:text-ink" :aria-label="`Togli ${row.name}`" @click="remove(row.id, row.name)"><LineIcon name="x" /></button>
+        </li>
+      </ol>
+      <!-- La riga successiva della scheda: si scrive qui, come in un foglio. -->
+      <form class="flex items-center gap-3 border-b-2 border-(--mark) min-h-18" @submit.prevent="add()">
+        <label for="riga" class="sr-only">Scrivi il prossimo esercizio</label>
+        <input id="riga" v-model="text" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="done" placeholder="Continua tu: stacco 3x5 100" maxlength="80" class="flex-1 min-w-0 h-14 bg-transparent text-xl md:text-2xl font-semibold text-ink placeholder:text-quiet placeholder:font-normal focus:outline-none caret-(--mark)" aria-describedby="riga-aiuto">
+        <button type="submit" class="pill pill-ink min-h-11 px-5"><LineIcon name="plus" /><span class="max-sm:sr-only">Aggiungi</span></button>
+      </form>
     </div>
+    <div class="mt-3 min-h-12 flex flex-wrap items-center gap-2">
+      <p v-if="problem" role="alert" class="font-medium text-ink">{{ problem }}</p>
+      <template v-else-if="matches.length">
+        <button v-for="m in matches" :key="m.id" type="button" class="min-h-11 px-4 rounded-full bg-soft hover:bg-line text-ink font-medium" @click="add(text, m.id)">{{ m.name }}</button>
+      </template>
+      <a v-else-if="touched && rows.length" :href="href" class="min-h-11 inline-flex items-center gap-2 font-semibold text-(--mark) underline underline-offset-4 decoration-2">Tieni questa scheda, la ritrovi nel pannello<LineIcon name="arrow-right" /></a>
+      <template v-else>
+        <span id="riga-aiuto" class="text-quiet">Oppure tocca</span>
+        <button v-for="h in HINTS" :key="h" type="button" class="min-h-11 px-4 rounded-full bg-soft hover:bg-line text-ink font-medium" @click="add(h)">{{ h }}</button>
+      </template>
+    </div>
+    <p class="sr-only" role="status">{{ said }}</p>
   </div>
 </template>

@@ -6,7 +6,7 @@ useSeoMeta({ title: 'Privacy, BUILDUP', robots: company.name ? undefined : 'noin
 <template>
   <PlainPage title="Quali dati usiamo, e perché">
     <p v-if="company.name">Il titolare è {{ company.name }}, {{ company.address }}. Per qualsiasi richiesta: <a :href="`mailto:${company.email}`">{{ company.email }}</a>.</p>
-    <p v-else role="note" class="rounded-2xl bg-(--selected) p-5 text-ink">Bozza. Mancano i dati del titolare, i fornitori, i tempi di conservazione e le basi giuridiche: vanno completati e verificati da un legale prima della pubblicazione.</p>
+    <p v-else role="note" class="rounded-2xl bg-soft p-5 text-ink">Bozza. Mancano i dati del titolare, i fornitori, i tempi di conservazione e le basi giuridiche: vanno completati e verificati da un legale prima della pubblicazione.</p>
     <h2>Questo sito</h2>
     <p>Non usa cookie né strumenti di tracciamento. Se arrivi da una nostra pubblicità, il nome della campagna viene salvato insieme all'account che crei, senza identificativi che ti riguardano.</p>
     <h2>Chi allena</h2>

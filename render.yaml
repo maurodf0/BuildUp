@@ -1,0 +1,48 @@
+# Pubblicazione su Render, regione di Francoforte. Le voci "sync: false" si compilano nel pannello di Render: mai qui.
+databases:
+  - name: buildup-db
+    region: frankfurt
+    plan: basic-256mb
+    postgresMajorVersion: "17"
+    ipAllowList: [] # raggiungibile solo dai servizi interni
+
+services:
+  - type: web
+    name: buildup-app
+    runtime: node
+    region: frankfurt
+    plan: starter
+    buildCommand: corepack enable && pnpm install --frozen-lockfile && pnpm --filter @buildup/web build
+    # RENDER_EXTERNAL_URL vale finché non c'è un dominio: poi si imposta NUXT_PUBLIC_URL.
+    startCommand: cd apps/web && node scripts/migrate.ts && NUXT_PUBLIC_URL="${NUXT_PUBLIC_URL:-$RENDER_EXTERNAL_URL}" node .output/server/index.mjs
+    healthCheckPath: /api/health
+    envVars:
+      - { key: NODE_VERSION, value: 24.15.0 }
+      - { key: NUXT_AUTH_SECRET, generateValue: true }
+      # Render accoda a x-forwarded-for ciò che manda il client: si potrebbe aggirare il limite di richieste.
+      - { key: NUXT_IP_HEADER, value: cf-connecting-ip }
+      - key: NUXT_DATABASE_URL
+        fromDatabase: { name: buildup-db, property: connectionString }
+      - { key: NUXT_SMTP_URL, sync: false }
+      - { key: NUXT_SMTP_FROM, sync: false }
+      - { key: NUXT_S3_ENDPOINT, sync: false }
+      - { key: NUXT_S3_BUCKET, sync: false }
+      - { key: NUXT_S3_ACCESS_KEY_ID, sync: false }
+      - { key: NUXT_S3_SECRET_ACCESS_KEY, sync: false }
+      - { key: NUXT_STRIPE_SECRET_KEY, sync: false }
+      - { key: NUXT_STRIPE_WEBHOOK_SECRET, sync: false }
+      - { key: NUXT_STRIPE_PRICE_ID, sync: false }
+
+  - type: web
+    name: buildup-site
+    runtime: static
+    buildCommand: corepack enable && pnpm install --frozen-lockfile && NUXT_PUBLIC_SITE_URL="${NUXT_PUBLIC_SITE_URL:-$RENDER_EXTERNAL_URL}" pnpm --filter @buildup/site build
+    staticPublishPath: apps/site/.output/public
+    envVars:
+      - { key: NODE_VERSION, value: 24.15.0 }
+      - key: NUXT_PUBLIC_APP_URL
+        fromService: { type: web, name: buildup-app, envVarKey: RENDER_EXTERNAL_URL }
+    headers:
+      - { path: /_nuxt/*, name: Cache-Control, value: "public, max-age=31536000, immutable" }
+      - { path: /*, name: X-Content-Type-Options, value: nosniff }
+      - { path: /*, name: X-Frame-Options, value: DENY }

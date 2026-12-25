@@ -5,7 +5,7 @@ import { chromium } from '@playwright/test'
 const base = process.argv[2] ?? 'http://localhost:3000'
 const out = new URL('../public/pannello/', import.meta.url)
 mkdirSync(out, { recursive: true })
-const browser = await chromium.launch()
+const browser = await chromium.launch({ args: ['--lang=it-IT'], env: { ...process.env, LANGUAGE: 'it' } })
 for (const [colorScheme, name] of [['light', 'chiaro'], ['dark', 'scuro']]) {
   const context = await browser.newContext({ baseURL: base, viewport: { width: 1440, height: 810 }, deviceScaleFactor: 1.5, colorScheme, locale: 'it-IT', timezoneId: 'Europe/Rome' })
   const page = await context.newPage()
