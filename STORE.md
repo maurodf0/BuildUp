@@ -5,7 +5,7 @@ Nulla qui equivale a una dichiarazione di conformità: le verifiche legali sono 
 ## Prima dell'invio
 - [ ] Confermare l'id `app.buildup.client`: dopo la pubblicazione non si cambia.
 - [ ] Server pubblico in HTTPS e build con `NUXT_PUBLIC_API_URL`: così sparisce il campo "Indirizzo del server".
-- [ ] Informativa privacy pubblica e pagina web per chiedere l'eliminazione dell'account (richiesta da Google Play).
+- [ ] Informativa: `/privacy` sul sito è una bozza da completare con un legale. La pagina `/elimina-account`, richiesta da Google Play, è pronta.
 - [ ] Account di prova per i revisori, con scheda e storico: l'app è su invito.
 - [ ] Prove su telefoni reali: elenco sotto.
 - [ ] Rileggere le regole aggiornate degli store su abbonamenti venduti fuori dall'app. Nell'app non ci sono prezzi né link di acquisto.

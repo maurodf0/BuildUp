@@ -30,8 +30,12 @@ Il colore non è mai l'unico segnale: c'è sempre un testo o un'icona.
 
 Denso e calmo: il colore non riempie, segna. Una fascia (`tone-rail`) e la pila dicono di quale giorno o cliente si parla. Nell'editor ogni giorno ha lo stesso colore che il cliente vedrà nell'app, e lo mantiene di settimana in settimana.
 
+## Sito promozionale
+
+La pagina è una scheda di quattro giorni: Scrivi (cobalto), Allena (magenta), Segui (petrolio), Inizia (rame). L'apertura non mostra il prodotto, lo fa usare: la riga di testo è lo stesso editor del pannello e la pila cresce mentre si scrive. La luce di ogni campo sta in una fascia senza testo. Nessun numero, cliente o giudizio inventato.
+
 ## Grafici
 
 Una sola serie, nel colore corrente, con l'ultimo valore scritto in chiaro e una tabella equivalente per lettori di schermo (`LineChart`).
 
-I token sono in `packages/ui/app/assets/css/main.css`.
+I token sono in `packages/ui/app/assets/css/tokens.css`.

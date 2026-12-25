@@ -1,0 +1,48 @@
+name: Controlli
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  controlli:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:17
+        env: { POSTGRES_USER: buildup, POSTGRES_PASSWORD: buildup, POSTGRES_DB: buildup_test }
+        ports: ['5499:5432']
+        options: --health-cmd "pg_isready -U buildup" --health-interval 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - name: Build
+        env:
+          NUXT_PUBLIC_APP_URL: http://localhost:3190
+        run: pnpm build
+      - name: Archivio S3 e secondo database
+        run: |
+          docker run -d -p 9100:9000 minio/minio server /data
+          PGPASSWORD=buildup createdb -h localhost -p 5499 -U buildup buildup_e2e
+          for i in $(seq 30); do curl -sf localhost:9100/minio/health/live && break; sleep 1; done
+      - name: Test unitari e di integrazione
+        env: { TEST_S3_ENDPOINT: 'http://localhost:9100' }
+        run: pnpm test
+      - run: pnpm --filter @buildup/web exec playwright install --with-deps chromium
+      # Uno alla volta: condividono il database.
+      - run: pnpm --filter @buildup/web test:e2e
+      - run: pnpm --filter @buildup/mobile test:e2e
+      - run: pnpm --filter @buildup/site test:e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with: { name: errori, path: 'apps/*/test-results', retention-days: 7 }

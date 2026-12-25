@@ -279,7 +279,7 @@ Nulla in questo piano equivale a una dichiarazione di conformità.
 | 1 | Fornitore in regione UE per server, PostgreSQL e file, con un dominio HTTPS | L'app non può collegarsi fuori dai test |
 | 2 | Prezzo e chiavi Stripe | Abbonamento reale. Senza chiavi resta il periodo di prova |
 | 3 | Id definitivo dell'app (`app.buildup.client` è provvisorio) | Pubblicazione: dopo non si cambia |
-| 4 | Email transazionali: verifica indirizzo e recupero password | Apertura al pubblico |
+| 4 | Servizio SMTP per le email: il codice è pronto e provato con un server di test | Recupero password |
 | 5 | Database locale cifrato con SQLCipher? Proposta: no, vedi sezione 9 | Nulla |
 
 ## 11. Fonti

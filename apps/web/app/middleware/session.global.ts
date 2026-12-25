@@ -6,6 +6,7 @@ export default defineNuxtRouteMiddleware(async (to) => {
   const { me, refresh } = useMe()
   if (me.value === undefined) await refresh()
   if (to.query.utm_source) rememberSource(to.query)
+  if (to.path === '/accesso' && to.hash) rememberHandoff(to.hash)
   if (OPEN.includes(to.path)) return
   if (!me.value) return PUBLIC.includes(to.path) ? undefined : navigateTo({ path: '/accesso', query: to.path === '/' ? {} : { poi: to.fullPath } })
   // Il cliente lavora nell'app: sul web trova solo il proprio account.

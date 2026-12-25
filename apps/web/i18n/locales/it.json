@@ -97,7 +97,8 @@
     "verifyTitle": "Conferma dell'indirizzo",
     "verifyDone": "Indirizzo confermato.",
     "verifyBad": "Il link non è valido o è scaduto. Accedi e chiedine un altro.",
-    "continue": "Continua"
+    "continue": "Continua",
+    "trialWithPlan": "14 giorni di prova, senza carta. La scheda che hai scritto ti aspetta nel pannello."
   },
   "welcome": {
     "title": "Come ti presenti?",

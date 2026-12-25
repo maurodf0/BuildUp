@@ -2,7 +2,7 @@ import { createConfigForNuxt } from '@nuxt/eslint-config/flat'
 
 export default createConfigForNuxt({
   features: { stylistic: { braceStyle: 'stroustrup' } },
-  dirs: { src: ['apps/mobile/app', 'apps/web/app', 'packages/ui/app'] },
+  dirs: { src: ['apps/mobile/app', 'apps/web/app', 'apps/site/app', 'packages/ui/app'] },
 }).append(
   { ignores: ['**/android/**', '**/ios/**', '**/dist/**'] },
   // Le risposte HTTP nei test si controllano a runtime.

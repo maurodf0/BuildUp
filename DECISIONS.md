@@ -37,3 +37,8 @@ Scelte minori, prese senza chiedere conferma. Quelle costose da cambiare sono in
 | 2026-12-25 | Le foto vengono ridisegnate sul telefono prima dell'invio | Toglie posizione e metadati e riduce il peso |
 | 2026-12-25 | La demo si sceglie all'ingresso ed è etichettata; chi aveva la prima versione resta nella demo | Le serie già registrate non spariscono con l'aggiornamento |
 | 2026-12-25 | Nelle versioni di prova l'app chiede l'indirizzo del server; `NUXT_PUBLIC_API_URL` lo fissa in compilazione | Non c'è ancora un server pubblico |
+| 2026-12-25 | I video caricati si aprono con un link che non richiede l'accesso | Si guardano nel browser del telefono, dove non c'è una sessione. L'id è casuale e sono dimostrazioni, non dati dei clienti |
+| 2026-12-25 | La verifica dell'email è chiesta ma non blocca | Chi riceve un invito in palestra deve potersi allenare subito |
+| 2026-12-25 | Il sito è un'app separata e statica, senza Nuxt UI | Si carica in fretta e resta in piedi anche se il server ha problemi |
+| 2026-12-25 | Scheda ed email passano dal sito al pannello dopo il `#` | Non arrivano nei log di nessun server |
+| 2026-12-25 | Provenienza delle iscrizioni salvata come nome della campagna, senza cookie | Misura le inserzioni senza tracciare le persone |

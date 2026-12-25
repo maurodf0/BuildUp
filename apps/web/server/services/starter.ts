@@ -1,7 +1,7 @@
 import { newId } from '@buildup/shared'
 import type { CheckQuestion, Day } from '@buildup/shared'
 import type { Tx } from '../db/client.ts'
-import { baseExercises } from '../db/library.ts'
+import { baseExercises } from '@buildup/shared/library'
 import { checkTemplate, program } from '../db/schema.ts'
 
 type Row = [exercise: string, sets: number, reps: string, rest: number]

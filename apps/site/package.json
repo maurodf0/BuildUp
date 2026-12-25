@@ -1,0 +1,28 @@
+{
+  "name": "@buildup/site",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "nuxt dev --port 3300",
+    "build": "nuxt generate",
+    "preview": "node e2e/serve.mjs",
+    "postinstall": "nuxt prepare",
+    "typecheck": "nuxt typecheck",
+    "test:e2e": "playwright test"
+  },
+  "dependencies": {
+    "@buildup/shared": "workspace:*",
+    "@buildup/ui": "workspace:*",
+    "@fontsource-variable/hanken-grotesk": "5.3.1",
+    "nuxt": "catalog:",
+    "tailwindcss": "4.3.5",
+    "vue": "catalog:"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0",
+    "@tailwindcss/vite": "4.3.5",
+    "@types/node": "catalog:",
+    "typescript": "catalog:"
+  }
+}

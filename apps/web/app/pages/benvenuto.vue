@@ -12,7 +12,12 @@ async function submit() {
   try {
     await $fetch('/api/v1/setup', { method: 'POST', body: { name: name.value, source: savedSource() } })
     await refresh()
-    await navigateTo('/')
+    const draft = savedHandoff()?.draft
+    clearHandoff()
+    // La scheda scritta sul sito diventa un modello. Se non riesce, l'account c'è comunque.
+    const id = draft && await $fetch<{ id: string }>('/api/v1/programs', { method: 'POST', body: { name: draft.name, clientId: null } })
+      .then(({ id }) => $fetch(`/api/v1/programs/${id}/draft` as string, { method: 'PUT', body: { baseRev: 1, draft, endsOn: null } }).then(() => id)).catch(() => undefined)
+    await navigateTo(id ? `/schede/${id}` : '/')
   }
   catch (e) { error.value = message(e) }
   finally { busy.value = false }

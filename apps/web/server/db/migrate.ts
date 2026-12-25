@@ -2,7 +2,7 @@ import { fileURLToPath } from 'node:url'
 import { sql } from 'drizzle-orm'
 import { migrate } from 'drizzle-orm/node-postgres/migrator'
 import { createDatabase } from './client.ts'
-import { baseExercises } from './library.ts'
+import { baseExercises } from '@buildup/shared/library'
 import { exercise } from './schema.ts'
 
 /** Applica le migrazioni e aggiorna la libreria di base. Si può rieseguire senza effetti. */

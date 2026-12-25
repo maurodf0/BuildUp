@@ -1,3 +1,5 @@
+import { searchExercises } from '@buildup/shared'
+
 export interface LibraryExercise {
   id: string
   name: string
@@ -19,14 +21,4 @@ export function useExercises() {
   const byId = computed(() => new Map(data.value.map(e => [e.id, e])))
   return { exercises: data, byId, error, refresh, status }
 }
-/** Ogni parola cercata deve comparire; chi inizia con il testo viene prima. Gli accenti non contano. */
-const plain = (v: string) => v.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '')
-export function searchExercises(list: LibraryExercise[], query: string): LibraryExercise[] {
-  const text = plain(query.trim())
-  const words = text.split(/\s+/).filter(Boolean)
-  const rank = (e: LibraryExercise) => plain(e.name).startsWith(text) ? 0 : words.every(w => plain(e.name).includes(w)) ? 1 : 2
-  return list.filter((e) => {
-    const haystack = plain(`${e.name} ${e.muscle} ${e.equipment}`)
-    return words.every(w => haystack.includes(w))
-  }).map(e => [rank(e), e] as const).sort((a, b) => a[0] - b[0]).map(([, e]) => e)
-}
+export { searchExercises }

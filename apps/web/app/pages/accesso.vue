@@ -5,7 +5,8 @@ const route = useRoute()
 const { refresh } = useMe()
 const { message } = useErrors()
 const signUp = ref(route.query.nuovo !== undefined)
-const form = reactive({ name: '', email: '', password: '' })
+const form = reactive({ name: '', email: savedHandoff()?.email ?? '', password: '' })
+const brought = savedHandoff()?.draft
 const error = ref('')
 const busy = ref(false)
 
@@ -27,7 +28,7 @@ async function submit() {
 <template>
   <div>
     <h1 class="text-3xl font-bold tracking-tight text-highlighted">{{ t(signUp ? 'access.signUpTitle' : 'access.signInTitle') }}</h1>
-    <p v-if="signUp" class="mt-2 text-muted">{{ t('access.trial') }}</p>
+    <p v-if="signUp" class="mt-2 text-muted">{{ t(brought ? 'access.trialWithPlan' : 'access.trial') }}</p>
     <form class="mt-7 space-y-4" @submit.prevent="submit">
       <UFormField v-if="signUp" :label="t('access.name')"><UInput v-model="form.name" class="w-full" required autocomplete="name" maxlength="80" /></UFormField>
       <UFormField :label="t('access.email')"><UInput v-model="form.email" class="w-full" type="email" required autocomplete="email" /></UFormField>
