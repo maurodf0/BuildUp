@@ -14,7 +14,7 @@ export const idParams = z.object({ id: z.uuid() })
 export const notFound = () => createError({ statusCode: 404, statusMessage: 'not_found' })
 export const conflict = (reason: string) => createError({ statusCode: 409, statusMessage: reason })
 
-export async function requireUser(event: H3Event): Promise<{ id: string, name: string, email: string }> {
+export async function requireUser(event: H3Event): Promise<{ id: string, name: string, email: string, emailVerified: boolean }> {
   const session = await useAuth().api.getSession({ headers: event.headers })
   if (!session) throw createError({ statusCode: 401, statusMessage: 'unauthenticated' })
   limit(`user:${session.user.id}`, 600, 60_000)

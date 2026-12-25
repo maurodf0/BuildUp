@@ -28,6 +28,7 @@ async function billing() {
 <template>
   <div class="px-5 md:px-8 xl:px-12 pb-12 max-w-3xl">
     <PageHead :title="t('nav.settings')" />
+    <VerifyNotice class="mb-8" />
     <section class="pb-8 border-b border-default">
       <h2 class="text-lg font-semibold text-highlighted">{{ t('settings.subscription') }}</h2>
       <p class="mt-1 mb-4 text-muted max-w-prose">{{ plan }}</p>

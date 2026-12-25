@@ -34,6 +34,7 @@ async function submit() {
       <UFormField :label="t('access.password')" :help="signUp ? t('access.passwordHelp') : undefined">
         <UInput v-model="form.password" class="w-full" type="password" required :minlength="signUp ? 10 : undefined" maxlength="128" :autocomplete="signUp ? 'new-password' : 'current-password'" />
       </UFormField>
+      <NuxtLink v-if="!signUp" to="/password-dimenticata" class="inline-block font-medium text-(--selected-text) underline underline-offset-4">{{ t('access.forgot') }}</NuxtLink>
       <p v-if="error" role="alert" class="text-error font-medium">{{ error }}</p>
       <UButton type="submit" size="lg" block :loading="busy">{{ t(signUp ? 'access.signUp' : 'access.signIn') }}</UButton>
     </form>

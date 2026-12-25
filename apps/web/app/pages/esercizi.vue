@@ -5,6 +5,7 @@ const { t } = useI18n()
 const route = useRoute()
 const { decimal } = useWhen()
 const { message } = useErrors()
+const { me } = useMe()
 const { exercises, error, status, refresh } = useExercises()
 const query = ref('')
 const muscle = ref('all')
@@ -12,14 +13,18 @@ const ownOnly = ref(false)
 const rows = computed(() => searchExercises(exercises.value, query.value).filter(e => (muscle.value === 'all' || e.muscle === muscle.value) && (!ownOnly.value || e.own)))
 const options = (list: string[]) => list.map(v => ({ value: v, label: v.charAt(0).toUpperCase() + v.slice(1) }))
 
-const blank = () => ({ name: '', muscle: 'petto', equipment: 'bilanciere', measure: 'reps' as 'reps' | 'seconds', loaded: true, each: false, step: '2,5', videoUrl: '' })
+const blank = () => ({ name: '', muscle: 'petto', equipment: 'bilanciere', measure: 'reps' as 'reps' | 'seconds', loaded: true, each: false, step: '2,5', videoUrl: '', videoKey: undefined as string | null | undefined })
 const form = reactive(blank())
 const editing = ref<string>()
 const open = ref(false)
 const formError = ref('')
+const hasOwnVideo = ref(false)
 const busy = ref(false)
+const uploading = ref(false)
 function start(e?: LibraryExercise) {
-  Object.assign(form, e ? { name: e.name, muscle: e.muscle, equipment: e.equipment, measure: e.measure, loaded: e.loaded, each: e.loadNote === 'each', step: decimal(e.step), videoUrl: e.videoUrl ?? '' } : blank())
+  Object.assign(form, e ? { name: e.name, muscle: e.muscle, equipment: e.equipment, measure: e.measure, loaded: e.loaded, each: e.loadNote === 'each', step: decimal(e.step), videoUrl: e.videoOwn ? '' : e.videoUrl ?? '', videoKey: undefined } : blank())
+  // La copia di un esercizio non eredita il video caricato: appartiene all'originale.
+  hasOwnVideo.value = !!e?.own && e.videoOwn
   editing.value = e?.own ? e.id : undefined
   formError.value = ''
   open.value = true
@@ -85,12 +90,13 @@ async function archive() {
             <USwitch v-model="form.each" :label="t('exercises.each')" />
             <UFormField :label="t('exercises.step')" :help="t('exercises.stepHelp')"><UInput v-model="form.step" inputmode="decimal" class="w-32" /></UFormField>
           </template>
-          <UFormField :label="t('exercises.video')" :hint="t('state.optional')" :help="t('exercises.videoHelp')"><UInput v-model="form.videoUrl" type="url" pattern="https://.*" placeholder="https://" class="w-full" /></UFormField>
+          <VideoField v-if="me?.coach?.canUpload" v-model:video-key="form.videoKey" v-model:busy="uploading" :has-video="hasOwnVideo" />
+          <UFormField v-if="!(form.videoKey ?? (hasOwnVideo && form.videoKey === undefined))" :label="t('exercises.video')" :hint="t('state.optional')" :help="t('exercises.videoHelp')"><UInput v-model="form.videoUrl" type="url" pattern="https://.*" placeholder="https://" class="w-full" /></UFormField>
           <p v-if="formError" role="alert" class="text-error font-medium">{{ formError }}</p>
         </form>
       </template>
       <template #footer>
-        <UButton type="submit" form="exercise" :loading="busy">{{ t('action.save') }}</UButton>
+        <UButton type="submit" form="exercise" :loading="busy" :disabled="uploading">{{ t('action.save') }}</UButton>
         <UButton v-if="editing" variant="ghost" color="error" :disabled="busy" @click="archive">{{ t('exercises.archive') }}</UButton>
       </template>
     </USlideover>

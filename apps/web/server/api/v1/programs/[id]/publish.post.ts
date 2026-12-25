@@ -11,7 +11,7 @@ export default coachHandler({ params: idParams }, async ({ tx, organizationId },
   const known = ids.length ? await tx.select().from(exercise).where(and(inArray(exercise.id, ids), or(isNull(exercise.organizationId), eq(exercise.organizationId, organizationId)))) : []
   const parsed = programContentSchema.safeParse({
     name: found.draft.name,
-    exercises: known.map(e => ({ id: e.id, name: e.name, measure: e.measure, loaded: e.loaded, step: String(Number(e.step)), ...(e.loadNote ? { loadNote: e.loadNote } : {}), ...(e.videoUrl ? { videoUrl: e.videoUrl } : {}) })),
+    exercises: known.map(e => ({ id: e.id, name: e.name, measure: e.measure, loaded: e.loaded, step: String(Number(e.step)), ...(e.loadNote ? { loadNote: e.loadNote } : {}), ...(videoLink(e) ? { videoUrl: videoLink(e) } : {}) })),
     days: found.draft.days.map(d => ({ ...d, estimatedMinutes: d.blocks.length ? estimateMinutes(d.blocks) : 1 })),
   })
   if (!parsed.success) throw createError({ statusCode: 422, statusMessage: 'program_incomplete', data: { fields: parsed.error.issues.map(i => i.path.join('.')) } })

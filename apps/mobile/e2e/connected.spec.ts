@@ -8,8 +8,9 @@ const PASSWORD = 'una-password-lunga'
 const ip = () => `10.${[0, 0, 0].map(() => Math.floor(Math.random() * 250)).join('.')}`
 
 interface Coach { api: APIRequestContext, clientId: string, programId: string, code: string, detail: () => Promise<any>, post: (path: string, data?: unknown) => Promise<any> }
-const test = base.extend<{ coach: Coach }>({
-  coach: async ({ playwright }, use) => {
+const test = base.extend<{ coach: Coach, plan: string }>({
+  plan: ['Tre', { option: true }],
+  coach: async ({ playwright, plan }, use) => {
     const api = await playwright.request.newContext({ baseURL: API, extraHTTPHeaders: { 'x-forwarded-for': ip(), 'origin': API } })
     const post = async (path: string, data: unknown = {}) => {
       const response = await api.post(path, { data })
@@ -19,7 +20,7 @@ const test = base.extend<{ coach: Coach }>({
     await post('/api/auth/sign-up/email', { name: 'Marta', email: `${randomUUID()}@example.test`, password: PASSWORD })
     await post('/api/v1/setup', { name: 'Marta Conti' })
     const { id: clientId } = await post('/api/v1/clients', { name: 'Giulia' })
-    const template = (await (await api.get('/api/v1/programs')).json()).find((p: any) => p.name.startsWith('Tre'))
+    const template = (await (await api.get('/api/v1/programs')).json()).find((p: any) => p.name.startsWith(plan))
     const { id: programId } = await post('/api/v1/programs', { name: 'Forza', clientId, copyOf: template.id })
     await post(`/api/v1/programs/${programId}/publish`)
     const { code } = await post(`/api/v1/clients/${clientId}/invite`)
@@ -34,7 +35,7 @@ const phone = async (browser: Browser) => {
   await context.route(`${API}/**`, route => route.continue({ headers: { ...route.request().headers(), 'x-forwarded-for': address } }))
   return { context, page: await context.newPage() }
 }
-async function join(page: Page, code: string, email = `${randomUUID()}@example.test`) {
+async function join(page: Page, code: string, email = `${randomUUID()}@example.test`, day = 'Corpo intero A') {
   await page.goto('/')
   await page.getByRole('button', { name: 'Ho un codice' }).click()
   await page.getByLabel('Indirizzo del server').fill(API)
@@ -44,11 +45,12 @@ async function join(page: Page, code: string, email = `${randomUUID()}@example.t
   await page.getByLabel('Email').fill(email)
   await page.getByLabel('Password').fill(PASSWORD)
   await page.getByRole('button', { name: 'Crea account' }).click()
-  await expect(page.getByRole('heading', { name: 'Corpo intero A' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: day })).toBeVisible()
   return email
 }
 const place = (page: Page) => page.evaluate(() => `${document.querySelector('h1')?.textContent} ${document.querySelector('[data-testid=register]')?.textContent}`)
 const register = async (page: Page) => {
+  await expect(page.getByTestId('register')).toBeVisible()
   const before = await place(page)
   await page.getByTestId('register').click()
   await expect.poll(() => place(page)).not.toBe(before)
@@ -154,6 +156,7 @@ test('check con consenso, risposta del coach, misura e profilo', async ({ coach,
   await page.getByRole('button', { name: 'No', exact: true }).click()
   await page.getByRole('textbox', { name: 'Cosa vuoi dirmi?' }).fill('Tutto bene')
   // Le risposte non inviate sopravvivono alla chiusura.
+  await expect(page.getByText('Salvato sul telefono')).toBeVisible()
   await page.reload()
   await expect(page.getByRole('textbox', { name: 'Cosa vuoi dirmi?' })).toHaveValue('Tutto bene')
   await expect(page.getByLabel('kg')).toHaveValue('71,4')
@@ -186,4 +189,51 @@ test('check con consenso, risposta del coach, misura e profilo', async ({ coach,
   await expect(page.getByRole('button', { name: 'Ho un codice' })).toBeVisible()
   expect((await coach.api.get(`/api/v1/clients/${coach.clientId}`)).status()).toBe(404)
   await context.close()
+})
+
+test.describe('accettazioni 1 e 2 insieme', () => {
+  test.use({ plan: 'Quattro' })
+  test('20 serie offline, app chiusa e riaperta, poi sul server una volta sola', async ({ coach, browser }) => {
+    const { page, context } = await phone(browser)
+    await join(page, coach.code, undefined, 'Parte alta, forza')
+    await page.getByRole('button', { name: 'Inizia allenamento' }).click()
+    await context.route(`${API}/**`, route => route.abort())
+    const log = async (n: number) => {
+      for (let i = 0; i < n; i++) {
+        const weight = page.getByLabel('Peso in kg')
+        if (await weight.isVisible() && !await weight.inputValue()) await weight.fill('22,5')
+        await register(page)
+      }
+    }
+    await log(12)
+    await page.reload()
+    await expect(page.getByTestId('register')).toBeVisible()
+    await log(7)
+    // Dopo l'ultima serie non ce n'è un'altra da registrare.
+    if (await page.getByLabel('Peso in kg').isVisible() && !await page.getByLabel('Peso in kg').inputValue()) await page.getByLabel('Peso in kg').fill('22,5')
+    await page.getByTestId('register').click()
+    await expect(page.getByTestId('register')).toBeHidden()
+    await expect(page.getByText('Salvato sul telefono')).toBeVisible()
+    expect((await coach.detail()).sessions).toHaveLength(0)
+
+    // Per due volte il server riceve tutto ma la risposta si perde.
+    let lost = 0
+    await context.unroute(`${API}/**`)
+    const address = ip()
+    await context.route(`${API}/**`, async (route) => {
+      const headers = { ...route.request().headers(), 'x-forwarded-for': address }
+      if (!route.request().url().endsWith('/client/sync') || route.request().method() !== 'POST' || lost >= 2) return route.continue({ headers })
+      lost++
+      await route.fetch({ headers })
+      await route.abort()
+    })
+    await page.evaluate(() => window.dispatchEvent(new Event('online')))
+    await expect.poll(async () => { const s = (await coach.detail()).sessions; return s.length === 1 ? s[0].sets.length : 0 }, { timeout: 15_000 }).toBe(20)
+    await expect(page.getByText('Sincronizzato')).toBeVisible({ timeout: 20_000 })
+    expect(lost).toBe(2)
+    const [session, ...others] = (await coach.detail()).sessions
+    expect(others).toHaveLength(0)
+    expect(new Set(session.sets.map((s: any) => `${s.slotId}:${s.setIndex}`)).size).toBe(20)
+    await context.close()
+  })
 })

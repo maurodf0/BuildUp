@@ -146,3 +146,15 @@ test('se i dati non si aprono lo dice e permette di riprovare', async ({ context
   await second.getByRole('button', { name: 'Riprova' }).click()
   await expect(second.getByTestId('register')).toBeVisible()
 })
+
+test('un peso lungo con il testo ingrandito resta leggibile per intero', async ({ page }) => {
+  await start(page)
+  const weight = page.getByLabel('Peso in kg')
+  await page.addStyleTag({ content: 'html { font-size: 130% }' })
+  for (const value of ['1002,25', '62,5']) {
+    await weight.fill(value)
+    expect(await weight.evaluate((e: HTMLInputElement) => e.scrollWidth - e.clientWidth), value).toBeLessThanOrEqual(0)
+  }
+  // Un valore corto torna alla dimensione piena.
+  expect(await weight.evaluate(e => e.style.fontSize)).toBe('1.5rem')
+})

@@ -9,6 +9,7 @@ export interface LibraryExercise {
   loadNote: 'each' | null
   videoUrl: string | null
   own: boolean
+  videoOwn: boolean
 }
 export const MUSCLES = ['petto', 'schiena', 'spalle', 'bicipiti', 'tricipiti', 'quadricipiti', 'femorali', 'glutei', 'adduttori', 'polpacci', 'addome', 'corpo intero', 'cardio']
 export const EQUIPMENT = ['bilanciere', 'manubri', 'macchina', 'cavi', 'multipower', 'kettlebell', 'corpo libero', 'attrezzi vari']

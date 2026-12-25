@@ -55,6 +55,8 @@ export const useAccountStore = defineStore('account', () => {
   const signIn = (email: string, password: string) => api.call('POST', '/api/auth/sign-in/email', { email, password })
   const signUp = (name: string, email: string, password: string) => api.call('POST', '/api/auth/sign-up/email', { name, email, password })
 
+  const requestReset = (email: string) => api.call('POST', '/api/auth/request-password-reset', { email })
+
   /** Collega il telefono all'account appena aperto. Con un codice accetta prima l'invito. */
   async function connect(code?: string) {
     let me = await api.call<Me>('GET', '/api/v1/me')
@@ -96,5 +98,5 @@ export const useAccountStore = defineStore('account', () => {
     await api.call('DELETE', '/api/v1/account', { password })
     await forget()
   }
-  return { mode, user, extras, apiUrl, needsUrl: !built, expired, api, boot, loadExtras, startDemo, lookup, signIn, signUp, connect, signOut, deleteAccount }
+  return { mode, user, extras, apiUrl, needsUrl: !built, expired, api, boot, loadExtras, startDemo, lookup, signIn, signUp, requestReset, connect, signOut, deleteAccount }
 })

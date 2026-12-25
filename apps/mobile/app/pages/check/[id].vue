@@ -19,6 +19,7 @@ const weight = ref('')
 const wrong = ref<string[]>([])
 const error = ref('')
 const busy = ref(false)
+const draft = ref<'saved' | 'saving' | 'error'>('saved')
 const weightQuestion = check.value?.questions.find(q => q.kind === 'weight')
 if (weightQuestion) {
   const saved = answers.value[weightQuestion.id]
@@ -31,7 +32,8 @@ function answer(q: CheckQuestion, value: CheckAnswers[string] | undefined) {
   else Reflect.deleteProperty(next, q.id)
   answers.value = next
   wrong.value = wrong.value.filter(x => x !== q.id)
-  void db.saveCheckDraft(id, next)
+  draft.value = 'saving'
+  db.saveCheckDraft(id, next).then(() => { if (toRaw(answers.value) === next) draft.value = 'saved' }, () => { draft.value = 'error' })
 }
 const text = (e: Event) => (e.target as HTMLTextAreaElement).value
 function setWeight(value: string) {
@@ -81,6 +83,7 @@ const choice = 'h-12 rounded-2xl font-semibold transition-colors duration-100'
     <header class="pt-(--inset-top) mx-auto w-full max-w-xl pl-1 pr-5">
       <NuxtLink to="/check" replace class="size-12 mt-1 grid place-items-center rounded-full text-toned active:bg-muted" :aria-label="t('checks.back')"><UIcon name="i-lucide-arrow-left" class="size-6" /></NuxtLink>
       <h1 class="pl-4 text-3xl font-bold tracking-tight text-highlighted">{{ check.name }}</h1>
+      <SaveStatus v-if="!check.answers && Object.keys(answers).length" class="pl-4 mt-1" :state="draft" :label="t(`save.${draft}`)" />
     </header>
     <main class="flex-1 w-full mx-auto max-w-xl px-5 pt-5 pb-8">
       <template v-if="check.answers">

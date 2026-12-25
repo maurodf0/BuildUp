@@ -176,13 +176,15 @@
       "start": "Il tuo allenamento, anche senza rete",
       "code": "Il tuo codice",
       "signup": "Crea il tuo account",
-      "signin": "Accedi"
+      "signin": "Accedi",
+      "forgot": "Password dimenticata"
     },
     "text": {
       "start": "La scheda la prepara chi ti allena. Tu registri ogni serie.",
       "code": "Sono 10 caratteri. Li trovi nell'invito di chi ti allena.",
       "signup": "Serve a ritrovare i tuoi allenamenti se cambi telefono.",
-      "signin": "Con l'email usata la prima volta."
+      "signin": "Con l'email usata la prima volta.",
+      "forgot": "Ti mandiamo un link per sceglierne una nuova."
     },
     "back": "Indietro",
     "again": "Accedi di nuovo",
@@ -200,7 +202,10 @@
     "already": "Ho già un account",
     "create": "Crea account",
     "enter": "Accedi",
-    "server": "Indirizzo del server (versione di prova)"
+    "server": "Indirizzo del server (versione di prova)",
+    "forgot": "Password dimenticata?",
+    "sendLink": "Manda il link",
+    "mailSent": "Se l'indirizzo è registrato, tra poco arriva un'email. Scegli la nuova password dal link, poi torna qui e accedi."
   },
   "problem": {
     "network": "Il server non risponde. Controlla la connessione e riprova: quello che hai scritto resta qui.",
@@ -220,7 +225,8 @@
     "wrong_password": "Password non corretta.",
     "consent_required": "Serve il tuo consenso. Puoi darlo dal profilo.",
     "storage_not_configured": "L'archivio delle foto non è ancora attivo.",
-    "answers_incomplete": "Mancano alcune risposte."
+    "answers_incomplete": "Mancano alcune risposte.",
+    "reset_password_disabled": "Il recupero via email non è ancora attivo su questo server."
   },
   "consent": {
     "accept": "Acconsento",

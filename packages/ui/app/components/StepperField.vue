@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { useResizeObserver } from '@vueuse/core'
+
 defineProps<{
   label: string
   decrease: string
@@ -9,8 +11,20 @@ defineProps<{
 const model = defineModel<string>({ required: true })
 const emit = defineEmits<{ step: [direction: 1 | -1] }>()
 const id = useId()
-/** I valori lunghi si rimpiccioliscono: una cifra tagliata sarebbe un peso sbagliato. */
-const size = computed(() => model.value.length > 5 ? 'text-lg' : model.value.length > 4 ? 'text-xl' : 'text-2xl')
+/**
+ * Una cifra tagliata sarebbe un peso sbagliato: se il valore non entra si rimpicciolisce quanto basta.
+ * Si misura invece di contare i caratteri, perché il telefono può ingrandire il testo per conto suo.
+ */
+const field = useTemplateRef<HTMLInputElement>('field')
+function fit() {
+  const input = field.value
+  if (!input) return
+  input.style.fontSize = '1.5rem'
+  for (let size = 1.5; input.scrollWidth > input.clientWidth && size > 0.75; size -= 0.0625) input.style.fontSize = `${size - 0.0625}rem`
+}
+useResizeObserver(field, fit)
+watch(model, fit, { flush: 'post' })
+onMounted(() => { fit(); void document.fonts.ready.then(fit) })
 const select = (e: FocusEvent) => (e.target as HTMLInputElement).select()
 </script>
 
@@ -25,9 +39,8 @@ const select = (e: FocusEvent) => (e.target as HTMLInputElement).select()
         <UIcon name="i-lucide-minus" class="size-5" />
       </button>
       <input
-        :id="id" v-model="model" :inputmode="inputmode" type="text" autocomplete="off" enterkeyhint="done" maxlength="8"
+        :id="id" ref="field" v-model="model" :inputmode="inputmode" type="text" autocomplete="off" enterkeyhint="done" maxlength="8"
         class="num w-full min-w-0 bg-transparent text-center font-semibold text-highlighted focus:outline-none"
-        :class="size"
         :aria-invalid="!!error" :aria-describedby="error ? `${id}-error` : undefined"
         @focus="select" @keydown.enter="($event.target as HTMLInputElement).blur()"
       >

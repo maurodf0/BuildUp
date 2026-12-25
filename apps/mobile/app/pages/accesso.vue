@@ -2,7 +2,7 @@
 import { ApiError } from '~/db/sync'
 
 definePageMeta({ layout: 'focus' })
-type Step = 'start' | 'code' | 'signup' | 'signin'
+type Step = 'start' | 'code' | 'signup' | 'signin' | 'forgot'
 const { t } = useI18n()
 const route = useRoute()
 const account = useAccountStore()
@@ -15,6 +15,7 @@ const invite = ref<{ coach: string, client: string }>()
 const form = reactive({ name: '', email: account.user?.email ?? '', password: '' })
 const url = ref(account.apiUrl)
 const error = ref('')
+const mailSent = ref(false)
 const busy = ref(false)
 watch(() => route.query.codice, (value) => {
   if (typeof value !== 'string') return
@@ -56,8 +57,12 @@ async function demo() {
   await store.loadToday()
   await navigateTo('/', { replace: true })
 }
+const forgot = () => attempt(async () => {
+  await account.requestReset(form.email)
+  mailSent.value = true
+})
 const go = (to: Step) => { error.value = ''; step.value = to }
-const back = () => go(step.value === 'signup' ? 'code' : 'start')
+const back = () => go(step.value === 'signup' ? 'code' : step.value === 'forgot' ? 'signin' : 'start')
 const input = 'w-full h-14 rounded-2xl bg-muted px-4 text-lg text-highlighted focus:outline-2 outline-primary'
 </script>
 
@@ -65,10 +70,10 @@ const input = 'w-full h-14 rounded-2xl bg-muted px-4 text-lg text-highlighted fo
   <div class="min-h-dvh flex flex-col">
     <header class="tone-field text-white">
       <div class="mx-auto max-w-xl px-5 pt-[calc(var(--inset-top)+1rem)] pb-16" :class="{ 'pt-[calc(var(--inset-top)+3.5rem)] pb-24': step === 'start' }">
-        <button v-if="step !== 'start' && !account.expired" type="button" class="-ml-3 size-12 grid place-items-center rounded-full active:bg-white/15 focus-visible:outline-white" :aria-label="t('access.back')" @click="back"><UIcon name="i-lucide-arrow-left" class="size-6" /></button>
+        <button v-if="step === 'forgot' || (step !== 'start' && !account.expired)" type="button" class="-ml-3 size-12 grid place-items-center rounded-full active:bg-white/15 focus-visible:outline-white" :aria-label="t('access.back')" @click="back"><UIcon name="i-lucide-arrow-left" class="size-6" /></button>
         <WorkoutStack v-if="step === 'start'" class="mb-8 max-w-72" :day="accessDay" :done="{ 0: 4, 1: 4, 2: 1 }" />
-        <h1 class="mt-2 text-4xl font-bold tracking-tight text-balance">{{ step === 'signup' && invite ? t('access.invitedBy', { coach: invite.coach }) : t(account.expired ? 'access.again' : `access.title.${step}`) }}</h1>
-        <p class="mt-2 text-lg text-pretty">{{ t(account.expired ? 'access.againText' : `access.text.${step}`) }}</p>
+        <h1 class="mt-2 text-4xl font-bold tracking-tight text-balance">{{ step === 'signup' && invite ? t('access.invitedBy', { coach: invite.coach }) : t(account.expired && step === 'signin' ? 'access.again' : `access.title.${step}`) }}</h1>
+        <p class="mt-2 text-lg text-pretty">{{ t(account.expired && step === 'signin' ? 'access.againText' : `access.text.${step}`) }}</p>
       </div>
     </header>
 
@@ -87,12 +92,22 @@ const input = 'w-full h-14 rounded-2xl bg-muted px-4 text-lg text-highlighted fo
         <UButton class="mt-auto" type="submit" size="xl" block :loading="busy" :label="t('access.next')" />
       </form>
 
+      <form v-else-if="step === 'forgot'" class="flex-1 flex flex-col gap-4" @submit.prevent="forgot">
+        <p v-if="mailSent" role="status" class="text-lg text-highlighted text-pretty">{{ t('access.mailSent') }}</p>
+        <template v-else>
+          <label><span class="block mb-1 text-sm text-muted">{{ t('access.email') }}</span><input v-model="form.email" type="email" required autocomplete="email" autocapitalize="none" :class="input"></label>
+          <p v-if="error" role="alert" class="text-error">{{ error }}</p>
+          <UButton class="mt-auto" type="submit" size="xl" block :loading="busy" :label="t('access.sendLink')" />
+        </template>
+      </form>
+
       <form v-else class="flex-1 flex flex-col gap-4" @submit.prevent="step === 'signup' ? signUp() : signIn()">
         <label v-if="step === 'signup'"><span class="block mb-1 text-sm text-muted">{{ t('access.name') }}</span><input v-model="form.name" required maxlength="80" autocomplete="name" :class="input"></label>
         <label><span class="block mb-1 text-sm text-muted">{{ t('access.email') }}</span><input v-model="form.email" type="email" required autocomplete="email" autocapitalize="none" :class="input"></label>
         <label><span class="block mb-1 text-sm text-muted">{{ t(step === 'signup' ? 'access.newPassword' : 'access.password') }}</span><input v-model="form.password" type="password" required :minlength="step === 'signup' ? 10 : undefined" maxlength="128" :autocomplete="step === 'signup' ? 'new-password' : 'current-password'" :class="input"></label>
         <p v-if="error" role="alert" class="text-error">{{ error }}</p>
         <button v-if="step === 'signup'" type="button" class="self-start min-h-12 font-semibold text-(--selected-text) underline underline-offset-4" @click="go('signin')">{{ t('access.already') }}</button>
+        <button v-if="step === 'signin'" type="button" class="self-start min-h-12 font-semibold text-(--selected-text) underline underline-offset-4" @click="mailSent = false; go('forgot')">{{ t('access.forgot') }}</button>
         <UButton class="mt-auto" type="submit" size="xl" block :loading="busy" :label="t(step === 'signup' ? 'access.create' : 'access.enter')" />
       </form>
     </main>

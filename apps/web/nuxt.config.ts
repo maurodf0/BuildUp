@@ -13,6 +13,8 @@ export default defineNuxtConfig({
     ipHeader: 'x-forwarded-for',
     mobileOrigins: 'https://localhost,capacitor://localhost',
     s3: { endpoint: '', region: 'eu-central-1', bucket: '', accessKeyId: '', secretAccessKey: '' },
+    /** smtps://utente:password@host. Senza, niente recupero password né verifica dell'indirizzo. */
+    smtp: { url: '', from: '' },
     stripe: { secretKey: '', webhookSecret: '', priceId: '' },
   },
   compatibilityDate: '2026-12-01',

@@ -60,6 +60,8 @@ export const organization = pgTable('organization', {
   stripeCustomerId: text('stripe_customer_id').unique(),
   subscriptionStatus: text('subscription_status'),
   subscriptionEndsAt: at('subscription_ends_at'),
+  /** Campagna di provenienza (parametri utm), senza identificativi della persona. */
+  source: text('source'),
   createdAt: createdAt(),
 })
 export const member = pgTable('member', {

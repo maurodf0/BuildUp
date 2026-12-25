@@ -1,6 +1,6 @@
 export interface Me {
-  user: { id: string, name: string, email: string }
-  coach: { name: string, writable: boolean, trialEndsAt: string, subscriptionStatus: string | null } | null
+  user: { id: string, name: string, email: string, emailVerified: boolean }
+  coach: { name: string, canUpload: boolean, writable: boolean, trialEndsAt: string, subscriptionStatus: string | null } | null
   client: { id: string, name: string } | null
 }
 export function useMe() {

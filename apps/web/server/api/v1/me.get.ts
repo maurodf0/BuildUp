@@ -1,5 +1,7 @@
 import { eq } from 'drizzle-orm'
 import { client, member, organization } from '../../db/schema.ts'
+import { hasMail } from '../../services/mail.ts'
+import { hasStorage } from '../../services/storage.ts'
 
 /** Dice all'interfaccia chi è entrato. */
 export default defineEventHandler(async (event) => {
@@ -8,9 +10,9 @@ export default defineEventHandler(async (event) => {
   const [coach] = await db.select({ organization }).from(member).innerJoin(organization, eq(organization.id, member.organizationId)).where(eq(member.userId, user.id))
   const [trainee] = await db.select({ id: client.id, name: client.name }).from(client).where(eq(client.userId, user.id))
   return {
-    user: { id: user.id, name: user.name, email: user.email },
+    user: { id: user.id, name: user.name, email: user.email, emailVerified: user.emailVerified || !hasMail() },
     coach: coach
-      ? { name: coach.organization.name, writable: isWritable(coach.organization), trialEndsAt: coach.organization.trialEndsAt, subscriptionStatus: coach.organization.subscriptionStatus }
+      ? { name: coach.organization.name, writable: isWritable(coach.organization), trialEndsAt: coach.organization.trialEndsAt, subscriptionStatus: coach.organization.subscriptionStatus, canUpload: hasStorage() }
       : null,
     client: trainee ?? null,
   }

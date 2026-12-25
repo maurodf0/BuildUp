@@ -33,7 +33,7 @@ beforeAll(async () => {
   await a.trainee.ok('PUT', '/api/v1/client/measurements', { id: newId(), kind: 'weight', value: '71.5', measuredOn: '2026-12-24' })
   const session = newId()
   await sync(a.trainee, [startOperation(a, session), setOperation(session, 0)])
-  ids = { 'clients': a.clientId, 'programs': a.programId, 'check-templates': template.id, 'checks': check.id, 'client/checks': check.id, 'client/photos': newId(), 'exercises': exercise.id }
+  ids = { 'clients': a.clientId, 'programs': a.programId, 'check-templates': template.id, 'checks': check.id, 'client/checks': check.id, 'client/photos': newId(), 'exercises': exercise.id, 'videos': exercise.id }
 })
 
 /** Le rotte con un id si leggono dai file: una rotta nuova entra da sola nel test. */

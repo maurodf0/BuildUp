@@ -1,13 +1,16 @@
-const PUBLIC = ['/accesso', '/invito']
+const PUBLIC = ['/accesso', '/password-dimenticata']
+/** Si aprono da un link: valgono sia con sia senza accesso. */
+const OPEN = ['/invito', '/nuova-password', '/verifica']
 
 export default defineNuxtRouteMiddleware(async (to) => {
   const { me, refresh } = useMe()
   if (me.value === undefined) await refresh()
-  if (to.path === '/invito') return
+  if (to.query.utm_source) rememberSource(to.query)
+  if (OPEN.includes(to.path)) return
   if (!me.value) return PUBLIC.includes(to.path) ? undefined : navigateTo({ path: '/accesso', query: to.path === '/' ? {} : { poi: to.fullPath } })
   // Il cliente lavora nell'app: sul web trova solo il proprio account.
   const home = me.value.coach ? '/' : me.value.client ? '/account' : '/benvenuto'
-  if (to.path === '/accesso' || to.path === '/benvenuto') return to.path === home ? undefined : navigateTo(home)
+  if (PUBLIC.includes(to.path) || to.path === '/benvenuto') return to.path === home ? undefined : navigateTo(home)
   if (!me.value.coach && to.path !== home) return navigateTo(home)
   if (me.value.coach && to.path === '/account') return navigateTo('/impostazioni')
 })

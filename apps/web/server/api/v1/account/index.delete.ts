@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm'
 import { z } from 'zod'
-import { client, member, organization, photo, user as userTable } from '../../../db/schema.ts'
+import { client, exercise, member, organization, photo, user as userTable } from '../../../db/schema.ts'
 import { deleteFiles } from '../../../services/jobs.ts'
 
 /** Eliminazione definitiva. La password si richiede di nuovo: un telefono sbloccato non basta. */
@@ -16,10 +16,11 @@ export default defineEventHandler(async (event) => {
     const photos = trainee
       ? await tx.select({ key: photo.storageKey }).from(photo).where(eq(photo.clientId, trainee.id))
       : coach ? await tx.select({ key: photo.storageKey }).from(photo).where(eq(photo.organizationId, coach.organizationId)) : []
+    const videos = coach ? await tx.select({ key: exercise.videoKey }).from(exercise).where(eq(exercise.organizationId, coach.organizationId)) : []
     if (trainee) await tx.delete(client).where(eq(client.id, trainee.id))
     if (coach) await tx.delete(organization).where(eq(organization.id, coach.organizationId))
     await tx.delete(userTable).where(eq(userTable.id, user.id))
-    return photos.map(p => p.key)
+    return [...photos, ...videos].flatMap(f => f.key ?? [])
   })
   await deleteFiles(keys)
   return { ok: true }

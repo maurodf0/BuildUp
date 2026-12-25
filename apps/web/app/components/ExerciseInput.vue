@@ -34,7 +34,7 @@ async function choose(i: number) {
   else if (canCreate.value && !busy.value) {
     busy.value = true
     const name = query.charAt(0).toUpperCase() + query.slice(1)
-    const body = { name, muscle: 'corpo intero', equipment: 'attrezzi vari', measure: 'reps' as const, loaded: true, step: '2.5', loadNote: null, videoUrl: null }
+    const body = { name, muscle: 'corpo intero', equipment: 'attrezzi vari', measure: 'reps' as const, loaded: true, step: '2.5', loadNote: null, videoUrl: null, videoOwn: false }
     await attempt(async () => {
       const { id } = await $fetch<{ id: string }>('/api/v1/exercises', { method: 'POST', body })
       text.value = ''

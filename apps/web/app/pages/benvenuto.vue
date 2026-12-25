@@ -10,7 +10,7 @@ async function submit() {
   busy.value = true
   error.value = ''
   try {
-    await $fetch('/api/v1/setup', { method: 'POST', body: { name: name.value } })
+    await $fetch('/api/v1/setup', { method: 'POST', body: { name: name.value, source: savedSource() } })
     await refresh()
     await navigateTo('/')
   }
