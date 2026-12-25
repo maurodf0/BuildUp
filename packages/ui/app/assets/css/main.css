@@ -163,7 +163,7 @@
 }
 
 @utility tone-button {
-  background: radial-gradient(60% 160% at 100% 0%, color-mix(in oklab, var(--tone-glow) 55%, transparent), transparent), var(--tone);
+  background: radial-gradient(46% 170% at 100% 0%, color-mix(in oklab, var(--tone-glow) 42%, transparent), transparent), var(--tone);
 }
 
 @media (prefers-reduced-motion: reduce) {

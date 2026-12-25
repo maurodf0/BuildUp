@@ -1,20 +1,28 @@
 # Design
 
-Strumento di lavoro, non app motivazionale. L'energia sta nel colore, e ogni colore ha un compito.
+Strumento di lavoro, non app motivazionale. L'energia sta nel colore, e ogni colore dice qualcosa.
 
-| Colore | Significato | Token |
-|---|---|---|
-| Cobalto | Azione, selezione, ciò che resta da fare | `--action`, `--selected`, `--ui-primary` |
-| Verde | Fatto, salvato | `--done`, `--done-field` |
-| Giallo | Recupero in corso | `--rest`, `--rest-fill` |
-| Rosso | Solo errori ed eliminazioni | `--ui-error` |
+**Ogni giorno della scheda ha il suo colore**, che tinge testata, sfondo, selezione e pulsanti. L'idea viene da Deep Music, dove la copertina ritinge l'interfaccia. Qui la copertina è l'allenamento.
+
+| Giorno | Colore e luce |
+|---|---|
+| 1 | Cobalto e azzurro |
+| 2 | Magenta e arancio |
+| 3 | Petrolio e lime |
+| 4 | Rame e oro |
+| 5 | Acciaio e cielo |
+
+Dal sesto giorno si ricomincia. Tre colori non cambiano mai: **verde** per fatto e salvato, **giallo** per il recupero, **rosso** solo per errori ed eliminazioni.
+
+**La pila** (`WorkoutStack`) è la firma visiva, la stessa dell'icona: una barra per esercizio, un segmento per serie, lungo quanto le ripetizioni previste. I segmenti si accendono quando la serie è registrata. È disegnata dai dati, mai decorativa.
+
+**Le sfumature** (`tone-field`, `tone-halo`, `tone-button`) nascono da tre valori per colore: tono, luce, profondità. Testata piena in Oggi e nel riepilogo; durante l'allenamento resta solo un alone, perché lì comandano i numeri. `e2e/contrast.mjs` misura il contrasto del testo sui pixel reali.
 
 Il colore non è mai l'unico segnale: c'è sempre un testo o un'icona.
 
-- **Neutri** quasi bianchi (`ash`), appena caldi. Il tema scuro ha valori propri: i pannelli si avvicinano schiarendosi.
+- **Neutri** appena tinti dal colore del giorno. Il tema scuro ha valori propri: i pannelli si avvicinano schiarendosi.
 - **Testo**: Hanken Grotesk, incluso nell'app. Cifre tabulari (`num`) per carichi, serie e timer.
 - **Struttura**: spazio, allineamento e linee sottili. Niente card annidate né etichette sopra i titoli.
-- **Testata piena** nelle schermate di inizio e fine: cobalto in Oggi, verde nel riepilogo.
 - **Tocco**: almeno 48 px, azione principale in basso, una per schermata.
 - **Movimento**: sotto i 200 ms e solo per i cambi di stato. Si annulla con `prefers-reduced-motion`.
 

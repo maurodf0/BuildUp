@@ -25,3 +25,4 @@ Scelte minori, prese senza chiedere conferma. Quelle costose da cambiare sono in
 | 2026-12-25 | Nell'app si registrano peso e ripetizioni; il RIR è solo mostrato | Tiene la serie a un tocco. Da rivedere con i coach |
 | 2026-12-25 | Id dell'app `app.buildup.client`, provvisorio | Va confermato prima della pubblicazione: poi non si cambia |
 | 2026-12-25 | Backup di Android disattivato | Dati potenzialmente sanitari fuori dal cloud personale |
+| 2026-12-25 | Colore per giorno, sfumature e pila di serie; sostituisce l'accento unico | Richiesta di un aspetto più particolare, sul modello di Deep Music |
