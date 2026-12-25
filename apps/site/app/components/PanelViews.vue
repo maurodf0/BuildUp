@@ -1,10 +1,10 @@
 <script setup lang="ts">
 const VIEWS = [
-  { id: 'editor', title: 'I risultati accanto alla riga', text: 'Mentre cambi il carico vedi cosa ha fatto l\'ultima volta. Tutto da tastiera: duplica, incolla, annulla.' },
   { id: 'oggi', title: 'Chi ha bisogno di te, oggi', text: 'Chi si è allenato, chi è fermo da una settimana, quale check aspetta risposta, quale scheda sta per finire.' },
+  { id: 'editor', title: 'I risultati accanto alla riga', text: 'Mentre cambi il carico vedi cosa ha fatto l\'ultima volta. Tutto da tastiera: duplica, incolla, annulla.' },
   { id: 'cliente', title: 'Un cliente in una pagina', text: 'Scheda, storico, carichi, misure, check e le tue note private. Le note non le vede mai.' },
 ] as const
-const shown = ref<typeof VIEWS[number]['id']>('editor')
+const shown = ref<typeof VIEWS[number]['id']>('oggi')
 </script>
 
 <template>

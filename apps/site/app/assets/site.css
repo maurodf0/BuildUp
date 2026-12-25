@@ -81,14 +81,27 @@ body { font-size: 1.0625rem; color: var(--ui-text-toned); background: var(--ui-b
   font-weight: 700;
   color: var(--ui-text-highlighted);
 }
-/* L'unico oggetto acceso della pagina: il telefono, con il colore del giorno come nell'app. */
-@utility phone {
-  border: 0.625rem solid #0b0b0b;
-  border-radius: 3.25rem;
-  background:
-    radial-gradient(120% 34% at 100% 0%, var(--tone-glow), transparent 70%),
-    linear-gradient(to bottom, var(--tone) 45%, var(--tone-deep));
-  box-shadow: 0 0 0 1px #3a3a3a, 0 50px 80px -40px rgb(20 32 168 / 0.55);
+/* Telefono con una schermata vera dell'app. */
+@utility device {
+  border: clamp(0.4rem, 0.7vw, 0.625rem) solid #0b0b0b;
+  border-radius: clamp(2.25rem, 4vw, 3.25rem);
+  overflow: hidden;
+  background: #0b0b0b;
+  box-shadow: 0 0 0 1px #4a4a4a, 0 50px 80px -30px rgb(5 8 40 / 0.6);
+  & img { display: block; width: 100%; height: auto; }
+}
+.hero { position: relative; overflow: hidden; }
+@media (width < 64rem) {
+  .hero, .header-dark {
+    --ui-bg: #07080f;
+    --ui-bg-muted: #1d2030;
+    --ui-text-highlighted: #ffffff;
+    --ui-text-toned: #d5d8ea;
+    --ui-border: #232638;
+    color: #d5d8ea;
+  }
+  .hero { background: radial-gradient(110% 24rem at 60% calc(100% - 9rem), var(--tone), #14219a 45%, transparent 82%), #07080f; }
+  .hero :focus-visible, .header-dark :focus-visible { outline-color: white; }
 }
 /* La sezione finale, l'unica scura anche di giorno. */
 .night {

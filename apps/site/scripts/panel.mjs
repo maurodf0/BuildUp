@@ -5,7 +5,7 @@ import { chromium } from '@playwright/test'
 const base = process.argv[2] ?? 'http://localhost:3000'
 const out = new URL('../public/pannello/', import.meta.url)
 mkdirSync(out, { recursive: true })
-const browser = await chromium.launch({ args: ['--lang=it-IT'], env: { ...process.env, LANGUAGE: 'it' } })
+const browser = await chromium.launch()
 for (const [colorScheme, name] of [['light', 'chiaro'], ['dark', 'scuro']]) {
   const context = await browser.newContext({ baseURL: base, viewport: { width: 1440, height: 810 }, deviceScaleFactor: 1.5, colorScheme, locale: 'it-IT', timezoneId: 'Europe/Rome' })
   const page = await context.newPage()
@@ -16,6 +16,8 @@ for (const [colorScheme, name] of [['light', 'chiaro'], ['dark', 'scuro']]) {
   for (const [view, path] of [['oggi', '/'], ['editor', `/schede/${programs[0].id}`], ['cliente', `/clienti/${id}`]]) {
     await page.goto(path, { waitUntil: 'networkidle' })
     if (view === 'editor') await page.locator('[data-col="load"]').nth(1).click()
+    // Il browser di prova scrive le date all'inglese: qui il campo vuoto appare come in un browser italiano.
+    await page.locator('input[type="date"]').evaluateAll(fields => fields.forEach((f) => { f.type = 'text'; f.placeholder = 'gg/mm/aaaa' }))
     const png = (await page.screenshot()).toString('base64')
     const encoder = await context.newPage()
     const webp = await encoder.evaluate(async (data) => {

@@ -30,28 +30,17 @@ test('la scheda scritta sul sito si ritrova nel pannello dopo l\'iscrizione', as
   expect(draft.days[0].blocks.at(-1).slots[0]).toMatchObject({ sets: 3, target: { min: 12, max: 12 }, load: '12.5' })
 })
 
-test('la serie registrata sul telefono si accende nella scheda del coach', async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: 'reduce' })
-  await page.goto('/')
-  const phone = page.getByRole('region', { name: 'Il telefono di chi alleni' })
-  await expect(page.getByText('5 serie fatte su 11')).toBeVisible()
-  await phone.getByRole('button', { name: 'Registra serie 2' }).click()
-  await expect(page.getByText('6 serie fatte su 11')).toBeVisible()
-  await page.getByLabel('Scrivi il prossimo esercizio').fill('stacco 3x5 100')
-  await page.keyboard.press('Enter')
-  await expect(phone.getByRole('listitem')).toHaveCount(3)
-  await expect(page.getByText('6 serie fatte su 14')).toBeVisible()
-})
-
-test('la dimostrazione si ferma appena si tocca la scheda', async ({ page }) => {
-  await page.goto('/')
-  await page.getByLabel('Scrivi il prossimo esercizio').click()
-  await page.waitForTimeout(4200)
-  await expect(list(page)).toHaveCount(3)
-  await page.reload()
-  await expect(list(page)).toHaveCount(4, { timeout: 8000 })
-  await expect(page.getByText('7 serie fatte su 14')).toBeVisible()
-})
+for (const [width, shown, hidden] of [[390, 'la scheda di oggi', 'pannello del coach'], [1440, 'pannello del coach', 'la scheda di oggi']] as const) {
+  test(`a ${width} px l'apertura mostra le schermate giuste, già caricate`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 })
+    await page.goto('/')
+    const visible = page.locator('.hero img').filter({ visible: true })
+    await expect(visible).toHaveCount(2)
+    await expect(page.locator('.hero').getByAltText(new RegExp(shown))).toBeVisible()
+    await expect(page.locator('.hero').getByAltText(hidden)).toBeHidden()
+    for (const img of await visible.all()) await expect.poll(() => img.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0)
+  })
+}
 
 test('un esercizio sconosciuto spiega cosa fare', async ({ page }) => {
   await page.goto('/')

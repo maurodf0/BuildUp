@@ -25,19 +25,44 @@ useHead({
 <template>
   <div>
     <a href="#contenuto" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 bg-ink text-page focus:px-4 focus:py-3 rounded-full font-bold">Vai al contenuto</a>
-    <SiteHeader>
+    <SiteHeader class="header-dark">
       <nav aria-label="Sezioni" class="max-lg:hidden"><ul class="flex gap-1"><li v-for="d in SECTIONS" :key="d.id"><a :href="`#${d.id}`" class="flex items-center h-11 px-4 rounded-full font-medium hover:bg-soft hover:text-ink">{{ d.label }}</a></li></ul></nav>
       <a :href="signIn" class="ml-auto max-sm:hidden flex items-center h-11 px-3 rounded-full font-medium hover:bg-soft hover:text-ink">Accedi</a>
       <a :href="href" class="max-sm:ml-auto pill pill-ink min-h-11 px-5 text-base">Prova gratis</a>
     </SiteHeader>
 
     <main id="contenuto">
-      <section id="scrivi" class="wrap pt-10 md:pt-12 pb-20 md:pb-28">
-        <PlanWriter>
-          <h1 class="text-[clamp(2.375rem,5vw,4.25rem)] leading-[1.02] tracking-[-0.035em] font-bold text-ink text-balance">Scrivi la scheda. Chi alleni la segue dal telefono.</h1>
-          <p class="mt-5 text-xl text-pretty max-w-[38rem]">Il programma per personal trainer. Ogni serie fatta in palestra arriva a te, anche se lì il telefono non prende.</p>
-          <a :href="href" class="mt-7 pill pill-main max-sm:w-full">Prova 14 giorni, senza carta</a>
-        </PlanWriter>
+      <!-- Su telefono e tablet due schermi dell'app su fondo scuro; da 1024 px il pannello del coach, con il telefono davanti. -->
+      <section class="hero">
+        <div class="wrap relative z-10 pt-7 md:pt-14 lg:text-center">
+          <h1 class="text-[clamp(2.75rem,8.4vw,4.75rem)] leading-[0.98] tracking-[-0.04em] font-bold text-ink text-balance lg:max-w-[52rem] lg:mx-auto">L'app che i tuoi clienti aprono in palestra.</h1>
+          <p class="mt-4 lg:mt-5 text-xl text-pretty max-w-[34rem] lg:mx-auto">Tu scrivi la scheda dal computer. Loro si allenano dal telefono. I risultati ti arrivano da soli.</p>
+          <a :href="href" class="pill mt-6 lg:mt-7 max-sm:w-full max-lg:bg-white max-lg:text-[#111] max-lg:hover:bg-[#dfe4ff] lg:bg-(--tone) lg:text-white lg:hover:bg-(--tone-deep)">Prova 14 giorni, senza carta</a>
+        </div>
+        <div class="lg:hidden relative mx-auto w-full max-w-[36rem] mt-9 h-[clamp(24rem,92vw,37rem)]">
+          <div class="device absolute w-[58%] -left-[1%] top-[17%] -rotate-7"><img src="/app/oggi-chiaro.webp" width="780" height="1688" alt="L'app di chi si allena: la scheda di oggi con i suoi esercizi"></div>
+          <div class="device absolute w-[58%] -right-[5%] top-3 rotate-7"><img src="/app/allenamento-scuro.webp" width="780" height="1688" fetchpriority="high" alt="L'app durante l'allenamento: serie registrate, recupero, peso e ripetizioni"></div>
+        </div>
+        <div class="wrap max-lg:hidden relative mt-14 pb-28">
+          <picture>
+            <source srcset="/pannello/editor-scuro.webp" media="(prefers-color-scheme: dark)">
+            <img src="/pannello/editor-chiaro.webp" width="1440" height="810" fetchpriority="high" class="w-[87%] h-auto rounded-2xl shadow-[0_0_0_1px_var(--ui-border),0_40px_90px_-30px_rgb(10_15_80/0.4)]" alt="Il pannello del coach con una scheda di quattro giorni. Dati inventati.">
+          </picture>
+          <div class="device absolute w-[23%] right-[clamp(1.25rem,4vw,3rem)] -top-14">
+            <picture>
+              <source srcset="/app/allenamento-scuro.webp" media="(prefers-color-scheme: dark)">
+              <img src="/app/allenamento-chiaro.webp" width="780" height="1688" alt="L'app durante l'allenamento: serie registrate, recupero, peso e ripetizioni">
+            </picture>
+          </div>
+        </div>
+      </section>
+
+      <section id="scrivi" class="wrap py-20 md:py-28 lg:pt-12">
+        <div class="mb-12 grid lg:grid-cols-2 gap-x-16 gap-y-4 items-end">
+          <h2 class="title">Scrivi una riga. L'esercizio è in scheda.</h2>
+          <p class="text-xl text-pretty lg:justify-self-end max-w-lg">È lo stesso editor del pannello. Provalo qui: se la scheda ti piace, la ritrovi nel tuo account.</p>
+        </div>
+        <PlanWriter />
       </section>
 
       <section id="allena" class="bg-soft">
