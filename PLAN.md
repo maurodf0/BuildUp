@@ -1,6 +1,6 @@
 # BUILDUP: piano (fase 0)
 
-Stato: **in attesa di approvazione**. Nessun codice scritto, nessuna dipendenza installata.
+Stato: approvato il 25/12/2026. **Fase 1 in corso.**
 Le scelte minori sono in [DECISIONS.md](./DECISIONS.md). Le domande per te sono nella sezione 10.
 
 > Il coach prepara una scheda in pochi minuti. Il cliente non perde mai un allenamento registrato.
@@ -82,7 +82,7 @@ Regole:
 ## 4. Versioni
 
 Controllate il 25/12/2026 sui metadati dei pacchetti (`engines`, `peerDependencies`).
-**Non ancora provate insieme**: lo saranno installando, a inizio fase 1, e poi bloccate senza `^` e con lockfile.
+Quelle usate dalla demo sono installate, provate insieme e bloccate; le altre lo saranno nella loro fase.
 
 | Pacchetto | Candidata | Nota |
 |---|---|---|
@@ -91,7 +91,7 @@ Controllate il 25/12/2026 sui metadati dei pacchetti (`engines`, `peerDependenci
 | Nuxt / Vue | 4.7.1 / 3.5.48 | |
 | Nuxt UI / Tailwind | 4.13.3 / 4.3.5 | |
 | Pinia / @pinia/nuxt | 4.1.1 / 1.0.4 | |
-| Capacitor core, CLI, iOS, Android | 9.2.1 | iOS ≥ 16, Android ≥ 8 (API 26), Java 21 |
+| Capacitor core, CLI, iOS, Android | 9.2.0 | iOS ≥ 16, Android ≥ 8 (API 26), Java 21 |
 | @capacitor-community/sqlite | 9.0.0 | |
 | @capacitor/local-notifications | 9.0.1 | |
 | @aparajita/capacitor-secure-storage | 9.0.0 | Keychain / Keystore, dalla fase 5 |
@@ -99,7 +99,7 @@ Controllate il 25/12/2026 sui metadati dei pacchetti (`engines`, `peerDependenci
 | Better Auth | 1.7.32 | |
 | pg-boss / Stripe | 12.43.0 / 23.4.0 | |
 | Zod / @nuxtjs/i18n | 4.6.7 / 10.8.0 | |
-| Vitest / Playwright | 5.1.2 / 1.66.1 | |
+| Vitest / Playwright | 5.1.2 / 1.63.0 | |
 
 ## 5. Schema dati
 
@@ -148,7 +148,7 @@ Il costo: le ricerche dentro le schede sono meno comode. I risultati restano in 
 3. Dopo il commit l'interfaccia segna la serie come salvata. Se la scrittura fallisce, i valori restano a schermo con un errore e "Riprova".
 4. Si programma la notifica. Parte l'invio, se c'è rete.
 
-SQLite usa WAL e `synchronous=FULL`: il commit resiste alla chiusura forzata e, nei limiti dell'hardware, allo spegnimento.
+SQLite usa `synchronous=FULL`: il commit resiste alla chiusura forzata e, nei limiti dell'hardware, allo spegnimento.
 Un secondo tocco ravvicinato non crea un doppione: slot e indice sono unici nella sessione locale.
 
 ### Ripresa
@@ -234,7 +234,7 @@ Recupero 1:24          -15   +15   Salta
 ```
 
 ## 8. Direzione visiva
-- Neutri caldi: chiaro color carta, scuro grafite e non nero puro. Accento **petrolio**, per azioni e stato attivo. Rosso solo per errori.
+- Neutri caldi: appena percettibili. Colori accesi con un compito: cobalto per le azioni, verde per il fatto, giallo per il recupero, rosso solo per errori. Dettagli in DESIGN.md.
 - Un carattere sans incluso nell'app, con cifre tabulari verificate. Scelta mostrata nella fase 1.
 - Righe e allineamenti al posto dei riquadri. Icone lineari di un solo set.
 - Azione principale sempre in basso, aree toccabili ≥ 48 px. Movimento < 200 ms, assente con `prefers-reduced-motion`.

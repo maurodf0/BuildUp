@@ -7,7 +7,12 @@
   "dependencies": {
     "@iconify-json/lucide": "1.2.169",
     "@nuxt/ui": "4.13.3",
-    "tailwindcss": "4.3.5"
+    "tailwindcss": "4.3.5",
+    "@fontsource-variable/hanken-grotesk": "5.3.1"
   },
-  "devDependencies": { "nuxt": "catalog:", "typescript": "catalog:", "vue": "catalog:" }
+  "devDependencies": {
+    "nuxt": "catalog:",
+    "typescript": "catalog:",
+    "vue": "catalog:"
+  }
 }

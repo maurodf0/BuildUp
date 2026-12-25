@@ -17,3 +17,11 @@ Scelte minori, prese senza chiedere conferma. Quelle costose da cambiare sono in
 | 2026-12-25 | Il coach non modifica le serie registrate | Elimina un'intera classe di conflitti |
 | 2026-12-25 | L'abbonamento scaduto del coach non blocca mai la registrazione del cliente | Promessa del prodotto |
 | 2026-12-25 | Browser: SQLite WASM solo per sviluppo e test | L'app distribuita è quella nativa |
+| 2026-12-25 | Tre colori con un compito (cobalto azione, verde fatto, giallo recupero) al posto del solo accento petrolio | Richiesta di colori più accesi |
+| 2026-12-25 | Font Hanken Grotesk | Leggibile, compatto, cifre tabulari verificate |
+| 2026-12-25 | Capacitor 9.2.0 e non 9.2.1; Playwright 1.63.0 | Si adottano versioni pubblicate da almeno 3 giorni; Playwright combacia con il browser disponibile |
+| 2026-12-25 | SQLite con journal predefinito e `synchronous=FULL`, senza WAL | Stessa durabilità, meno comportamenti diversi tra piattaforme |
+| 2026-12-25 | Una serie dopo un salvataggio fallito si riprova con lo stesso pulsante | Il database rifiuta due serie nello stesso posto, quindi non nascono doppioni |
+| 2026-12-25 | Nell'app si registrano peso e ripetizioni; il RIR è solo mostrato | Tiene la serie a un tocco. Da rivedere con i coach |
+| 2026-12-25 | Id dell'app `app.buildup.client`, provvisorio | Va confermato prima della pubblicazione: poi non si cambia |
+| 2026-12-25 | Backup di Android disattivato | Dati potenzialmente sanitari fuori dal cloud personale |

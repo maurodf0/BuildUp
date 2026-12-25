@@ -1,0 +1,139 @@
+{
+  "boot": {
+    "opening": "Apertura in corso",
+    "failedTitle": "Non riesco ad aprire i tuoi dati",
+    "failedBody": "Gli allenamenti registrati sono ancora sul telefono. Chiudi le altre finestre di BUILDUP, controlla lo spazio libero e riprova.",
+    "retry": "Riprova"
+  },
+  "save": {
+    "saved": "Salvato sul telefono",
+    "saving": "Salvataggio",
+    "error": "Non salvato",
+    "retryHint": "Salvataggio non riuscito. I valori sono ancora qui: riprova."
+  },
+  "superset": "Superserie",
+  "set": {
+    "seconds": "{n} s",
+    "reps": "{n} ripetizione | {n} ripetizioni"
+  },
+  "today": {
+    "exercises": "Esercizi",
+    "summary": "{exercises} esercizi, {sets} serie, circa {minutes} minuti",
+    "progress": "In corso: {done} serie su {total}",
+    "last": "Ultimo allenamento: {name}, {when}",
+    "start": "Inizia allenamento",
+    "resume": "Riprendi allenamento",
+    "sequence": "Giorni della scheda",
+    "best": "Ultima volta {values}"
+  },
+  "workout": {
+    "back": "Torna a oggi",
+    "position": "{n} di {total}",
+    "openList": "Esercizio {n} di {total}, apri l'elenco",
+    "supersetWith": "In superserie con {names}",
+    "register": "Registra serie {n}",
+    "next": "Vai a {name}"
+  },
+  "prescription": {
+    "rir": "RIR {n}",
+    "tempo": "tempo {tempo}",
+    "rest": "recupero {time}"
+  },
+  "sets": {
+    "caption": "Serie di {name}",
+    "index": "Serie",
+    "before": "Precedente",
+    "now": "Oggi",
+    "state": "Stato",
+    "none": "-",
+    "edit": "Modifica serie {n}: {values}"
+  },
+  "field": {
+    "weight": "Peso in kg",
+    "weightEach": "Kg per manubrio",
+    "weightLess": "Togli {n} kg",
+    "weightMore": "Aggiungi {n} kg",
+    "reps": "Ripetizioni",
+    "seconds": "Secondi",
+    "amountLess": "Diminuisci",
+    "amountMore": "Aumenta"
+  },
+  "error": {
+    "empty": "Scrivi il peso",
+    "format": "Usa un numero, ad esempio 12,5",
+    "decimals": "Al massimo due decimali",
+    "range": "Peso troppo alto",
+    "amount": "Scrivi almeno 1"
+  },
+  "edit": {
+    "title": "Modifica serie {n}",
+    "cancel": "Annulla",
+    "save": "Salva modifica",
+    "delete": "Elimina"
+  },
+  "rest": {
+    "label": "Recupero",
+    "done": "Recupero concluso",
+    "less": "15 secondi in meno",
+    "more": "15 secondi in più",
+    "skip": "Salta",
+    "close": "Chiudi l'avviso"
+  },
+  "alert": {
+    "channel": "Fine del recupero",
+    "title": "Recupero concluso",
+    "body": "Torna all'allenamento.",
+    "askTitle": "Avviso di fine recupero",
+    "askBody": "Il telefono ti avvisa anche a schermo spento. Android può chiederti due conferme: le notifiche e gli allarmi precisi.",
+    "enable": "Attiva e inizia",
+    "later": "Inizia senza avviso",
+    "off": "Notifiche disattivate: tieni lo schermo acceso.",
+    "late": "Allarmi precisi disattivati: l'avviso può tardare."
+  },
+  "history": {
+    "action": "Storico",
+    "title": "Storico",
+    "empty": "Non hai ancora registrato questo esercizio."
+  },
+  "substitute": {
+    "action": "Sostituisci",
+    "title": "Sostituisci esercizio",
+    "body": "Alternative previste dal tuo coach. Le serie già registrate non cambiano.",
+    "planned": "Previsto dalla scheda"
+  },
+  "note": {
+    "action": "Nota",
+    "title": "Nota sull'esercizio",
+    "body": "Si salva mentre scrivi.",
+    "yours": "La tua nota:"
+  },
+  "list": {
+    "body": "Tocca un esercizio per aprirlo.",
+    "done": "{done} di {total}"
+  },
+  "finish": {
+    "action": "Concludi allenamento",
+    "title": "Concludere l'allenamento?",
+    "partial": "Hai fatto tutte le serie. | Manca {n} serie. Quelle registrate restano salvate. | Mancano {n} serie. Quelle registrate restano salvate.",
+    "none": "Non hai registrato nessuna serie, quindi questo allenamento non conterà.",
+    "leave": "Esci senza registrare",
+    "cancel": "Continua allenamento"
+  },
+  "recap": {
+    "up": {
+      "weight": "+{n} kg",
+      "reps": "+{n} ripetizioni",
+      "seconds": "+{n} s"
+    },
+    "down": {
+      "weight": "-{n} kg",
+      "reps": "-{n} ripetizioni",
+      "seconds": "-{n} s"
+    },
+    "skipped": "Non svolto",
+    "missing": "Allenamento non trovato",
+    "back": "Torna a oggi",
+    "sets": "{n} serie",
+    "minutes": "in {n} minuto | in {n} minuti"
+  }
+}

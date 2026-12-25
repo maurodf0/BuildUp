@@ -1,0 +1,27 @@
+import { formatDecimal } from '@buildup/shared'
+import type { Exercise, LoggedSet, Slot } from '@buildup/shared'
+
+type SetValues = Pick<LoggedSet, 'weightKg' | 'amount'>
+
+export function useFormat() {
+  const { t, localeProperties } = useI18n()
+  const language = computed(() => localeProperties.value.language ?? 'it-IT')
+
+  const decimal = (value: string) => formatDecimal(value, language.value)
+  const setValues = (set: SetValues, exercise: Exercise) => {
+    const amount = exercise.measure === 'seconds' ? t('set.seconds', { n: set.amount }) : String(set.amount)
+    if (set.weightKg !== null) return `${decimal(set.weightKg)} × ${amount}`
+    return exercise.measure === 'seconds' ? amount : t('set.reps', { n: set.amount }, set.amount)
+  }
+  const target = (slot: Slot, exercise: Exercise) => {
+    const range = slot.target.min === slot.target.max ? `${slot.target.max}` : `${slot.target.min}-${slot.target.max}`
+    return `${slot.sets} × ${exercise.measure === 'seconds' ? t('set.seconds', { n: range }) : range}`
+  }
+  const day = (at: number) => new Intl.DateTimeFormat(language.value, { weekday: 'long', day: 'numeric', month: 'long' }).format(at)
+  const daysAgo = (at: number, now = Date.now()) => {
+    const midnight = (ms: number) => new Date(ms).setHours(0, 0, 0, 0)
+    const days = Math.round((midnight(now) - midnight(at)) / 86_400_000)
+    return new Intl.RelativeTimeFormat(language.value, { numeric: 'auto' }).format(-days, 'day')
+  }
+  return { decimal, setValues, target, day, daysAgo }
+}

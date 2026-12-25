@@ -1,0 +1,122 @@
+@import "@fontsource-variable/hanken-grotesk";
+@import "tailwindcss";
+@import "@nuxt/ui";
+
+@theme static {
+  --font-sans: "Hanken Grotesk Variable", system-ui, sans-serif;
+
+  /* Neutri appena caldi: lasciano tutta l'energia ai colori di stato. */
+  --color-ash-50: #f8f8f6;
+  --color-ash-100: #f0f0ed;
+  --color-ash-200: #e2e1dd;
+  --color-ash-300: #cccac4;
+  --color-ash-400: #a3a099;
+  --color-ash-500: #75726b;
+  --color-ash-600: #595650;
+  --color-ash-700: #403e39;
+  --color-ash-800: #2a2926;
+  --color-ash-900: #1c1b19;
+  --color-ash-950: #131210;
+
+  /* Cobalto: azioni e selezione. */
+  --color-cobalt-50: #eef2ff;
+  --color-cobalt-100: #dce4ff;
+  --color-cobalt-200: #bac8ff;
+  --color-cobalt-300: #8fa5ff;
+  --color-cobalt-400: #6680ff;
+  --color-cobalt-500: #4160ff;
+  --color-cobalt-600: #2443f5;
+  --color-cobalt-700: #1b34d1;
+  --color-cobalt-800: #1a2ca3;
+  --color-cobalt-900: #1a2a7f;
+  --color-cobalt-950: #11194d;
+}
+
+:root {
+  /* Android fornisce i margini di sistema con variabili proprie; altrove valgono quelli del browser. */
+  --inset-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
+  --inset-bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
+}
+
+/* Chiaro: fondo neutro, pannelli bianchi. */
+:root, .light {
+  --ui-radius: 0.375rem;
+  --ui-primary: var(--color-cobalt-600);
+  --action: var(--color-cobalt-600);
+  --action-press: var(--color-cobalt-700);
+  --done: #00824a;
+  --done-field: #007a45;
+  --ui-error: #b3261e;
+  --ui-bg: var(--color-ash-50);
+  --ui-bg-elevated: #ffffff;
+  --ui-bg-muted: var(--color-ash-100);
+  --ui-bg-accented: var(--color-ash-200);
+  --ui-border: var(--color-ash-200);
+  --ui-border-accented: #8c8982;
+  --ui-text-highlighted: var(--color-ash-900);
+  --ui-text: var(--color-ash-800);
+  --ui-text-toned: var(--color-ash-700);
+  --ui-text-muted: var(--color-ash-600);
+  --ui-text-dimmed: #6d6a63;
+  --selected: #e6ecff;
+  --selected-text: var(--color-cobalt-700);
+  --rest: #ffe28f;
+  --rest-fill: #ffc21a;
+  --rest-text: #231900;
+}
+
+/* Scuro: i pannelli si avvicinano schiarendosi, non con ombre. */
+.dark {
+  --ui-primary: var(--color-cobalt-300);
+  --action: #3f5eff;
+  --action-press: var(--color-cobalt-700);
+  --done: #2ee08a;
+  --done-field: #006b3d;
+  --ui-error: #ffb4ab;
+  --ui-bg: var(--color-ash-950);
+  --ui-bg-elevated: var(--color-ash-900);
+  --ui-bg-muted: var(--color-ash-800);
+  --ui-bg-accented: var(--color-ash-700);
+  --ui-border: #302e2a;
+  --ui-border-accented: #7d7a72;
+  --ui-text-highlighted: #f4f2ee;
+  --ui-text: #e3e1dc;
+  --ui-text-toned: #cccac4;
+  --ui-text-muted: #aeaba4;
+  --ui-text-dimmed: #9a978f;
+  --selected: #1b2558;
+  --selected-text: #cdd7ff;
+  --rest: #cf9c14;
+  --rest-fill: #ffca2e;
+  --rest-text: #1c1400;
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+    background: var(--ui-bg);
+  }
+  body {
+    font-size: 1rem;
+    line-height: 1.5;
+    overscroll-behavior-y: none;
+    color: var(--ui-text);
+  }
+  ::selection { background: var(--color-cobalt-200); color: var(--color-cobalt-950); }
+  :focus-visible { outline: 2px solid var(--ui-primary); outline-offset: 2px; }
+  input, textarea { caret-color: var(--ui-primary); }
+  h1, h2, h3 { text-wrap: balance; }
+}
+
+@utility num {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

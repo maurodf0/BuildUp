@@ -1,0 +1,210 @@
+import {
+  adjustTimer, blockOf, buildSteps, daySlots, formatDecimal, newId, nextSetIndex, nextStep, parseDecimal, stepDecimal, stepKey, suggestSet,
+} from '@buildup/shared'
+import type { DecimalError, Exercise, LoggedSet, RestTimer, Slot } from '@buildup/shared'
+import type { Draft, PastPerformance, Repository, SessionDetail, Today } from '~/db/repository'
+
+export type FieldError = DecimalError | 'amount'
+
+export const useWorkoutStore = defineStore('workout', () => {
+  const nuxt = useNuxtApp()
+  const alert = useRestAlert()
+
+  const today = shallowRef<Today | null>(null)
+  const session = shallowRef<SessionDetail | null>(null)
+  /** Per ogni esercizio della sessione, le ultime volte in cui è stato svolto. */
+  const past = shallowRef<Record<string, PastPerformance[]>>({})
+  const saving = ref<'saved' | 'saving' | 'error'>('saved')
+  const editing = shallowRef<LoggedSet | null>(null)
+  const input = ref<Draft>({ weight: '', amount: '' })
+  const errors = ref<{ weight?: FieldError, amount?: FieldError }>({})
+
+  const repo = (): Promise<Repository> => nuxt.$database()
+  const language = () => nuxt.$i18n.localeProperties.value.language ?? 'it-IT'
+  const show = (value: string | null) => value === null ? '' : formatDecimal(value, language())
+
+  const steps = computed(() => session.value ? buildSteps(session.value.snapshot.day) : [])
+  const slots = computed(() => session.value ? daySlots(session.value.snapshot.day) : [])
+  const slot = computed(() => slots.value.find(s => s.id === session.value?.currentSlotId))
+  const block = computed(() => slot.value && blockOf(session.value!.snapshot.day, slot.value.id))
+  const setsOf = (slotId: string) => (session.value?.sets ?? []).filter(s => s.slotId === slotId).sort((a, b) => a.setIndex - b.setIndex)
+  const exerciseById = (id: string): Exercise => session.value!.snapshot.exercises.find(e => e.id === id)!
+  const exerciseOf = (s: Slot): Exercise => exerciseById(session.value?.slots[s.id]?.substituteId ?? s.exerciseId)
+  const exercise = computed(() => slot.value && exerciseOf(slot.value))
+  const previousSets = computed(() => (exercise.value && past.value[exercise.value.id]?.[0]?.sets) ?? [])
+  const openIndex = computed(() => slot.value && nextSetIndex(steps.value, session.value!.sets, slot.value.id))
+  const upcoming = computed(() => nextStep(steps.value, session.value?.sets ?? [], slot.value && { slotId: slot.value.id, setIndex: slot.value.sets - 1 }))
+  const remaining = computed(() => steps.value.filter(s => !session.value!.sets.some(d => d.slotId === s.slotId && d.setIndex === s.setIndex)).length)
+
+  /** Ogni scrittura passa da qui: si rilegge dal database e lo stato mostrato è sempre quello vero. */
+  async function write(job: (repo: Repository) => Promise<unknown>): Promise<boolean> {
+    saving.value = 'saving'
+    try {
+      const db = await repo()
+      await job(db)
+      if (session.value) session.value = await db.session(session.value.id)
+      saving.value = 'saved'
+      return true
+    }
+    catch {
+      saving.value = 'error'
+      return false
+    }
+  }
+
+  function fillInput() {
+    errors.value = {}
+    if (!slot.value) return
+    if (editing.value) {
+      input.value = { weight: show(editing.value.weightKg), amount: String(editing.value.amount) }
+      return
+    }
+    if (openIndex.value === undefined) return
+    const draft = session.value!.drafts[stepKey(slot.value.id, openIndex.value)]
+    if (draft) {
+      input.value = { ...draft }
+      return
+    }
+    const done = setsOf(slot.value.id).filter(s => s.exerciseId === exercise.value!.id)
+    const suggestion = suggestSet(slot.value, openIndex.value, done, previousSets.value)
+    input.value = { weight: show(suggestion.weightKg), amount: String(suggestion.amount) }
+  }
+
+  async function loadToday() {
+    today.value = await (await repo()).today()
+  }
+
+  async function resume(id: string) {
+    const db = await repo()
+    const loaded = await db.session(id)
+    if (!loaded) return
+    past.value = Object.fromEntries(await Promise.all(loaded.snapshot.exercises.map(async e =>
+      [e.id, await db.history(e.id, loaded.startedAt, 6)] as const)))
+    session.value = loaded
+    editing.value = null
+    fillInput()
+    // Se l'app è stata chiusa tra il salvataggio e la notifica, questa viene ricreata.
+    if (loaded.timer && loaded.timer.endsAt > Date.now()) void alert.schedule(loaded.timer.endsAt).catch(() => undefined)
+  }
+
+  async function start(): Promise<boolean> {
+    const plan = today.value
+    if (!plan) return false
+    let id: string | undefined
+    const ok = await write(async (db) => { id = await db.startSession(plan.programVersionId, plan.content, plan.day.id, Date.now()) })
+    if (ok) await resume(id!)
+    return ok
+  }
+
+  function readInput(): { weightKg: string | null, amount: number } | null {
+    errors.value = {}
+    const weight = exercise.value!.loaded ? parseDecimal(input.value.weight) : null
+    if (weight && !weight.ok) errors.value.weight = weight.reason
+    const amount = /^\d{1,4}$/.test(input.value.amount.trim()) ? Number(input.value.amount) : 0
+    if (amount < 1) errors.value.amount = 'amount'
+    if (errors.value.weight || errors.value.amount) return null
+    return { weightKg: weight?.ok ? weight.value : null, amount }
+  }
+
+  async function register(): Promise<boolean> {
+    if (saving.value === 'saving' || !session.value || !slot.value || openIndex.value === undefined) return false
+    const values = readInput()
+    if (!values) return false
+    const now = Date.now()
+    const { id: sessionId, sets } = session.value
+    const here = { slotId: slot.value.id, setIndex: openIndex.value }
+    const set = { id: newId(), ...here, exerciseId: exercise.value!.id, ...values, performedAt: now }
+    const next = nextStep(steps.value, [...sets, here], here)
+    const rest = steps.value.find(s => s.slotId === here.slotId && s.setIndex === here.setIndex)!.restSeconds
+    const timer: RestTimer | null = next && rest > 0 ? { sessionId, endsAt: now + rest * 1000, durationSeconds: rest } : null
+
+    const ok = await write(async (db) => {
+      // Dopo una risposta persa la serie può essere già sul disco: in quel caso si tiene quella.
+      if ((await db.session(sessionId))?.sets.some(s => s.slotId === here.slotId && s.setIndex === here.setIndex)) return
+      await db.logSet(sessionId, set, { slotId: next?.slotId ?? here.slotId, timer })
+    })
+    if (!ok) return false
+    fillInput()
+    const saved = session.value.timer
+    void (saved ? alert.schedule(saved.endsAt) : alert.cancel()).catch(() => undefined)
+    return true
+  }
+
+  function edit(set: LoggedSet | null) {
+    editing.value = set
+    fillInput()
+  }
+
+  async function saveEdit() {
+    const set = editing.value
+    const values = set && readInput()
+    if (!set || !values) return
+    if (await write(db => db.editSet(session.value!.id, { ...set, ...values }, Date.now()))) edit(null)
+  }
+
+  async function removeEdited() {
+    const set = editing.value
+    if (set && await write(db => db.deleteSet(session.value!.id, set, Date.now()))) edit(null)
+  }
+
+  /** I valori digitati si salvano a ogni modifica, così sopravvivono alla chiusura dell'app. */
+  async function type(field: keyof Draft, value: string) {
+    input.value = { ...input.value, [field]: value }
+    errors.value = { ...errors.value, [field]: undefined }
+    if (editing.value || !slot.value || openIndex.value === undefined) return
+    const [sessionId, slotId, index, draft] = [session.value!.id, slot.value.id, openIndex.value, { ...input.value }]
+    try {
+      await (await repo()).saveDraft(sessionId, slotId, index, draft)
+      session.value!.drafts[stepKey(slotId, index)] = draft
+    }
+    catch {
+      saving.value = 'error'
+    }
+  }
+
+  function step(field: keyof Draft, direction: 1 | -1) {
+    if (field === 'weight') {
+      const current = parseDecimal(input.value.weight)
+      return type('weight', show(stepDecimal(current.ok ? current.value : '0', exercise.value!.step, direction)))
+    }
+    const by = exercise.value!.measure === 'seconds' ? 5 : 1
+    return type('amount', String(Math.max(1, (Number.parseInt(input.value.amount) || 0) + direction * by)))
+  }
+
+  async function goTo(slotId: string) {
+    if (await write(db => db.setPosition(session.value!.id, slotId))) edit(null)
+  }
+
+  async function changeTimer(timer: RestTimer | null) {
+    if (!await write(db => db.setTimer(timer))) return
+    await (timer ? alert.schedule(timer.endsAt) : alert.cancel()).catch(() => undefined)
+  }
+  const adjustRest = (delta: number) => {
+    const timer = session.value?.timer
+    return timer ? changeTimer(adjustTimer(timer, delta, Date.now())) : undefined
+  }
+  const skipRest = () => changeTimer(null)
+
+  const saveNote = (slotId: string, text: string) => write(db => db.saveNote(session.value!.id, slotId, text.trim(), Date.now()))
+  async function substitute(exerciseId: string) {
+    if (await write(db => db.substitute(session.value!.id, slot.value!.id, exerciseId, Date.now()))) edit(null)
+  }
+
+  /** Senza serie registrate l'allenamento non conta e la sequenza non avanza. */
+  async function finish(): Promise<string | null> {
+    const current = session.value
+    if (!current) return null
+    const status = current.sets.length ? 'completed' : 'discarded'
+    if (!await write(db => db.finish(current.id, status, Date.now()))) return null
+    await alert.cancel().catch(() => undefined)
+    session.value = null
+    await loadToday()
+    return status === 'completed' ? current.id : ''
+  }
+
+  return {
+    today, session, past, saving, editing, input, errors, steps, slots, slot, block, exercise, previousSets, openIndex, upcoming, remaining,
+    setsOf, exerciseOf, exerciseById, loadToday, resume, start, register, edit, saveEdit, removeEdited, type, step, goTo,
+    adjustRest, skipRest, saveNote, substitute, finish,
+  }
+})

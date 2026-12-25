@@ -87,12 +87,13 @@ export function nextDay(content: ProgramContent, lastCompletedDayId?: string): D
 
 export interface BestSetChange { kind: 'weight' | 'amount', direction: 'up' | 'down' | 'same', difference: string }
 
-/** Confronta la serie migliore: prima il carico, poi, a pari carico, le ripetizioni. */
+/** La serie migliore: prima il carico, poi, a pari carico, le ripetizioni. */
+export const bestSet = (sets: LoggedSet[]): LoggedSet | undefined => [...sets].sort((a, b) =>
+  toHundredths(b.weightKg ?? '0') - toHundredths(a.weightKg ?? '0') || b.amount - a.amount)[0]
+
 export function compareBest(today: LoggedSet[], previous: LoggedSet[]): BestSetChange | undefined {
-  const best = (sets: LoggedSet[]) => [...sets].sort((a, b) =>
-    toHundredths(b.weightKg ?? '0') - toHundredths(a.weightKg ?? '0') || b.amount - a.amount)[0]
-  const now = best(today)
-  const then = best(previous)
+  const now = bestSet(today)
+  const then = bestSet(previous)
   if (!now || !then) return undefined
   const weight = toHundredths(now.weightKg ?? '0') - toHundredths(then.weightKg ?? '0')
   const kind = weight !== 0 ? 'weight' : 'amount'

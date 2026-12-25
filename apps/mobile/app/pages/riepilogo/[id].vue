@@ -1,0 +1,69 @@
+<script setup lang="ts">
+import { compareBest, daySlots } from '@buildup/shared'
+import type { Exercise, LoggedSet } from '@buildup/shared'
+import type { SessionDetail } from '~/db/repository'
+
+const { $database } = useNuxtApp()
+const { t } = useI18n()
+const format = useFormat()
+const id = useRoute().params.id as string
+
+interface Line { key: string, exercise: Exercise, sets: LoggedSet[], change?: string }
+const session = shallowRef<SessionDetail | null>(null)
+const lines = shallowRef<Line[]>([])
+
+const repo = await $database()
+session.value = await repo.session(id)
+if (session.value) {
+  const { snapshot, sets, startedAt } = session.value
+  for (const slot of daySlots(snapshot.day)) {
+    // Con una sostituzione a metà, lo stesso posto contiene due esercizi: si mostrano separati.
+    const ids = [...new Set(sets.filter(s => s.slotId === slot.id).map(s => s.exerciseId))]
+    for (const exerciseId of ids.length ? ids : [slot.exerciseId]) {
+      const exercise = snapshot.exercises.find(e => e.id === exerciseId)!
+      const done = sets.filter(s => s.slotId === slot.id && s.exerciseId === exerciseId).sort((a, b) => a.setIndex - b.setIndex)
+      const [before] = await repo.history(exerciseId, startedAt, 1)
+      lines.value = [...lines.value, { key: slot.id + exerciseId, exercise, sets: done, change: describe(exercise, done, before?.sets ?? []) }]
+    }
+  }
+}
+
+function describe(exercise: Exercise, done: LoggedSet[], before: LoggedSet[]) {
+  const change = compareBest(done, before)
+  if (!change || change.direction === 'same') return undefined
+  const unit = change.kind === 'weight' ? 'weight' : exercise.measure
+  return t(`recap.${change.direction}.${unit}`, { n: format.decimal(change.difference) })
+}
+const minutes = computed(() => Math.max(1, Math.round(((session.value?.endedAt ?? 0) - (session.value?.startedAt ?? 0)) / 60_000)))
+</script>
+
+<template>
+  <div class="min-h-dvh flex flex-col">
+    <PageField tone="done" :title="session?.snapshot.day.name ?? $t('recap.missing')">
+      <template v-if="session">
+        <p class="first-letter:uppercase">{{ format.day(session.startedAt) }}</p>
+        <p class="num">{{ $t('recap.sets', { n: session.sets.length }, session.sets.length) }} {{ $t('recap.minutes', { n: minutes }, minutes) }}</p>
+        <p class="mt-3 flex items-center gap-1.5"><UIcon name="i-lucide-check" class="size-5" />{{ $t('save.saved') }}</p>
+      </template>
+    </PageField>
+    <main class="flex-1 w-full mx-auto max-w-xl px-5 pb-8">
+      <ul class="mt-1">
+        <li v-for="line in lines" :key="line.key" class="border-t border-default first:border-0 py-3.5">
+          <div class="flex items-baseline justify-between gap-4">
+            <h2 class="text-lg leading-snug font-medium text-highlighted">{{ line.exercise.name }}</h2>
+            <span v-if="line.change" class="num shrink-0 font-medium text-(--selected-text)">{{ line.change }}</span>
+          </div>
+          <p v-if="line.sets.length" class="num mt-1 flex flex-wrap gap-x-5 text-toned">
+            <span v-for="s in line.sets" :key="s.id">{{ format.setValues(s, line.exercise) }}</span>
+          </p>
+          <p v-else class="mt-1 text-muted">{{ $t('recap.skipped') }}</p>
+        </li>
+      </ul>
+    </main>
+    <div class="sticky bottom-0 bg-default border-t border-default">
+      <div class="mx-auto max-w-xl px-5 pt-3 pb-[max(1rem,var(--inset-bottom))]">
+        <UButton size="xl" block to="/" :label="$t('recap.back')" />
+      </div>
+    </div>
+  </div>
+</template>
