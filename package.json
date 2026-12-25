@@ -1,0 +1,20 @@
+{
+  "name": "buildup",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.28.0",
+  "engines": { "node": ">=24.15.0" },
+  "scripts": {
+    "dev:mobile": "pnpm --filter @buildup/mobile dev",
+    "lint": "eslint .",
+    "typecheck": "pnpm -r --parallel typecheck",
+    "test": "pnpm -r --parallel test",
+    "test:e2e": "pnpm --filter @buildup/mobile test:e2e",
+    "build": "pnpm -r build"
+  },
+  "devDependencies": {
+    "@nuxt/eslint-config": "1.17.0",
+    "eslint": "10.17.0",
+    "typescript": "catalog:"
+  }
+}

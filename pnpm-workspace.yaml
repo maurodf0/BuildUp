@@ -1,0 +1,21 @@
+packages:
+  - apps/*
+  - packages/*
+
+# Versioni appena pubblicate: si aspettano 3 giorni prima di adottarle.
+minimumReleaseAge: 4320
+
+catalog:
+  nuxt: 4.7.1
+  vue: 3.5.48
+  typescript: 6.0.3
+  zod: 4.6.7
+  vitest: 5.1.2
+  '@types/node': 24.19.5
+
+onlyBuiltDependencies:
+  - esbuild
+  - '@parcel/watcher'
+  - '@tailwindcss/oxide'
+  - unrs-resolver
+  - vue-demi
