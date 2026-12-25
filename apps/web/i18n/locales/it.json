@@ -1,1 +1,79 @@
-{}
+{
+  "brand": { "promise": "Prepari una scheda in pochi minuti. Chi alleni non perde mai un allenamento registrato." },
+  "nav": { "skip": "Vai al contenuto", "main": "Navigazione principale", "today": "Oggi", "clients": "Clienti", "templates": "Modelli", "exercises": "Esercizi", "checks": "Check", "settings": "Account" },
+  "action": { "cancel": "Annulla", "save": "Salva", "retry": "Riprova", "copied": "Copiato", "moveUp": "Sposta su", "moveDown": "Sposta giù" },
+  "state": { "loading": "Caricamento", "optional": "Facoltativo", "yes": "Sì", "no": "No" },
+  "save": { "saved": "Salvato", "saving": "Salvataggio", "offline": "Non salvato, nuovo tentativo tra poco", "error": "Non salvato", "conflict": "Modificata altrove" },
+  "session": { "active": "In corso", "completed": "Completato" },
+  "trial": { "ending": "La prova finisce {when}. Attiva l'abbonamento", "over": "Abbonamento non attivo: puoi leggere tutto ma non modificare. Attivalo" },
+  "command": { "open": "Cerca e comandi", "short": "Cerca", "hint": "Scrivi per trovare clienti, modelli e azioni", "placeholder": "Cerca un cliente, un modello o un'azione", "actions": "Azioni", "empty": "Nessun risultato" },
+  "error": {
+    "network": "Il server non risponde. Controlla la connessione e riprova.", "unknown": "Qualcosa non ha funzionato. Riprova tra poco.",
+    "404": "Non trovato. Potrebbe essere stato eliminato.", "429": "Troppi tentativi. Aspetta un minuto e riprova.",
+    "subscription_required": "L'abbonamento non è attivo: puoi leggere ma non modificare.", "invalid_input": "Controlla i campi: qualcosa non è valido.",
+    "invalid_email_or_password": "Email o password non corrette.", "user_already_exists_use_another_email": "Esiste già un account con questa email. Accedi.", "password_too_short": "La password deve avere almeno 10 caratteri.",
+    "invite_invalid": "Questo invito non è valido o è scaduto. Chiedine uno nuovo a chi ti allena.", "already_client": "Questo account è già collegato come cliente.", "already_coach": "Questo account è già di un coach.",
+    "already_joined": "Ha già accettato l'invito.", "wrong_password": "Password non corretta.", "program_incomplete": "La scheda non è completa: controlla giorni ed esercizi.",
+    "billing_not_configured": "I pagamenti non sono ancora attivi su questo server.", "storage_not_configured": "L'archivio delle foto non è ancora attivo su questo server."
+  },
+  "access": { "signInTitle": "Accedi", "signUpTitle": "Crea il tuo account", "trial": "14 giorni di prova, senza carta.", "name": "Nome e cognome", "email": "Email", "password": "Password", "passwordHelp": "Almeno 10 caratteri", "signIn": "Accedi", "signUp": "Crea account", "haveAccount": "Hai già un account?", "noAccount": "Non hai un account?" },
+  "welcome": { "title": "Come ti presenti?", "text": "Chi inviti vedrà questo nome. Trovi già due modelli di scheda e un check da cui partire.", "name": "Il tuo nome o quello dello studio", "help": "Lo vede chi riceve l'invito", "action": "Inizia" },
+  "invite": { "title": "{coach} ti invita su BUILDUP", "text": "Apri l'app e usa questo codice per trovare la tua scheda.", "code": "Il tuo codice", "open": "Apri l'app", "manual": "Se l'app non si apre, avviala e scegli \"Ho un codice\".", "badTitle": "Invito non valido" },
+  "account": {
+    "signOut": "Esci", "clientText": "Allenamenti, check e progressi sono nell'app sul telefono. Qui gestisci i tuoi dati.",
+    "export": "Scarica i tuoi dati", "exportText": "Un file con tutto ciò che è registrato. I link alle foto valgono 5 minuti.", "exportAction": "Scarica",
+    "delete": "Elimina l'account", "deleteAction": "Elimina", "deleteTitle": "Eliminare l'account?", "deleteForever": "Elimina per sempre", "password": "Conferma con la password",
+    "deleteCoach": "Elimina anche clienti, schede, allenamenti, check e foto. Non si può annullare. Disdici prima l'abbonamento.", "deleteClient": "Elimina allenamenti, misure, check e foto. Non si può annullare."
+  },
+  "today": {
+    "start": "Aggiungi la prima persona che alleni", "summary": "Oggi nessuno si è ancora allenato | Oggi si è allenata una persona | Oggi {n} allenamenti", "todo": "Niente in sospeso | Una cosa da fare | {n} cose da fare",
+    "emptyTitle": "Tre passi per iniziare", "emptyText": "Aggiungi un cliente, assegnagli una scheda partendo da un modello, poi mandagli l'invito.", "seeTemplates": "Guarda i modelli",
+    "trained": "Ultimi allenamenti", "noneTrained": "Nessun allenamento negli ultimi due giorni.", "sets": "{done} di {total}", "checks": "Check da leggere", "reply": "Rispondi", "idle": "Fermi da più di 7 giorni", "lastWorkout": "Ultimo allenamento {when}", "neverTrained": "Nessun allenamento registrato",
+    "open": "Apri", "expiring": "Schede in scadenza", "ends": "finisce {when}", "renew": "Rinnova", "waiting": "Non ancora nell'app", "invite": "Invita", "allDone": "Hai letto e risposto a tutto"
+  },
+  "clients": {
+    "add": "Nuovo cliente", "addText": "Potrai invitarlo subito dopo.", "create": "Aggiungi", "name": "Nome", "goal": "Obiettivo", "program": "Scheda", "last": "Ultimo allenamento", "status": "Stato", "noProgram": "Nessuna scheda", "search": "Cerca un cliente", "filter": "Filtra per stato", "noMatch": "Nessun cliente corrisponde", "reset": "Mostra tutti",
+    "emptyTitle": "Ancora nessun cliente", "emptyText": "Aggiungi la prima persona che alleni: bastano un nome e, se vuoi, un obiettivo.",
+    "state": { "all": "Tutti", "active": "Attivi", "idle": "Fermi", "waiting": "Da invitare", "archived": "Archiviati" },
+    "is": { "active": "In attività", "idle": "In pausa", "waiting": "Da invitare", "archived": "In archivio" }
+  },
+  "inviteDialog": { "title": "Invita {name}", "text": "Manda il link, oppure fai inquadrare il codice QR. Vale solo l'ultimo invito creato.", "qr": "Codice QR dell'invito", "code": "Oppure detta il codice", "copyLink": "Copia link", "copyCode": "Copia codice", "expires": "Scade il {date}" },
+  "client": {
+    "more": "Altre azioni", "edit": "Modifica i dati", "archive": "Archivia", "restore": "Riattiva", "archivedText": "Cliente archiviato: non compare in Oggi.", "delete": "Elimina", "deleteTitle": "Eliminare {name}?", "deleteText": "Si cancellano schede, allenamenti, check, misure e foto. Non si può annullare. Per tenere lo storico, archivia.", "deleteAction": "Elimina tutto",
+    "views": "Sezioni del cliente", "view": { "panoramica": "Panoramica", "schede": "Schede", "storico": "Storico", "progressi": "Progressi", "check": "Check", "note": "Dati e note" },
+    "newProgram": "Nuova scheda", "program": "Scheda", "noProgram": "Nessuna scheda", "noProgramText": "Parti da un modello: la adatti e la pubblichi.", "lastWorkout": "Ultimo allenamento", "notJoined": "Non ha ancora accettato l'invito.", "minutes": "{n} min",
+    "noHistory": "Nessun allenamento registrato", "noHistoryText": "Compariranno qui appena vengono registrati nell'app.", "skipped": "Non eseguito", "insteadOf": "al posto di {name}",
+    "noProgress": "Ancora nessun dato", "noProgressText": "Servono allenamenti con carico, misure o foto.", "records": "Record", "bestSet": "{name}, serie migliore", "measures": "Misure", "photos": "Foto", "photosError": "Le foto non si caricano. Riprova tra poco.", "photoAlt": "Foto {pose} del {date}",
+    "requestCheck": "Chiedi un check", "requestText": "Lo troverà nell'app alla data indicata.", "sendCheck": "Invia", "noChecks": "Nessun check", "noChecksText": "Chiedine uno per raccogliere sensazioni, peso o foto.", "submitted": "Ricevuto {when}", "due": "Da compilare {when}", "reply": "Scrivi una risposta", "sendReply": "Invia risposta", "yourReply": "La tua risposta", "withdraw": "Ritira",
+    "privateNote": "Note private", "privateHelp": "Le vedi solo tu. Non compaiono nell'app né nell'esportazione dei dati del cliente."
+  },
+  "pose": { "front": "Fronte", "side": "Lato", "back": "Retro" },
+  "measure": { "weight": "Peso", "waist": "Vita", "chest": "Torace", "hips": "Fianchi", "arm": "Braccio", "thigh": "Coscia" },
+  "program": { "draft": "Bozza, non ancora pubblicata", "published": "Pubblicata", "changed": "Modifiche da pubblicare" },
+  "templates": {
+    "add": "Nuovo modello", "text": "Schede di partenza da adattare a ogni persona. Modificare un modello non cambia le schede già assegnate.", "emptyTitle": "Nessun modello", "emptyText": "Creane uno, oppure salva come modello la scheda di un cliente.",
+    "newFor": "Nuova scheda per {name}", "newText": "Parti da zero o da qualcosa che hai già.", "empty": "Scheda vuota", "previous": "Schede precedenti", "untitled": "Senza nome", "days": "Vuota | 1 giorno | {n} giorni", "updated": "modificata {when}",
+    "assign": "Assegna {name}", "assignText": "Si crea una copia da adattare. Il cliente la vede solo dopo la pubblicazione.", "assignAction": "Assegna", "noClients": "Non hai ancora clienti.", "delete": "Elimina {name}", "deleteTitle": "Eliminare {name}?", "deleteText": "Le schede già assegnate restano.", "deleteAction": "Elimina modello"
+  },
+  "exercises": {
+    "add": "Nuovo esercizio", "search": "Cerca un esercizio", "allMuscles": "Tutti i muscoli", "muscle": "Muscolo", "equipment": "Attrezzo", "onlyOwn": "Solo i miei", "count": "Nessun esercizio | 1 esercizio | {n} esercizi", "own": "Tuo", "watch": "Guarda il video di {name}", "edit": "Modifica {name}", "customize": "Crea la tua versione di {name}", "noMatch": "Nessun esercizio corrisponde", "noMatchText": "Puoi crearlo: resta solo nella tua libreria.",
+    "editTitle": "Modifica esercizio", "formText": "Le schede già pubblicate non cambiano.", "name": "Nome", "measure": "Si misura in", "reps": "Ripetizioni", "seconds": "Secondi", "loaded": "Con carico", "loadedText": "Disattiva per il corpo libero", "each": "Peso per singolo manubrio", "step": "Incremento in kg", "stepHelp": "Quanto cambia il peso toccando + o -", "badStep": "Incremento non valido. Scrivi un numero, ad esempio 2,5.", "video": "Link al video", "videoHelp": "Un tuo video o una pagina esterna, con https", "archive": "Togli dalla libreria"
+  },
+  "checks": {
+    "add": "Nuovo check", "edit": "Modifica check", "text": "Le domande che fai con regolarità. Le invii dalla pagina di ogni cliente.", "emptyTitle": "Nessun check", "emptyText": "Crea le domande una volta, poi le invii a chi vuoi.", "formText": "Chiedi solo ciò che userai. Quelli già inviati non cambiano.", "count": "Nessuna domanda | 1 domanda | {n} domande", "name": "Nome", "question": "Domanda {n}", "kindLabel": "Tipo di risposta", "kind": { "scale": "Scala da 1 a 10", "text": "Testo", "yesno": "Sì o no", "weight": "Peso", "photos": "Foto" },
+    "required": "Obbligatoria", "removeQuestion": "Togli la domanda", "addQuestion": "Aggiungi domanda", "delete": "Elimina", "deleteTitle": "Eliminare {name}?", "deleteText": "Le risposte già ricevute restano.", "outOfTen": "{n} su 10", "photosSent": "Nessuna foto | 1 foto | {n} foto", "template": "Domande", "when": "Quando", "repeat": "Ripeti", "every": { "0": "Una volta", "7": "Ogni settimana", "14": "Ogni 2 settimane", "28": "Ogni 4 settimane" }
+  },
+  "settings": { "subscription": "Abbonamento", "trial": "Periodo di prova fino al {date}.", "active": "Attivo.", "pastDue": "L'ultimo pagamento non è riuscito. Aggiorna la carta per non perdere l'accesso alle modifiche.", "expired": "Non attivo: puoi leggere tutto ma non modificare.", "manage": "Gestisci abbonamento", "subscribe": "Attiva l'abbonamento", "clientsKeep": "I tuoi clienti continuano ad allenarsi e a registrare anche se l'abbonamento scade.", "appearance": "Aspetto", "system": "Automatico", "light": "Chiaro", "dark": "Scuro", "account": "Account" },
+  "editor": {
+    "back": "Torna indietro", "name": "Nome della scheda", "template": "Modello", "undo": "Annulla", "redo": "Ripeti", "shortcuts": "Scorciatoie", "shortcutsText": "Su Mac usa Cmd al posto di Ctrl.", "saveTemplate": "Salva come modello", "templateSaved": "Salvata tra i modelli", "publish": "Pubblica", "publishedTo": "{name} vede la nuova scheda",
+    "conflict": "Questa scheda è stata modificata in un'altra finestra. Le tue ultime modifiche non sono salvate.", "keepMine": "Salva la mia come copia", "useOther": "Usa l'altra versione", "copySuffix": "(copia)", "leave": "Le ultime modifiche non sono ancora salvate. Uscire comunque?",
+    "week": "Settimana", "weekN": "Settimana {n}", "weekMenu": "Azioni sulla settimana", "duplicateWeek": "Duplica la settimana {n}", "emptyWeek": "Aggiungi settimana vuota", "removeWeek": "Elimina la settimana {n}", "endsOn": "Finisce il", "effort": "Sforzo",
+    "emptyTitle": "Aggiungi il primo giorno", "emptyText": "Poi scrivi gli esercizi uno dopo l'altro, ad esempio \"panca piana 4x8 60\".", "dayName": "Nome del giorno {n}", "dayMenu": "Azioni su {name}", "duplicateDay": "Duplica giorno", "removeDay": "Elimina giorno", "addDay": "Aggiungi giorno", "setCount": "{n} serie", "minutes": "circa {n} min",
+    "exercise": "Esercizio", "sets": "Serie", "reps": "Rip.", "seconds": "Secondi", "load": "Carico", "rest": "Rec.", "tempo": "Tempo", "note": "Note", "body": "corpo", "noRest": "In superserie si recupera a fine giro", "superset": "Superserie", "circuit": "Circuito", "unknown": "Esercizio non disponibile",
+    "results": "Risultati", "addExercise": "Aggiungi esercizio", "addTo": "Aggiungi un esercizio a {day}", "create": "Crea \"{name}\"", "selectRow": "Seleziona o trascina {name}", "rowMenu": "Azioni su {name}", "replace": "Cambia esercizio", "duplicate": "Duplica", "group": "Unisci in superserie", "ungroup": "Separa", "remove": "Elimina", "details": "Dettagli", "last": "{sets}, {when}", "selection": "Azioni sulla selezione", "selected": "1 riga | {n} righe", "clear": "Annulla selezione", "copied": "Copiata 1 riga | Copiate {n} righe",
+    "each": "peso per manubrio", "lastResults": "Ultimi risultati", "neverDone": "Mai eseguito finora.", "noteHint": "Lo legge durante l'allenamento", "alternatives": "Alternative consentite", "alternativesText": "Può sceglierle se la macchina è occupata.", "addAlternative": "Aggiungi alternativa", "removeAlternative": "Togli {name}", "pickRow": "Seleziona una riga per vedere gli ultimi risultati, le note e le alternative.", "volume": "Serie per muscolo",
+    "needDay": "Aggiungi almeno un giorno prima di pubblicare.", "emptyDay": "{day}, settimana {week}, non ha esercizi.", "unnamedDay": "Dai un nome a ogni giorno della settimana {week}.", "fixCells": "Correggi le celle in rosso prima di pubblicare."
+  },
+  "invalid": { "sets": "Da 1 a 20", "reps": "Es. 8 o 8-10", "load": "Es. 12,5", "rir": "Da 0 a 10", "rpe": "Da 1 a 10", "rest": "Es. 1:30 o 90", "tempo": "Troppo lungo", "note": "Troppo lunga" },
+  "shortcut": { "move": "Spostati tra le celle", "enter": "Conferma e scendi", "extend": "Seleziona più righe: ciò che scrivi vale per tutte", "select": "Seleziona la riga", "nudge": "Sposta le righe", "clipboard": "Copia, taglia e incolla le righe, anche in un'altra scheda", "duplicate": "Duplica", "group": "Unisci in superserie", "ungroup": "Separa", "remove": "Elimina le righe", "undo": "Annulla", "redo": "Ripeti", "command": "Cerca e comandi" }
+}

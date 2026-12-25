@@ -1,5 +1,6 @@
+import type { Day } from '@buildup/shared'
 import { and, asc, desc, eq, gte, isNotNull, isNull, lte, max, sql } from 'drizzle-orm'
-import { check, client, program, setLog, workoutSession } from '../../db/schema.ts'
+import { check, client, program, workoutSession } from '../../db/schema.ts'
 
 const DAY = 86_400_000
 export default coachHandler({}, async ({ tx, organizationId }) => {
@@ -11,9 +12,9 @@ export default coachHandler({}, async ({ tx, organizationId }) => {
     .where(and(eq(client.organizationId, organizationId), isNull(client.archivedAt))).groupBy(client.id).orderBy(asc(client.name))
 
   const trained = await tx.select({
-    id: workoutSession.id, clientId: client.id, name: client.name, day: sql<string>`${workoutSession.snapshot} -> 'day' ->> 'name'`,
+    id: workoutSession.id, clientId: client.id, name: client.name, day: sql<Day>`${workoutSession.snapshot} -> 'day'`,
     startedAt: workoutSession.startedAt, status: workoutSession.status,
-    sets: sql<number>`(select count(*)::int from ${setLog} where ${setLog.sessionId} = ${workoutSession.id} and ${setLog.deletedAt} is null)`,
+    done: sql<Record<string, number>>`coalesce((select jsonb_object_agg(d.slot_id, d.n) from (select slot_id, count(*)::int as n from set_log where session_id = ${workoutSession.id} and deleted_at is null group by slot_id) d), '{}'::jsonb)`,
   }).from(workoutSession).innerJoin(client, and(eq(client.organizationId, organizationId), eq(client.id, workoutSession.clientId)))
     .where(and(eq(workoutSession.organizationId, organizationId), gte(workoutSession.startedAt, new Date(Date.now() - 2 * DAY)), sql`${workoutSession.status} <> 'discarded'`))
     .orderBy(desc(workoutSession.startedAt)).limit(50)

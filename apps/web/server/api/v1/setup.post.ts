@@ -1,6 +1,7 @@
 import { eq } from 'drizzle-orm'
 import { z } from 'zod'
 import { client, member, organization } from '../../db/schema.ts'
+import { addStarterContent } from '../../services/starter.ts'
 
 /** Primo accesso di un coach: crea la sua organizzazione. */
 export default defineEventHandler(async (event) => {
@@ -13,6 +14,7 @@ export default defineEventHandler(async (event) => {
     if (existing) return { id: existing.organizationId }
     const [created] = await tx.insert(organization).values({ name: body.name }).returning({ id: organization.id })
     await tx.insert(member).values({ organizationId: created!.id, userId: user.id, role: 'owner' })
+    await addStarterContent(tx, created!.id)
     return { id: created!.id }
   })
 })

@@ -1,4 +1,5 @@
 import { and, eq } from 'drizzle-orm'
+import type { AnyPgColumn } from 'drizzle-orm/pg-core'
 import type { Tx } from '../db/client.ts'
 import { auditLog, check, client, consent, measurement, photo, programVersion } from '../db/schema.ts'
 import { sessionsOf } from './history.ts'
@@ -6,7 +7,7 @@ import { hasStorage, useStorageBucket } from './storage.ts'
 
 /** Tutto ciò che riguarda un cliente, tranne le note private del coach (vedi PLAN.md, punti da verificare). */
 export async function exportClient(tx: Tx, organizationId: string, clientId: string) {
-  const mine = <T extends { organizationId: any, clientId: any }>(t: T) => and(eq(t.organizationId, organizationId), eq(t.clientId, clientId))
+  const mine = <T extends { organizationId: AnyPgColumn, clientId: AnyPgColumn }>(t: T) => and(eq(t.organizationId, organizationId), eq(t.clientId, clientId))
   const [profile] = await tx.select({ name: client.name, goal: client.goal, createdAt: client.createdAt }).from(client).where(and(eq(client.organizationId, organizationId), eq(client.id, clientId)))
   const photos = await tx.select().from(photo).where(mine(photo))
   return {

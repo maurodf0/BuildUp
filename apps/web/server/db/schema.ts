@@ -2,6 +2,7 @@ import { sql } from 'drizzle-orm'
 import {
   boolean, date, foreignKey, index, integer, jsonb, numeric, pgTable, primaryKey, text, timestamp, unique, uniqueIndex, uuid,
 } from 'drizzle-orm/pg-core'
+import type { AnyPgColumn } from 'drizzle-orm/pg-core'
 import type { CheckAnswers, CheckQuestion, DaySnapshot, ProgramContent, SyncOutcome } from '@buildup/shared'
 
 const at = (name: string) => timestamp(name, { withTimezone: true, mode: 'date' })
@@ -83,7 +84,7 @@ export const client = pgTable('client', {
 
 /** Colonne e vincolo comuni: il database rifiuta un riferimento a un cliente di un'altra organizzazione. */
 const clientColumns = () => ({ organizationId: org(), clientId: uuid('client_id').notNull() })
-const clientKey = (t: { organizationId: any, clientId: any }) =>
+const clientKey = (t: { organizationId: AnyPgColumn, clientId: AnyPgColumn }) =>
   foreignKey({ columns: [t.organizationId, t.clientId], foreignColumns: [client.organizationId, client.id] }).onDelete('cascade')
 
 export const invite = pgTable('invite', {

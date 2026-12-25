@@ -105,7 +105,7 @@ describe('coach', () => {
   it('oggi mostra chi si è allenato e i check da leggere', async () => {
     const t = await team.coach.ok('GET', '/api/v1/today')
     expect(t.trained.length).toBeGreaterThan(0)
-    expect(t.trained[0]).toMatchObject({ name: 'Cliente di Carla', day: 'Giorno A' })
+    expect(t.trained[0]).toMatchObject({ name: 'Cliente di Carla', day: { name: 'Giorno A' } })
   })
 })
 

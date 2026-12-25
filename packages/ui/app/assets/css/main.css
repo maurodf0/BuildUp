@@ -76,7 +76,7 @@
 }
 
 /* Chiaro: fondo neutro appena tinto, pannelli bianchi. */
-:root, .light {
+:root, .light, [data-tone] {
   --ui-radius: 0.375rem;
   --ui-primary: var(--tone);
   --halo: 20%;
@@ -101,7 +101,7 @@
 }
 
 /* Scuro: i pannelli si avvicinano schiarendosi, non con ombre. */
-.dark {
+.dark, .dark [data-tone] {
   --ui-primary: var(--tone-soft);
   --halo: 38%;
   --done: #2ee08a;
@@ -160,6 +160,14 @@
   background-image:
     radial-gradient(70% 22rem at 100% 0%, color-mix(in oklab, var(--tone-glow) var(--halo), transparent), transparent),
     radial-gradient(80% 24rem at 0% 0%, color-mix(in oklab, var(--tone) var(--halo), transparent), transparent);
+}
+
+/* Barra di navigazione del pannello: profonda, con la luce del tono in basso. Il testo è sempre bianco. */
+@utility tone-rail {
+  background:
+    radial-gradient(130% 34% at 100% 104%, color-mix(in oklab, var(--tone-glow) 55%, transparent), transparent 75%),
+    radial-gradient(120% 40% at 0% 0%, var(--tone), transparent 85%),
+    var(--tone-deep);
 }
 
 @utility tone-button {

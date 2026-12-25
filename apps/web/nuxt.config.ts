@@ -24,4 +24,5 @@ export default defineNuxtConfig({
     detectBrowserLanguage: false,
     locales: [{ code: 'it', language: 'it-IT', name: 'Italiano', file: 'it.json' }],
   },
+  icon: { clientBundle: { scan: true, icons: ['check', 'chevron-down', 'chevron-left', 'chevron-right', 'chevron-up', 'chevrons-left', 'chevrons-right', 'search', 'arrow-right', 'arrow-left', 'ellipsis', 'circle-check', 'triangle-alert', 'eye', 'eye-off'].map(i => `lucide:${i}`) } },
 })

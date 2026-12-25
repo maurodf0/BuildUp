@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  addDay, addSlot, duplicateDay, duplicateWeek, groupSlots, insertBlocks, moveDay, moveSlots, nudgeSlots, parseRest, parseTarget, pickBlocks,
+  addDay, addSlot, duplicateDay, duplicateWeek, formatEffort, groupSlots, insertBlocks, moveDay, moveSlots, nudgeSlots, parseEffort, parseQuickAdd, parseRest, parseTarget, pickBlocks,
   removeDay, removeSlots, removeWeek, setsByMuscle, ungroupSlots, updateRest, updateSlots, weekCount,
 } from '../src/index.ts'
 import type { Day } from '../src/index.ts'
@@ -91,4 +91,11 @@ describe('giorni e settimane', () => {
 describe('celle', () => {
   it.each([['8-10', { min: 8, max: 10 }], ['8', { min: 8, max: 8 }], [' 8 – 10 ', { min: 8, max: 10 }], ['10-8', null], ['0', null], ['x', null], ['', null]])('ripetizioni "%s"', (text, value) => expect(parseTarget(text)).toEqual(value))
   it.each([['90', 90], ['1:30', 90], ['1\'30', 90], ['2\'', 120], ['2', 120], ['0', 0], ['90s', 90], ['1:75', null], ['2000', null], ['x', null]])('recupero "%s"', (text, value) => expect(parseRest(text)).toBe(value))
+  it.each([['2', 'rir', { rir: 2 }], ['8,5', 'rpe', { rpe: 8.5 }], ['RPE 8', 'rir', { rpe: 8 }], ['@9', 'rir', { rpe: 9 }], ['rir 0', 'rpe', { rir: 0 }], ['2.5', 'rir', null], ['11', 'rpe', null]] as const)('sforzo "%s" in %s', (text, unit, value) => expect(parseEffort(text, unit)).toEqual(value))
+  it('scrive lo sforzo con la virgola', () => expect(formatEffort({ rpe: 8.5 }, 'it-IT')).toBe('RPE 8,5'))
+  it('aggiunta rapida', () => {
+    expect(parseQuickAdd('panca piana 4x8-10 82,5')).toEqual({ query: 'panca piana', patch: { sets: 4, target: { min: 8, max: 10 }, load: '82.5' } })
+    expect(parseQuickAdd('squat 5 x 5')).toEqual({ query: 'squat', patch: { sets: 5, target: { min: 5, max: 5 } } })
+    expect(parseQuickAdd('pressa a 45 gradi')).toEqual({ query: 'pressa a 45 gradi', patch: {} })
+  })
 })

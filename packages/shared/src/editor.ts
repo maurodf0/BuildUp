@@ -1,4 +1,4 @@
-import { formatDecimal } from './decimal.ts'
+import { formatDecimal, parseDecimal } from './decimal.ts'
 import { newId } from './ids.ts'
 import type { Block, Day, Slot } from './program.ts'
 
@@ -58,7 +58,7 @@ export const duplicateWeek = (days: Days, week: number): Days => {
 export const removeWeek = (days: Days, week: number): Days => renumber(days.filter(d => d.week !== week))
 
 /** La riga nuova eredita serie, ripetizioni e recupero da quella sopra: di solito sono gli stessi. */
-export function addSlot(days: Days, dayId: string, exerciseId: string, afterSlotId?: string): { days: Days, slotId: string } {
+export function addSlot(days: Days, dayId: string, exerciseId: string, afterSlotId?: string, patch: SlotPatch = {}): { days: Days, slotId: string } {
   const slotId = newId()
   const next = edit(days, (d) => {
     const day = d.find(x => x.id === dayId)
@@ -68,7 +68,7 @@ export function addSlot(days: Days, dayId: string, exerciseId: string, afterSlot
     const like = model?.slots.at(-1)
     day.blocks.splice(at + 1, 0, {
       id: newId(), restSeconds: model?.restSeconds ?? 90,
-      slots: [{ id: slotId, exerciseId, sets: like?.sets ?? 3, target: like ? { ...like.target } : { min: 8, max: 10 }, ...(like?.rir !== undefined ? { rir: like.rir } : {}), alternatives: [] }],
+      slots: [{ id: slotId, exerciseId, sets: like?.sets ?? 3, target: like ? { ...like.target } : { min: 8, max: 10 }, ...(like?.rir !== undefined ? { rir: like.rir } : {}), alternatives: [], ...patch as Partial<Slot> }],
     })
   })
   return { days: next, slotId }
@@ -171,6 +171,27 @@ export function parseRest(text: string): number | null {
   const parts = /^(\d{1,2})[:'’](\d{1,2})?$/.exec(clean)
   const seconds = parts ? Number(parts[1]) * 60 + Number(parts[2] ?? 0) : /^\d{1,3}$/.test(clean) ? Number(clean) * (Number(clean) > 0 && Number(clean) <= 10 ? 60 : 1) : Number.NaN
   return seconds >= 0 && seconds <= 900 && Number(parts?.[2] ?? 0) < 60 ? seconds : null
+}
+/** "2" vale nella misura scelta; "RIR 2", "RPE 8" e "@8" la indicano da soli. */
+export function parseEffort(text: string, unit: 'rir' | 'rpe'): { rir: number | undefined, rpe: number | undefined } | null {
+  const match = /^\s*(rir|rpe|@)?\s*(\d{1,2}(?:[.,]5)?)\s*$/i.exec(text)
+  if (!match) return null
+  const kind = match[1] ? (match[1].toLowerCase() === 'rir' ? 'rir' : 'rpe') : unit
+  const value = Number(match[2]!.replace(',', '.'))
+  if (kind === 'rir') return Number.isInteger(value) && value <= 10 ? { rir: value, rpe: undefined } : null
+  return value >= 1 && value <= 10 ? { rir: undefined, rpe: value } : null
+}
+export const formatEffort = (slot: Pick<Slot, 'rir' | 'rpe'>, locale: string): string =>
+  slot.rpe !== undefined ? `RPE ${formatDecimal(String(slot.rpe), locale)}` : slot.rir !== undefined ? `RIR ${slot.rir}` : ''
+
+/** "panca piana 4x8-10 80" aggiunge l'esercizio già compilato. */
+export function parseQuickAdd(text: string): { query: string, patch: SlotPatch } {
+  const match = /^(.*?)\s+(\d{1,2})\s*[x×*]\s*(\d{1,4}(?:\s*[-–]\s*\d{1,4})?)(?:\s+(\d+(?:[.,]\d+)?)\s*(?:kg)?)?\s*$/i.exec(text)
+  const target = match && parseTarget(match[3]!)
+  const sets = Number(match?.[2])
+  if (!match || !target || sets < 1 || sets > 20) return { query: text.trim(), patch: {} }
+  const load = match[4] ? parseDecimal(match[4]) : undefined
+  return { query: match[1]!.trim(), patch: { sets, target, ...(load?.ok ? { load: load.value } : {}) } }
 }
 /** Volume settimanale: serie per gruppo muscolare. */
 export function setsByMuscle(days: Days, muscleOf: (exerciseId: string) => string | undefined): [muscle: string, sets: number][] {

@@ -1,0 +1,235 @@
+import { randomUUID } from 'node:crypto'
+import { expect, test as base } from '@playwright/test'
+import type { APIRequestContext, Page } from '@playwright/test'
+
+const PASSWORD = 'una-password-lunga'
+const ip = () => `10.${[0, 0, 0].map(() => Math.floor(Math.random() * 250)).join('.')}`
+const post = async (request: APIRequestContext, path: string, data: unknown = {}) => {
+  const response = await request.post(path, { data })
+  expect(response.status(), path).toBe(200)
+  return response.json()
+}
+/** Ogni test parte da un coach nuovo, con i modelli di partenza e un cliente. */
+const test = base.extend<{ coach: { page: Page, api: APIRequestContext, clientId: string, templates: { id: string, name: string }[] } }>({
+  extraHTTPHeaders: async ({ baseURL }, use) => use({ 'x-forwarded-for': ip(), 'origin': baseURL! }),
+  coach: async ({ page }, use) => {
+    const api = page.request
+    await post(api, '/api/auth/sign-up/email', { name: 'Marta', email: `${randomUUID()}@example.test`, password: PASSWORD })
+    await post(api, '/api/v1/setup', { name: 'Marta' })
+    const { id: clientId } = await post(api, '/api/v1/clients', { name: 'Giulia Ferri' })
+    const errors: string[] = []
+    page.on('pageerror', e => errors.push(e.message))
+    await use({ page, api, clientId, templates: await (await api.get('/api/v1/programs')).json() })
+    expect(errors).toEqual([])
+  },
+})
+const newProgram = async (coach: { api: APIRequestContext, page: Page, clientId: string, templates: { id: string }[] }, template = 0) => {
+  const { id } = await post(coach.api, '/api/v1/programs', { name: 'Prova', clientId: coach.clientId, copyOf: coach.templates[template]!.id })
+  await coach.page.goto(`/schede/${id}`)
+  await expect(coach.page.getByLabel('Nome del giorno 1')).toBeVisible()
+  return { id: id as string, read: async () => (await coach.api.get(`/api/v1/programs/${id}`)).json() }
+}
+const row = (page: Page, n: number) => page.locator('[data-col="sets"]').nth(n)
+const saved = (page: Page) => expect(page.getByRole('status').filter({ hasText: /^\s*Salvato\s*$/ })).toBeVisible()
+const names = (page: Page, day = 0) => page.locator('[data-day]').nth(day).locator('[data-col="exercise"] > span:first-child').allTextContents()
+
+test('dall\'iscrizione alla scheda pubblicata, solo dall\'interfaccia', async ({ page }) => {
+  await page.goto('/accesso?nuovo')
+  await page.getByLabel('Nome e cognome').fill('Marta Conti')
+  await page.getByLabel('Email').fill(`${randomUUID()}@example.test`)
+  await page.getByLabel('Password').fill(PASSWORD)
+  await page.getByRole('button', { name: 'Crea account' }).first().click()
+  await page.getByRole('button', { name: 'Inizia' }).click()
+  await page.getByRole('main').getByRole('link', { name: 'Nuovo cliente' }).click()
+  await page.getByLabel('Nome', { exact: true }).fill('Davide Sala')
+  await page.getByRole('button', { name: 'Aggiungi', exact: true }).click()
+  await expect(page.getByRole('img', { name: 'Codice QR dell\'invito' })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await page.getByRole('main').getByRole('button', { name: 'Nuova scheda' }).first().click()
+  await page.getByRole('button', { name: /Tre giorni/ }).click()
+  await page.getByRole('button', { name: 'Pubblica' }).click()
+  await expect(page.getByRole('button', { name: 'Pubblicata' })).toBeDisabled()
+})
+
+test('accettazione 6: 4 giorni da 6 esercizi partendo da un modello, tutto da tastiera', async ({ coach }) => {
+  const { page } = coach
+  const program = await newProgram(coach, coach.templates.findIndex(t => t.name.startsWith('Quattro')))
+  const started = Date.now()
+  // Personalizza carico e sforzo di tutte le 24 righe, scendendo colonna per colonna.
+  for (const [col, value] of [['load', '12,5'], ['effort', '2']] as const) {
+    for (let day = 0; day < 4; day++) {
+      const cells = page.locator('[data-day]').nth(day).locator(`[data-col="${col}"]`)
+      await cells.first().focus()
+      for (let i = 0, n = await cells.count(); i < n; i++) {
+        await page.keyboard.type(value)
+        await page.keyboard.press('Enter')
+      }
+    }
+  }
+  await page.getByRole('button', { name: 'Pubblica' }).click()
+  await expect(page.getByRole('button', { name: 'Pubblicata' })).toBeVisible()
+  test.info().annotations.push({ type: 'durata', description: `${Date.now() - started} ms` })
+  const { draft } = await program.read()
+  expect(draft.days.map((d: any) => d.blocks.length)).toEqual([6, 6, 6, 6])
+  const slots = draft.days.flatMap((d: any) => d.blocks.flatMap((b: any) => b.slots))
+  expect(slots.every((s: any) => s.rir === 2)).toBe(true)
+  // Accettazione 5: scritto con la virgola, salvato come 12.5, mostrato con la virgola.
+  expect(slots.filter((s: any) => s.load).every((s: any) => s.load === '12.5')).toBe(true)
+  await page.reload()
+  await expect(page.locator('[data-col="load"]').first()).toHaveValue('12,5')
+})
+
+test('aggiunta rapida, celle non valide, annulla e ripeti', async ({ coach }) => {
+  const { page } = coach
+  const program = await newProgram(coach)
+  const add = page.getByLabel('Aggiungi un esercizio a Corpo intero A')
+  await add.fill('panca incl manu 4x8-10 22,5')
+  await add.press('Enter')
+  expect((await names(page)).at(-1)).toBe('Panca inclinata con manubri')
+  await expect(add).toBeFocused()
+  await add.fill('spinta strana 3x5')
+  await page.getByRole('option', { name: 'Crea "spinta strana"' }).click()
+  await expect.poll(async () => (await names(page)).at(-1)).toBe('Spinta strana')
+
+  await row(page, 0).fill('99')
+  await row(page, 0).press('Enter')
+  await expect(page.getByText('Da 1 a 20')).toBeVisible()
+  await page.getByRole('button', { name: 'Pubblica' }).click()
+  await expect(page.getByText('Correggi le celle in rosso prima di pubblicare.').first()).toBeVisible()
+  await row(page, 0).fill('5')
+  await row(page, 0).press('Enter')
+  await page.keyboard.press('Control+z')
+  await expect(row(page, 0)).toHaveValue('3')
+  await page.keyboard.press('Control+Shift+z')
+  await expect(row(page, 0)).toHaveValue('5')
+  await saved(page)
+  const { draft } = await program.read()
+  expect(draft.days[0].blocks[0].slots[0].sets).toBe(5)
+  expect(draft.days[0].blocks.at(-2).slots[0]).toMatchObject({ sets: 4, target: { min: 8, max: 10 }, load: '22.5' })
+})
+
+test('modifica multipla, superserie, spostamento, duplica ed elimina da tastiera', async ({ coach }) => {
+  const { page } = coach
+  await newProgram(coach)
+  const before = await names(page)
+  await row(page, 0).focus()
+  await page.keyboard.press('Shift+ArrowDown')
+  await page.keyboard.press('Shift+ArrowDown')
+  await expect(page.getByRole('toolbar').getByText('3 righe')).toBeVisible()
+  await page.keyboard.type('6')
+  await page.keyboard.press('Tab')
+  for (const i of [0, 1, 2]) await expect(row(page, i)).toHaveValue('6')
+  await expect(row(page, 3)).toHaveValue('3')
+  await row(page, 0).focus()
+  await page.keyboard.press('Control+g')
+  await expect(page.getByText('Circuito')).toBeVisible()
+  await page.keyboard.press('Control+Shift+g')
+  await expect(page.getByText('Circuito')).toBeHidden()
+  await page.keyboard.press('Escape')
+  await row(page, 0).focus()
+  await page.keyboard.press('Alt+ArrowDown')
+  await expect.poll(() => names(page)).toEqual([before[1], before[0], ...before.slice(2)])
+  await expect(row(page, 1)).toBeFocused()
+  await page.keyboard.press('Control+d')
+  await expect.poll(() => names(page)).toEqual([before[1], before[0], before[0], ...before.slice(2)])
+  await page.keyboard.press('Control+Backspace')
+  await expect.poll(async () => (await names(page)).length).toBe(6)
+})
+
+test('copia e incolla tra due schede', async ({ coach }) => {
+  const { page } = coach
+  await newProgram(coach)
+  const [first, second] = await names(page)
+  await row(page, 0).focus()
+  await page.keyboard.press('Shift+ArrowDown')
+  await page.keyboard.press('Control+c')
+  await expect(page.getByText('Copiate 2 righe').first()).toBeVisible()
+  await newProgram(coach, 1)
+  await row(page, 0).focus()
+  await page.keyboard.press('Control+v')
+  await expect.poll(async () => (await names(page)).slice(1, 3)).toEqual([first, second])
+})
+
+test('trascinamento tra giorni', async ({ coach }) => {
+  const { page } = coach
+  await newProgram(coach)
+  const [moved] = await names(page)
+  const target = page.locator('[data-day]').nth(1).locator('[data-col="handle"]').first()
+  await page.locator('[data-col="handle"]').first().dragTo(target, { targetPosition: { x: 10, y: 3 } })
+  await expect.poll(async () => (await names(page, 1))[0]).toBe(moved)
+  expect(await names(page)).not.toContain(moved)
+})
+
+test('settimane: duplica, modifica solo la nuova, elimina', async ({ coach }) => {
+  const { page } = coach
+  const program = await newProgram(coach)
+  await page.getByRole('button', { name: 'Azioni sulla settimana' }).click()
+  await page.getByRole('menuitem', { name: 'Duplica la settimana 1' }).click()
+  await expect(page.getByRole('button', { name: 'Settimana 2' })).toHaveAttribute('aria-pressed', 'true')
+  await row(page, 0).fill('5')
+  await row(page, 0).press('Enter')
+  await saved(page)
+  const { draft } = await program.read()
+  expect(draft.days).toHaveLength(6)
+  expect(draft.days.filter((d: any) => d.week === 1)[0].blocks[0].slots[0].sets).toBe(3)
+  expect(draft.days.filter((d: any) => d.week === 2)[0].blocks[0].slots[0].sets).toBe(5)
+})
+
+test('senza rete il lavoro resta e si salva da solo quando torna', async ({ coach, context }) => {
+  const { page } = coach
+  const program = await newProgram(coach)
+  await context.setOffline(true)
+  await row(page, 0).fill('7')
+  await row(page, 0).press('Enter')
+  await expect(page.getByText('Non salvato, nuovo tentativo tra poco')).toBeVisible()
+  await context.setOffline(false)
+  await saved(page)
+  expect((await program.read()).draft.days[0].blocks[0].slots[0].sets).toBe(7)
+})
+
+test('risposta persa dal server: il nostro stesso salvataggio non diventa un conflitto', async ({ coach }) => {
+  const { page } = coach
+  const program = await newProgram(coach)
+  let lost = 0
+  await page.route('**/draft', async (route) => {
+    if (lost++) return route.continue()
+    await route.fetch()
+    await route.abort()
+  })
+  await row(page, 0).fill('8')
+  await row(page, 0).press('Enter')
+  await saved(page)
+  await expect(page.getByRole('alert')).toBeHidden()
+  await row(page, 0).fill('9')
+  await row(page, 0).press('Enter')
+  await saved(page)
+  await expect.poll(async () => (await program.read()).draft.days[0].blocks[0].slots[0].sets).toBe(9)
+})
+
+test('due finestre: nessuna versione va persa', async ({ coach, context }) => {
+  const { page } = coach
+  const program = await newProgram(coach)
+  const other = await context.newPage()
+  await other.goto(page.url())
+  await row(other, 0).fill('4')
+  await row(other, 0).press('Enter')
+  await saved(other)
+  await row(page, 0).fill('6')
+  await row(page, 0).press('Enter')
+  await expect(page.getByText('è stata modificata in un\'altra finestra')).toBeVisible()
+  await page.getByRole('button', { name: 'Salva la mia come copia' }).click()
+  await expect(page.getByLabel('Nome della scheda')).toHaveValue('Prova (copia)')
+  await expect(row(page, 0)).toHaveValue('6')
+  expect((await program.read()).draft.days[0].blocks[0].slots[0].sets).toBe(4)
+})
+
+test('accettazione 7: aprire l\'indirizzo di un cliente altrui non mostra nulla', async ({ coach, browser, baseURL }) => {
+  const stranger = await browser.newContext({ extraHTTPHeaders: { 'x-forwarded-for': ip(), 'origin': baseURL! } })
+  await post(stranger.request, '/api/auth/sign-up/email', { name: 'Bruno', email: `${randomUUID()}@example.test`, password: PASSWORD })
+  await post(stranger.request, '/api/v1/setup', { name: 'Bruno' })
+  const page = await stranger.newPage()
+  await page.goto(`/clienti/${coach.clientId}`)
+  await expect(page.getByText('Non trovato')).toBeVisible()
+  await expect(page.getByText('Giulia')).toBeHidden()
+  await stranger.close()
+})

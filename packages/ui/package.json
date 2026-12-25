@@ -5,6 +5,7 @@
   "type": "module",
   "main": "./nuxt.config.ts",
   "dependencies": {
+    "@buildup/shared": "workspace:*",
     "@iconify-json/lucide": "1.2.169",
     "@nuxt/ui": "4.13.3",
     "tailwindcss": "4.3.5",

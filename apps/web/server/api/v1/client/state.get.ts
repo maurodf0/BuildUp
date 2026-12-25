@@ -1,11 +1,12 @@
 import { and, desc, eq, isNull } from 'drizzle-orm'
+import type { AnyPgColumn } from 'drizzle-orm/pg-core'
 import { check, consent, measurement, organization, programVersion } from '../../../db/schema.ts'
 import { sessionsOf } from '../../../services/history.ts'
 import { hasStorage } from '../../../services/storage.ts'
 
 /** Tutto ciò che serve al telefono per lavorare offline. Le note private del coach non ci sono. */
 export default clientHandler({}, async ({ tx, organizationId, clientId }) => {
-  const mine = <T extends { organizationId: any, clientId: any }>(t: T) => and(eq(t.organizationId, organizationId), eq(t.clientId, clientId))
+  const mine = <T extends { organizationId: AnyPgColumn, clientId: AnyPgColumn }>(t: T) => and(eq(t.organizationId, organizationId), eq(t.clientId, clientId))
   const [coach] = await tx.select({ name: organization.name }).from(organization).where(eq(organization.id, organizationId))
   const [version] = await tx.select().from(programVersion).where(mine(programVersion)).orderBy(desc(programVersion.publishedAt)).limit(1)
   return {

@@ -34,7 +34,7 @@ function describe(exercise: Exercise, done: LoggedSet[], before: LoggedSet[]) {
   const unit = change.kind === 'weight' ? 'weight' : exercise.measure
   return t(`recap.${change.direction}.${unit}`, { n: format.decimal(change.difference) })
 }
-const done = computed(() => Object.fromEntries(daySlots(session.value?.snapshot.day ?? { id: '', name: '', estimatedMinutes: 1, blocks: [] })
+const done = computed(() => Object.fromEntries(daySlots(session.value?.snapshot.day ?? { id: '', name: '', week: 1, estimatedMinutes: 1, blocks: [] })
   .map(s => [s.id, session.value!.sets.filter(d => d.slotId === s.id).length])))
 useTone(() => session.value?.dayId)
 const minutes = computed(() => Math.max(1, Math.round(((session.value?.endedAt ?? 0) - (session.value?.startedAt ?? 0)) / 60_000)))

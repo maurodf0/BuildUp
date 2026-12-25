@@ -1,0 +1,450 @@
+<script setup lang="ts">
+import {
+  addDay, addSlot, daySlots, duplicateDay, duplicateWeek, estimateMinutes, formatClock, formatEffort, formatTarget, groupSlots, insertBlocks, moveDay, moveSlots, nudgeSlots,
+  parseDecimal, parseEffort, parseRest, parseTarget, pickBlocks, removeDay, removeSlots, removeWeek, ungroupSlots, updateDay, updateRest, updateSlots, weekCount,
+} from '@buildup/shared'
+import type { Block, Day, Days, Slot, SlotPatch } from '@buildup/shared'
+
+const props = defineProps<{ program: ProgramData }>()
+const emit = defineEmits<{ reload: [] }>()
+const { t } = useI18n()
+const { language, decimal, relative, sets: setsText } = useWhen()
+const { attempt, show } = useErrors()
+const toast = useToast()
+const { exercises, byId, refresh: refreshLibrary } = useExercises()
+const editor = useProgramEditor(props.program)
+const { state, save } = editor
+const days = computed(() => state.value.days)
+
+/* Settimane */
+const week = ref(1)
+const weeks = computed(() => weekCount(days.value))
+watchEffect(() => { if (week.value > weeks.value) week.value = weeks.value })
+const shown = computed(() => days.value.filter(d => d.week === week.value))
+
+/* Riga attiva e selezione */
+const activeId = ref<string>()
+const selected = ref(new Set<string>())
+const anchor = ref<string>()
+const order = computed(() => shown.value.flatMap(daySlots).map(s => s.id))
+const active = computed(() => shown.value.flatMap(daySlots).find(s => s.id === activeId.value))
+const activeDay = computed(() => shown.value.findIndex(d => daySlots(d).some(s => s.id === activeId.value)))
+useState('nav-section').value = props.program.clientId ? '/clienti' : '/schede'
+useRootTone(() => activeDay.value < 0 ? 0 : activeDay.value)
+watch(order, (ids) => { if ([...selected.value].some(id => !ids.includes(id))) selected.value = new Set([...selected.value].filter(id => ids.includes(id))) })
+/** Le azioni valgono per la selezione se la riga attiva ne fa parte, altrimenti per la sola riga attiva. */
+const selection = () => order.value.filter(id => selected.value.has(id))
+const targets = (slotId = activeId.value): string[] => slotId === undefined || selected.value.has(slotId) ? selection() : [slotId]
+function toggle(id: string, range = false) {
+  const next = new Set(range ? [] : selected.value)
+  if (range) {
+    const [a, b] = [order.value.indexOf(anchor.value ?? id), order.value.indexOf(id)].sort((x, y) => x - y) as [number, number]
+    for (const x of order.value.slice(Math.max(0, a), b + 1)) next.add(x)
+  }
+  else {
+    if (!next.delete(id)) next.add(id)
+    anchor.value = id
+  }
+  selected.value = next
+}
+
+/* Modifiche */
+const change = (next: Days) => editor.commit({ days: next })
+const patch = (slotId: string, value: SlotPatch) => { change(updateSlots(days.value, targets(slotId), value)); return true }
+const effortUnit = useState<'rir' | 'rpe'>('effort-unit', () => days.value.flatMap(daySlots).some(s => s.rpe !== undefined) ? 'rpe' : 'rir')
+const cells = {
+  sets: (s: Slot) => (v: string) => { const n = Number(v.trim()); return /^\d+$/.test(v.trim()) && n >= 1 && n <= 20 && patch(s.id, { sets: n }) },
+  reps: (s: Slot) => (v: string) => { const target = parseTarget(v); return !!target && patch(s.id, { target }) },
+  load: (s: Slot) => (v: string) => {
+    if (!v.trim()) return patch(s.id, { load: undefined })
+    const parsed = parseDecimal(v)
+    return parsed.ok && patch(s.id, { load: parsed.value })
+  },
+  effort: (s: Slot) => (v: string) => {
+    if (!v.trim()) return patch(s.id, { rir: undefined, rpe: undefined })
+    const parsed = parseEffort(v, effortUnit.value)
+    return !!parsed && patch(s.id, parsed)
+  },
+  tempo: (s: Slot) => (v: string) => v.trim().length <= 20 && patch(s.id, { tempo: v.trim() || undefined }),
+  note: (s: Slot) => (v: string) => v.length <= 1000 && patch(s.id, { note: v.trim() || undefined }),
+  rest: (s: Slot) => (v: string) => { const seconds = parseRest(v); if (seconds === null) return false; change(updateRest(days.value, targets(s.id), seconds)); return true },
+}
+const problems = ref(new Set<string>())
+function setProblem(key: string, bad: boolean) {
+  if (bad === problems.value.has(key)) return
+  const next = new Set(problems.value)
+  if (bad) next.add(key)
+  else next.delete(key)
+  problems.value = next
+}
+
+const grid = useTemplateRef<HTMLElement>('grid')
+const focusCell = (row: string, col = 'sets') => nextTick(() => (grid.value?.querySelector<HTMLElement>(`[data-row="${row}"][data-col="${col}"]`) ?? grid.value?.querySelector<HTMLElement>(`[data-row="${row}"][data-col="sets"]`))?.focus())
+function add(day: Day, exercise: LibraryExercise, value: SlotPatch) {
+  const added = addSlot(days.value, day.id, exercise.id, undefined, value)
+  change(added.days)
+}
+const replacing = ref<string>()
+function replace(exercise: LibraryExercise, value: SlotPatch) {
+  const id = replacing.value!
+  replacing.value = undefined
+  patch(id, { ...value, exerciseId: exercise.id })
+  void focusCell(id)
+}
+function duplicate(ids: string[]) {
+  const day = days.value.find(d => daySlots(d).some(s => s.id === ids.at(-1)))
+  if (!day) return
+  const result = insertBlocks(days.value, pickBlocks(days.value, ids), day.id, ids.at(-1))
+  change(result.days)
+  selected.value = ids.length > 1 ? new Set(result.slotIds) : new Set()
+  void focusCell(result.slotIds[0]!)
+}
+function remove(ids: string[]) {
+  const next = order.value.find((id, i) => i > order.value.indexOf(ids.at(-1)!) && !ids.includes(id)) ?? order.value.findLast(id => !ids.includes(id))
+  change(removeSlots(days.value, ids))
+  selected.value = new Set()
+  if (next) void focusCell(next)
+}
+function nudge(direction: 1 | -1) {
+  const ids = targets()
+  const col = (document.activeElement as HTMLElement | null)?.dataset.col
+  change(nudgeSlots(days.value, ids, direction))
+  if (activeId.value) void focusCell(activeId.value, col)
+}
+
+/* Tastiera: le celle si comportano come in un foglio di calcolo. */
+function onGridKey(e: KeyboardEvent) {
+  const el = e.target as HTMLElement
+  const { row, col } = el.dataset
+  const mod = e.ctrlKey || e.metaKey
+  const arrow = e.key === 'ArrowUp' ? -1 : e.key === 'ArrowDown' ? 1 : 0
+  const done = () => { e.preventDefault(); e.stopPropagation() }
+  // Conferma la cella prima di agire sulla riga, altrimenti la modifica andrebbe persa.
+  const commitCell = () => { if (el instanceof HTMLInputElement && el.dataset.dirty) el.dispatchEvent(new Event('change')) }
+  if (e.key === 'Escape' && selected.value.size) { selected.value = new Set(); return done() }
+  if (!row) {
+    if (arrow === -1 && col === 'add' && !(el as HTMLInputElement).value) {
+      const day = days.value.find(d => d.id === el.closest<HTMLElement>('[data-day]')?.dataset.day)
+      const last = day && daySlots(day).at(-1)
+      if (last) { void focusCell(last.id); done() }
+    }
+    return
+  }
+  if (e.altKey && arrow) { commitCell(); nudge(arrow); return done() }
+  if (mod && e.key.toLowerCase() === 'd') { commitCell(); duplicate(targets(row)); return done() }
+  if (mod && e.key.toLowerCase() === 'g') {
+    commitCell()
+    change((e.shiftKey ? ungroupSlots : groupSlots)(days.value, targets(row)))
+    void focusCell(row, col)
+    return done()
+  }
+  if ((mod && e.key === 'Backspace') || (e.key === 'Delete' && selected.value.has(row))) { remove(targets(row)); return done() }
+  if (e.shiftKey && e.key === ' ') { toggle(row); return done() }
+  if (e.shiftKey && arrow) {
+    const next = order.value[order.value.indexOf(row) + arrow]
+    if (next) {
+      if (!selected.value.size) anchor.value = row
+      toggle(next, true)
+      void focusCell(next, col)
+    }
+    return done()
+  }
+  const vertical = arrow || (e.key === 'Enter' && el instanceof HTMLInputElement ? (e.shiftKey ? -1 : 1) : 0)
+  if (vertical && !mod) {
+    const day = days.value.find(d => daySlots(d).some(s => s.id === row))!
+    // Le righe senza questa colonna si saltano: chi scrive carichi non deve finire nelle serie.
+    const column = [...grid.value!.querySelectorAll<HTMLElement>(`[data-row][data-col="${col}"]`)]
+    const next = column[column.indexOf(el) + vertical]
+    const sameDay = next && daySlots(day).some(s => s.id === next.dataset.row)
+    // Finito il giorno si arriva all'aggiunta di un esercizio.
+    if (vertical === 1 && !sameDay) grid.value?.querySelector<HTMLElement>(`[data-day="${day.id}"] [data-col="add"]`)?.focus()
+    else next?.focus()
+    return done()
+  }
+  if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && !mod && !e.shiftKey) {
+    const forward = e.key === 'ArrowRight'
+    if (el instanceof HTMLInputElement) {
+      const all = el.selectionStart === 0 && el.selectionEnd === el.value.length
+      if (!all && (forward ? el.selectionStart !== el.value.length : el.selectionEnd !== 0)) return
+    }
+    const line = [...grid.value!.querySelectorAll<HTMLElement>(`[data-row="${row}"][data-col]`)]
+    const next = line[line.indexOf(el) + (forward ? 1 : -1)]
+    if (next) { next.focus(); done() }
+  }
+}
+function onWindowKey(e: KeyboardEvent) {
+  if (!(e.ctrlKey || e.metaKey) || document.querySelector('[role="dialog"]')) return
+  const key = e.key.toLowerCase()
+  // In una cella modificata a metà, Ctrl Z annulla prima la scrittura.
+  const writing = document.activeElement as HTMLElement | null
+  const native = writing?.dataset.dirty !== undefined || writing instanceof HTMLTextAreaElement || (writing?.dataset.col === 'add' && !!(writing as HTMLInputElement).value)
+  if ((key === 'z' && !e.shiftKey) && !native) editor.undo()
+  else if ((key === 'y' || (key === 'z' && e.shiftKey)) && !native) editor.redo()
+  else if (key === 's') void editor.flush()
+  else return
+  e.preventDefault()
+}
+
+/* Copia e incolla usano gli appunti del sistema: funzionano anche tra schede diverse. */
+const CLIPBOARD = 'buildup-clipboard'
+const plainText = (blocks: Block[]) => blocks.flatMap(b => b.slots).map(s => `${byId.value.get(s.exerciseId)?.name ?? ''} ${s.sets}x${formatTarget(s.target)}${s.load ? ` ${s.load} kg` : ''}`).join('\n')
+function onCopy(e: ClipboardEvent, cut = false) {
+  if (!selected.value.size || document.querySelector('[role="dialog"]')) return
+  const ids = selection()
+  const blocks = pickBlocks(days.value, ids)
+  const text = plainText(blocks)
+  e.clipboardData?.setData('text/plain', text)
+  localStorage.setItem(CLIPBOARD, JSON.stringify({ text, blocks }))
+  e.preventDefault()
+  if (cut) remove(ids)
+  else toast.add({ title: t('editor.copied', { n: ids.length }, ids.length), icon: 'i-lucide-copy', duration: 2000 })
+}
+function onPaste(e: ClipboardEvent) {
+  if (document.querySelector('[role="dialog"]')) return
+  const text = e.clipboardData?.getData('text/plain').replace(/\r\n/g, '\n')
+  const stored = JSON.parse(localStorage.getItem(CLIPBOARD) ?? 'null') as { text: string, blocks: Block[] } | null
+  if (!stored || stored.text !== text) return
+  const holder = (document.activeElement as HTMLElement | null)?.closest<HTMLElement>('[data-day]')?.dataset.day
+  const dayId = holder ?? shown.value.at(-1)?.id
+  if (!dayId) return
+  const after = (document.activeElement as HTMLElement | null)?.dataset.row
+  const result = insertBlocks(days.value, stored.blocks, dayId, after)
+  change(result.days)
+  selected.value = new Set(result.slotIds)
+  void focusCell(result.slotIds[0]!)
+  e.preventDefault()
+}
+
+/* Trascinamento */
+const dragging = ref<string[]>([])
+const drop = ref<{ dayId: string, before: string | null }>()
+function onDragStart(e: DragEvent, slotId: string) {
+  dragging.value = targets(slotId)
+  e.dataTransfer!.effectAllowed = 'move'
+  e.dataTransfer!.setData('text/plain', '')
+}
+function onDragOver(e: DragEvent, day: Day, index: number) {
+  if (!dragging.value.length) return
+  e.preventDefault()
+  const box = (e.currentTarget as HTMLElement).getBoundingClientRect()
+  const at = index + (e.clientY > box.top + box.height / 2 ? 1 : 0)
+  drop.value = { dayId: day.id, before: day.blocks[at]?.id ?? null }
+}
+function onDrop() {
+  if (drop.value && dragging.value.length) change(moveSlots(days.value, dragging.value, drop.value.dayId, drop.value.before))
+  dragging.value = []
+  drop.value = undefined
+}
+
+/* Menu */
+const rowMenu = (slot: Slot, block: Block) => {
+  const ids = () => targets(slot.id)
+  return [[
+    { label: t('editor.replace'), icon: 'i-lucide-replace', onSelect: () => { replacing.value = slot.id } },
+    { label: t('editor.duplicate'), icon: 'i-lucide-copy-plus', kbds: ['Ctrl', 'D'], onSelect: () => duplicate(ids()) },
+    { label: t('action.moveUp'), icon: 'i-lucide-arrow-up', kbds: ['Alt', '↑'], onSelect: () => change(nudgeSlots(days.value, ids(), -1)) },
+    { label: t('action.moveDown'), icon: 'i-lucide-arrow-down', kbds: ['Alt', '↓'], onSelect: () => change(nudgeSlots(days.value, ids(), 1)) },
+    block.slots.length > 1
+      ? { label: t('editor.ungroup'), icon: 'i-lucide-ungroup', onSelect: () => change(ungroupSlots(days.value, ids())) }
+      : { label: t('editor.group'), icon: 'i-lucide-group', kbds: ['Ctrl', 'G'], onSelect: () => change(groupSlots(days.value, ids())) },
+    { label: t('editor.details'), icon: 'i-lucide-panel-right', onSelect: () => { activeId.value = slot.id; panel.value = true }, class: 'xl:hidden' },
+  ], [{ label: t('editor.remove'), icon: 'i-lucide-trash-2', color: 'error' as const, onSelect: () => remove(ids()) }]]
+}
+const dayMenu = (day: Day) => [[
+  { label: t('editor.duplicateDay'), icon: 'i-lucide-copy-plus', onSelect: () => change(duplicateDay(days.value, day.id)) },
+  { label: t('action.moveUp'), icon: 'i-lucide-arrow-up', disabled: shown.value[0]?.id === day.id, onSelect: () => change(moveDay(days.value, day.id, -1)) },
+  { label: t('action.moveDown'), icon: 'i-lucide-arrow-down', disabled: shown.value.at(-1)?.id === day.id, onSelect: () => change(moveDay(days.value, day.id, 1)) },
+], [{ label: t('editor.removeDay'), icon: 'i-lucide-trash-2', color: 'error' as const, onSelect: () => change(removeDay(days.value, day.id)) }]]
+const weekMenu = computed(() => [[
+  { label: t('editor.duplicateWeek', { n: week.value }), icon: 'i-lucide-copy-plus', disabled: !shown.value.length || weeks.value >= 52, onSelect: () => { change(duplicateWeek(days.value, week.value)); week.value++ } },
+  { label: t('editor.emptyWeek'), icon: 'i-lucide-plus', disabled: weeks.value >= 52, onSelect: () => { change(addDay(days.value, weeks.value + 1)); week.value = weeks.value } },
+], [{ label: t('editor.removeWeek', { n: week.value }), icon: 'i-lucide-trash-2', color: 'error' as const, disabled: weeks.value === 1, onSelect: () => change(removeWeek(days.value, week.value)) }]])
+
+/* Pubblicazione e uscita */
+const missing = computed(() => {
+  if (!days.value.length) return t('editor.needDay')
+  const empty = days.value.find(d => !d.blocks.length)
+  if (empty) return t('editor.emptyDay', { day: empty.name, week: empty.week })
+  const unnamed = days.value.find(d => !d.name.trim())
+  return unnamed ? t('editor.unnamedDay', { week: unnamed.week }) : problems.value.size ? t('editor.fixCells') : undefined
+})
+const isPublished = computed(() => editor.publishedRev.value === editor.rev.value && !['saving', 'offline'].includes(save.value))
+const publishing = ref(false)
+async function publish() {
+  if (missing.value) { toast.add({ title: missing.value, color: 'error', icon: 'i-lucide-triangle-alert' }); return }
+  publishing.value = true
+  try { if (await editor.publish()) toast.add({ title: t('editor.publishedTo', { name: props.program.clientName }), icon: 'i-lucide-circle-check' }) }
+  catch (e) { show(e) }
+  finally { publishing.value = false }
+}
+async function copyAs(clientId: string | null, name: string) {
+  await editor.flush()
+  await attempt(async () => {
+    await $fetch('/api/v1/programs', { method: 'POST', body: { name, clientId, copyOf: props.program.id } })
+    toast.add({ title: t('editor.templateSaved'), icon: 'i-lucide-circle-check' })
+  })
+}
+/** In caso di conflitto il lavoro locale diventa una scheda nuova: non si perde nessuna delle due. */
+const rescue = () => attempt(async () => {
+  const name = `${state.value.name} ${t('editor.copySuffix')}`
+  const { id } = await $fetch<{ id: string }>('/api/v1/programs', { method: 'POST', body: { name, clientId: props.program.clientId } })
+  await $fetch(`/api/v1/programs/${id}/draft` as string, { method: 'PUT', body: { baseRev: 1, draft: { name, days: days.value }, endsOn: state.value.endsOn } })
+  editor.close()
+  leaving = true
+  await navigateTo(`/schede/${id}`)
+})
+let leaving = false
+onBeforeRouteLeave(async () => {
+  if (leaving || !editor.isDirty()) return
+  await Promise.race([editor.flush(), new Promise(r => setTimeout(r, 3000))])
+
+  return !editor.isDirty() || window.confirm(t('editor.leave'))
+})
+const onUnload = (e: BeforeUnloadEvent) => { if (editor.isDirty()) e.preventDefault() }
+const onCut = (e: ClipboardEvent) => onCopy(e, true)
+const listeners = [['keydown', onWindowKey], ['copy', onCopy], ['cut', onCut], ['paste', onPaste], ['beforeunload', onUnload]] as [string, EventListener][]
+onMounted(() => { for (const [name, fn] of listeners) window.addEventListener(name, fn) })
+onBeforeUnmount(() => { for (const [name, fn] of listeners) window.removeEventListener(name, fn); editor.close() })
+
+const panel = ref(false)
+const help = ref(false)
+const assigning = ref(false)
+const letter = (i: number) => String.fromCharCode(65 + i % 26)
+const code = (block: Block, blockIndex: number, slotIndex: number) => block.slots.length > 1 ? `${letter(blockIndex)}${slotIndex + 1}` : letter(blockIndex)
+const lastText = (exerciseId: string) => {
+  const last = props.program.last[exerciseId]
+  return last && t('editor.last', { sets: setsText(last.sets), when: relative(last.startedAt) })
+}
+const cols = '@min-[54rem]:grid-cols-[2.25rem_minmax(9rem,1.5fr)_3.25rem_4.5rem_5rem_5.25rem_4.5rem_4.75rem_minmax(6rem,1fr)_2.25rem]'
+const shortcuts = computed(() => ([
+  ['↑ ↓ ← →', 'move'], ['Enter', 'enter'], ['Shift ↑ ↓', 'extend'], ['Shift Spazio', 'select'], ['Alt ↑ ↓', 'nudge'], ['Ctrl C / X / V', 'clipboard'], ['Ctrl D', 'duplicate'],
+  ['Ctrl G', 'group'], ['Ctrl Shift G', 'ungroup'], ['Ctrl Backspace', 'remove'], ['Ctrl Z', 'undo'], ['Ctrl Shift Z', 'redo'], ['Ctrl K', 'command'],
+] as const).map(([keys, id]) => ({ keys, text: t(`shortcut.${id}`) })))
+</script>
+
+<template>
+  <div class="tone-halo min-h-dvh">
+    <header class="sticky top-0 z-20 bg-(--ui-bg) border-b border-default px-4 md:px-6 py-2.5 flex flex-wrap items-center gap-x-3 gap-y-1">
+      <UButton :to="program.clientId ? `/clienti/${program.clientId}` : '/schede'" variant="ghost" color="neutral" icon="i-lucide-arrow-left" :aria-label="t('editor.back')" class="-ml-2" />
+      <div class="min-w-0 flex-1 basis-56">
+        <input :value="state.name" :aria-label="t('editor.name')" maxlength="120" class="w-full bg-transparent font-bold text-lg text-highlighted truncate rounded-md px-1 -mx-1 hover:bg-muted" @change="editor.commit({ name: ($event.target as HTMLInputElement).value.trim() || state.name })" @keydown.enter="($event.target as HTMLInputElement).blur()">
+        <p class="flex flex-wrap items-center gap-x-3 text-sm text-muted">
+          <NuxtLink v-if="program.clientId" :to="`/clienti/${program.clientId}`" class="hover:underline underline-offset-4">{{ program.clientName }}</NuxtLink><span v-else>{{ t('editor.template') }}</span>
+          <SaveStatus :state="save === 'saved' ? 'saved' : save === 'saving' ? 'saving' : 'error'" :label="t(`save.${save}`)" />
+        </p>
+      </div>
+      <div class="flex items-center gap-1">
+        <UTooltip :text="t('editor.undo')" :kbds="['Ctrl', 'Z']"><UButton variant="ghost" color="neutral" icon="i-lucide-undo-2" :disabled="!editor.canUndo.value" :aria-label="t('editor.undo')" @click="editor.undo()" /></UTooltip>
+        <UTooltip :text="t('editor.redo')" :kbds="['Ctrl', 'Shift', 'Z']"><UButton variant="ghost" color="neutral" icon="i-lucide-redo-2" :disabled="!editor.canRedo.value" :aria-label="t('editor.redo')" @click="editor.redo()" /></UTooltip>
+        <UButton variant="ghost" color="neutral" icon="i-lucide-keyboard" class="max-md:hidden" :aria-label="t('editor.shortcuts')" @click="help = true" />
+        <UButton v-if="program.clientId" variant="ghost" color="neutral" icon="i-lucide-bookmark-plus" class="max-lg:hidden" @click="copyAs(null, state.name)">{{ t('editor.saveTemplate') }}</UButton>
+        <UButton v-if="program.clientId" :loading="publishing" :disabled="isPublished" :icon="isPublished ? 'i-lucide-check' : 'i-lucide-send'" class="ml-1" @click="publish">{{ t(isPublished ? 'program.published' : 'editor.publish') }}</UButton>
+        <UButton v-else class="ml-1" @click="assigning = true">{{ t('templates.assignAction') }}</UButton>
+      </div>
+    </header>
+
+    <div v-if="save === 'conflict'" role="alert" class="bg-(--rest) text-(--rest-text) px-4 md:px-6 py-3 flex flex-wrap items-center gap-3">
+      <p class="flex-1 min-w-64 font-medium">{{ t('editor.conflict') }}</p>
+      <UButton color="neutral" class="bg-(--rest-text) text-white hover:bg-(--rest-text)/85" @click="rescue">{{ t('editor.keepMine') }}</UButton>
+      <UButton color="neutral" variant="outline" class="ring-(--rest-text) text-(--rest-text) hover:bg-black/10" @click="editor.close(); emit('reload')">{{ t('editor.useOther') }}</UButton>
+    </div>
+
+    <div class="xl:grid xl:grid-cols-[minmax(0,1fr)_19rem]">
+      <div ref="grid" class="@container px-4 md:px-6 pt-4 pb-40 min-w-0" @keydown="onGridKey" @focusin="activeId = ($event.target as HTMLElement).dataset.row ?? activeId">
+        <div class="flex flex-wrap items-center gap-x-6 gap-y-2 mb-4">
+          <div class="flex items-center gap-1 min-w-0">
+            <span class="text-sm text-muted mr-1">{{ t('editor.week') }}</span>
+            <button v-for="n in weeks" :key="n" type="button" :aria-pressed="n === week" :aria-label="t('editor.weekN', { n })" class="num min-w-9 h-9 px-2 rounded-full font-semibold transition-colors duration-100" :class="n === week ? 'tone-button text-white' : 'text-toned hover:bg-muted'" @click="week = n; selected = new Set()">{{ n }}</button>
+            <UDropdownMenu :items="weekMenu"><UButton variant="ghost" color="neutral" icon="i-lucide-ellipsis" :aria-label="t('editor.weekMenu')" /></UDropdownMenu>
+          </div>
+          <label v-if="program.clientId" class="flex items-center gap-2 text-sm text-muted">{{ t('editor.endsOn') }}
+            <input type="date" :value="state.endsOn ?? ''" class="h-9 px-2 rounded-md bg-transparent text-highlighted hover:bg-muted" @change="editor.commit({ endsOn: ($event.target as HTMLInputElement).value || null })">
+          </label>
+          <div role="group" :aria-label="t('editor.effort')" class="flex items-center text-sm sm:ml-auto">
+            <span class="text-muted mr-2">{{ t('editor.effort') }}</span>
+            <button v-for="u in ['rir', 'rpe'] as const" :key="u" type="button" :aria-pressed="effortUnit === u" class="h-8 px-3 rounded-full font-semibold uppercase" :class="effortUnit === u ? 'bg-(--selected) text-(--selected-text)' : 'text-muted hover:bg-muted'" @click="effortUnit = u">{{ u }}</button>
+          </div>
+        </div>
+
+        <EmptyState v-if="!shown.length" :title="t('editor.emptyTitle')" :text="t('editor.emptyText')" />
+
+        <section v-for="(day, di) in shown" :key="day.id" :data-tone="di % 5" :data-day="day.id" class="mb-7 text-(--ui-text)" :aria-label="day.name">
+          <div class="tone-button text-white rounded-xl flex items-center gap-3 pl-3 pr-1.5 min-h-12">
+            <input :value="day.name" :aria-label="t('editor.dayName', { n: di + 1 })" maxlength="80" class="min-w-0 flex-1 bg-transparent font-bold text-[1.0625rem] rounded-md px-1 h-9 focus-visible:outline-white" @change="change(updateDay(days, day.id, { name: ($event.target as HTMLInputElement).value.trim() || day.name }))" @keydown.enter="($event.target as HTMLInputElement).blur()">
+            <p v-if="day.blocks.length" class="num text-sm font-medium shrink-0"><span class="max-sm:hidden">{{ t('editor.setCount', { n: daySlots(day).reduce((n, s) => n + s.sets, 0) }) }}, </span>{{ t('editor.minutes', { n: estimateMinutes(day.blocks) }) }}</p>
+            <UDropdownMenu :items="dayMenu(day)"><UButton variant="ghost" icon="i-lucide-ellipsis" class="text-white hover:bg-white/15 focus-visible:outline-white" :aria-label="t('editor.dayMenu', { name: day.name })" /></UDropdownMenu>
+          </div>
+
+          <div v-if="day.blocks.length" aria-hidden="true" class="hidden @min-[54rem]:grid gap-x-1 px-1 pt-2 pb-1 text-xs font-medium text-muted" :class="cols">
+            <span /><span class="px-2">{{ t('editor.exercise') }}</span><span class="text-center">{{ t('editor.sets') }}</span><span class="text-center">{{ t('editor.reps') }}</span><span class="text-center">{{ t('editor.load') }}</span><span class="text-center">{{ t('editor.effort') }}</span><span class="text-center">{{ t('editor.rest') }}</span><span class="text-center">{{ t('editor.tempo') }}</span><span class="px-2">{{ t('editor.note') }}</span><span />
+          </div>
+
+          <div
+            v-for="(block, bi) in day.blocks" :key="block.id" class="relative border-b border-default" :class="{ 'bg-(--selected)/45 rounded-lg my-1 border-transparent': block.slots.length > 1 }"
+            @dragover="onDragOver($event, day, bi)" @drop.prevent="onDrop"
+          >
+            <span v-if="drop?.dayId === day.id && drop.before === block.id" class="absolute inset-x-0 -top-0.5 h-1 rounded-full bg-(--ui-primary) z-10" />
+            <p v-if="block.slots.length > 1" class="px-3 pt-1.5 text-xs font-semibold text-(--selected-text)">{{ t(block.slots.length > 2 ? 'editor.circuit' : 'editor.superset') }}</p>
+            <div
+              v-for="(slot, si) in block.slots" :key="slot.id" class="group/row grid gap-x-1 px-1 py-1 items-start grid-cols-[2.25rem_repeat(3,minmax(0,1fr))_2.25rem] @min-[34rem]:grid-cols-[2.25rem_repeat(6,minmax(0,1fr))_2.25rem] rounded-lg"
+              :class="[cols, selected.has(slot.id) ? 'bg-(--selected)' : activeId === slot.id ? 'bg-(--ui-bg-muted)/60' : '', { 'opacity-40': dragging.includes(slot.id) }]"
+            >
+              <button
+                type="button" draggable="true" :data-row="slot.id" data-col="handle" :aria-pressed="selected.has(slot.id)" :aria-label="t('editor.selectRow', { name: byId.get(slot.exerciseId)?.name })"
+                class="num h-9 rounded-md text-sm font-bold cursor-grab active:cursor-grabbing text-(--selected-text) hover:bg-(--selected)"
+                @click="toggle(slot.id, $event.shiftKey)" @dragstart="onDragStart($event, slot.id)" @dragend="dragging = []; drop = undefined"
+              >
+                <UIcon v-if="selected.has(slot.id)" name="i-lucide-check" class="size-4 align-middle" /><template v-else>{{ code(block, bi, si) }}</template>
+              </button>
+
+              <div class="min-w-0 col-span-3 @min-[34rem]:col-span-6 @min-[54rem]:col-span-1">
+                <ExerciseInput v-if="replacing === slot.id" autofocus :exercises="exercises" :label="t('editor.replace')" :placeholder="byId.get(slot.exerciseId)?.name ?? ''" @pick="replace" @created="refreshLibrary()" @cancel="replacing = undefined; focusCell(slot.id, 'exercise')" />
+                <button v-else type="button" :data-row="slot.id" data-col="exercise" class="w-full text-left min-h-9 px-2 py-1.5 rounded-md hover:bg-(--ui-bg-muted)" :title="t('editor.replace')" @click="replacing = slot.id">
+                  <span class="block font-semibold text-highlighted leading-snug">{{ byId.get(slot.exerciseId)?.name ?? t('editor.unknown') }}</span>
+                  <span v-if="lastText(slot.exerciseId)" class="num block text-[0.8125rem] text-muted leading-snug">{{ lastText(slot.exerciseId) }}</span>
+                </button>
+              </div>
+              <UDropdownMenu :items="rowMenu(slot, block)" class="@min-[54rem]:order-last"><UButton variant="ghost" color="neutral" icon="i-lucide-ellipsis" :aria-label="t('editor.rowMenu', { name: byId.get(slot.exerciseId)?.name })" /></UDropdownMenu>
+
+              <EditCell class="col-start-2 @min-[54rem]:col-start-auto" :row="slot.id" col="sets" :label="t('editor.sets')" :value="String(slot.sets)" :commit="cells.sets(slot)" :invalid="t('invalid.sets')" align="center" numeric @problem="setProblem" />
+              <EditCell :row="slot.id" col="reps" :label="t(byId.get(slot.exerciseId)?.measure === 'seconds' ? 'editor.seconds' : 'editor.reps')" :value="formatTarget(slot.target)" :commit="cells.reps(slot)" :invalid="t('invalid.reps')" align="center" @problem="setProblem" />
+              <EditCell v-if="byId.get(slot.exerciseId)?.loaded !== false" :row="slot.id" col="load" :label="t('editor.load')" :value="slot.load ? decimal(slot.load) : ''" :commit="cells.load(slot)" :invalid="t('invalid.load')" placeholder="kg" align="center" numeric @problem="setProblem" />
+              <span v-else class="h-9 self-end @min-[54rem]:self-start px-2 flex items-center @min-[54rem]:justify-center text-sm text-dimmed">{{ t('editor.body') }}</span>
+              <EditCell class="col-start-2 @min-[34rem]:col-start-auto" :row="slot.id" col="effort" :label="t('editor.effort')" :value="formatEffort(slot, language)" :commit="cells.effort(slot)" :invalid="t(`invalid.${effortUnit}`)" :placeholder="effortUnit.toUpperCase()" align="center" @problem="setProblem" />
+              <EditCell v-if="si === block.slots.length - 1" :row="slot.id" col="rest" :label="t('editor.rest')" :value="formatClock(block.restSeconds)" :commit="cells.rest(slot)" :invalid="t('invalid.rest')" align="center" @problem="setProblem" />
+              <span v-else class="h-9 self-end @min-[54rem]:self-start px-2 flex items-center @min-[54rem]:justify-center text-dimmed" :title="t('editor.noRest')">–</span>
+              <EditCell :row="slot.id" col="tempo" :label="t('editor.tempo')" :value="slot.tempo ?? ''" :commit="cells.tempo(slot)" :invalid="t('invalid.tempo')" placeholder="3-1-1" align="center" @problem="setProblem" />
+              <EditCell class="col-start-2 col-span-3 @min-[34rem]:col-span-6 @min-[34rem]:col-start-2 @min-[54rem]:!block @min-[54rem]:col-start-auto @min-[54rem]:col-span-1" :class="{ hidden: !slot.note && activeId !== slot.id }" :row="slot.id" col="note" :label="t('editor.note')" :value="slot.note ?? ''" :commit="cells.note(slot)" :invalid="t('invalid.note')" @problem="setProblem" />
+            </div>
+          </div>
+          <div class="relative pt-1 pl-1" @dragover="onDragOver($event, day, day.blocks.length)" @drop.prevent="onDrop">
+            <span v-if="drop?.dayId === day.id && drop.before === null" class="absolute inset-x-0 -top-0.5 h-1 rounded-full bg-(--ui-primary)" />
+            <ExerciseInput :exercises="exercises" :label="t('editor.addTo', { day: day.name })" :placeholder="t('editor.addExercise')" @pick="(e, p) => add(day, e, p)" @created="refreshLibrary()" />
+          </div>
+        </section>
+        <UButton variant="soft" icon="i-lucide-plus" @click="change(addDay(days, week))">{{ t('editor.addDay') }}</UButton>
+      </div>
+
+      <aside class="hidden xl:block border-l border-default" :aria-label="t('editor.details')">
+        <div class="sticky top-[4.25rem] max-h-[calc(100dvh-4.25rem)] overflow-y-auto p-5"><EditorPanel :slot-data="active" :exercises="exercises" :by-id="byId" :last="active && program.last[active.exerciseId]" :has-client="!!program.clientId" :days="shown" @patch="p => active && patch(active.id, p)" /></div>
+      </aside>
+    </div>
+
+    <div v-if="selected.size" role="toolbar" :aria-label="t('editor.selection')" class="fixed z-30 bottom-20 md:bottom-5 left-1/2 -translate-x-1/2 flex items-center gap-0.5 rounded-full bg-(--ui-bg-elevated) ring ring-default shadow-xl shadow-black/20 pl-4 pr-1.5 h-12">
+      <span class="num font-semibold text-highlighted text-sm whitespace-nowrap mr-2" role="status">{{ t('editor.selected', { n: selected.size }, selected.size) }}</span>
+      <UButton variant="ghost" color="neutral" icon="i-lucide-copy-plus" :aria-label="t('editor.duplicate')" @click="duplicate(selection())" />
+      <UButton variant="ghost" color="neutral" icon="i-lucide-group" :aria-label="t('editor.group')" @click="change(groupSlots(days, selection()))" />
+      <UButton variant="ghost" color="neutral" icon="i-lucide-ungroup" :aria-label="t('editor.ungroup')" @click="change(ungroupSlots(days, selection()))" />
+      <UButton variant="ghost" color="error" icon="i-lucide-trash-2" :aria-label="t('editor.remove')" @click="remove(selection())" />
+      <UButton variant="ghost" color="neutral" icon="i-lucide-x" :aria-label="t('editor.clear')" @click="selected = new Set()" />
+    </div>
+
+    <USlideover v-model:open="panel" side="right" :title="t('editor.details')">
+      <template #body><EditorPanel :slot-data="active" :exercises="exercises" :by-id="byId" :last="active && program.last[active.exerciseId]" :has-client="!!program.clientId" :days="shown" @patch="p => active && patch(active.id, p)" /></template>
+    </USlideover>
+    <UModal v-model:open="help" :title="t('editor.shortcuts')" :description="t('editor.shortcutsText')">
+      <template #body><dl class="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2"><template v-for="s in shortcuts" :key="s.keys"><dt><kbd class="num font-sans font-semibold text-highlighted">{{ s.keys }}</kbd></dt><dd>{{ s.text }}</dd></template></dl></template>
+    </UModal>
+    <NewProgramDialog v-if="assigning" v-model:open="assigning" :source="{ id: program.id, name: state.name }" />
+  </div>
+</template>
