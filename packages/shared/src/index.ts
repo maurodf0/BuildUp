@@ -1,4 +1,6 @@
+export * from './checks.ts'
 export * from './decimal.ts'
+export * from './editor.ts'
 export * from './ids.ts'
 export * from './program.ts'
 export * from './session.ts'

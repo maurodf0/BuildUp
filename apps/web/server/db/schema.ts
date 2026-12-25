@@ -1,0 +1,255 @@
+import { sql } from 'drizzle-orm'
+import {
+  boolean, date, foreignKey, index, integer, jsonb, numeric, pgTable, primaryKey, text, timestamp, unique, uniqueIndex, uuid,
+} from 'drizzle-orm/pg-core'
+import type { CheckAnswers, CheckQuestion, DaySnapshot, ProgramContent, SyncOutcome } from '@buildup/shared'
+
+const at = (name: string) => timestamp(name, { withTimezone: true, mode: 'date' })
+const createdAt = () => at('created_at').notNull().defaultNow()
+
+/* Autenticazione: tabelle di Better Auth. */
+export const user = pgTable('user', {
+  id: text('id').primaryKey(),
+  name: text('name').notNull(),
+  email: text('email').notNull().unique(),
+  emailVerified: boolean('email_verified').notNull().default(false),
+  image: text('image'),
+  createdAt: createdAt(),
+  updatedAt: at('updated_at').notNull().defaultNow(),
+})
+export const session = pgTable('session', {
+  id: text('id').primaryKey(),
+  expiresAt: at('expires_at').notNull(),
+  token: text('token').notNull().unique(),
+  createdAt: createdAt(),
+  updatedAt: at('updated_at').notNull().defaultNow(),
+  ipAddress: text('ip_address'),
+  userAgent: text('user_agent'),
+  userId: text('user_id').notNull().references(() => user.id, { onDelete: 'cascade' }),
+}, t => [index().on(t.userId)])
+export const account = pgTable('account', {
+  id: text('id').primaryKey(),
+  accountId: text('account_id').notNull(),
+  providerId: text('provider_id').notNull(),
+  userId: text('user_id').notNull().references(() => user.id, { onDelete: 'cascade' }),
+  accessToken: text('access_token'),
+  refreshToken: text('refresh_token'),
+  idToken: text('id_token'),
+  accessTokenExpiresAt: at('access_token_expires_at'),
+  refreshTokenExpiresAt: at('refresh_token_expires_at'),
+  scope: text('scope'),
+  password: text('password'),
+  createdAt: createdAt(),
+  updatedAt: at('updated_at').notNull().defaultNow(),
+}, t => [index().on(t.userId)])
+export const verification = pgTable('verification', {
+  id: text('id').primaryKey(),
+  identifier: text('identifier').notNull(),
+  value: text('value').notNull(),
+  expiresAt: at('expires_at').notNull(),
+  createdAt: createdAt(),
+  updatedAt: at('updated_at').notNull().defaultNow(),
+}, t => [index().on(t.identifier)])
+
+/* Organizzazione. Il modello prevede già più coach. */
+export const organization = pgTable('organization', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  name: text('name').notNull(),
+  trialEndsAt: at('trial_ends_at').notNull().default(sql`now() + interval '14 days'`),
+  stripeCustomerId: text('stripe_customer_id').unique(),
+  subscriptionStatus: text('subscription_status'),
+  subscriptionEndsAt: at('subscription_ends_at'),
+  createdAt: createdAt(),
+})
+export const member = pgTable('member', {
+  organizationId: uuid('organization_id').notNull().references(() => organization.id, { onDelete: 'cascade' }),
+  userId: text('user_id').notNull().unique().references(() => user.id, { onDelete: 'cascade' }),
+  role: text('role', { enum: ['owner', 'coach'] }).notNull(),
+}, t => [primaryKey({ columns: [t.organizationId, t.userId] })])
+
+const org = () => uuid('organization_id').notNull().references(() => organization.id, { onDelete: 'cascade' })
+
+export const client = pgTable('client', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  organizationId: org(),
+  coachId: text('coach_id').notNull(),
+  userId: text('user_id').unique().references(() => user.id, { onDelete: 'set null' }),
+  name: text('name').notNull(),
+  goal: text('goal').notNull().default(''),
+  privateNote: text('private_note').notNull().default(''),
+  archivedAt: at('archived_at'),
+  createdAt: createdAt(),
+}, t => [unique('client_org_id').on(t.organizationId, t.id)])
+
+/** Colonne e vincolo comuni: il database rifiuta un riferimento a un cliente di un'altra organizzazione. */
+const clientColumns = () => ({ organizationId: org(), clientId: uuid('client_id').notNull() })
+const clientKey = (t: { organizationId: any, clientId: any }) =>
+  foreignKey({ columns: [t.organizationId, t.clientId], foreignColumns: [client.organizationId, client.id] }).onDelete('cascade')
+
+export const invite = pgTable('invite', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  ...clientColumns(),
+  codeHash: text('code_hash').notNull().unique(),
+  expiresAt: at('expires_at').notNull(),
+  usedAt: at('used_at'),
+  createdAt: createdAt(),
+}, t => [clientKey(t)])
+
+export const exercise = pgTable('exercise', {
+  id: text('id').primaryKey(),
+  /** Vuota per la libreria di base, uguale per tutti e in sola lettura. */
+  organizationId: uuid('organization_id').references(() => organization.id, { onDelete: 'cascade' }),
+  name: text('name').notNull(),
+  muscle: text('muscle').notNull(),
+  equipment: text('equipment').notNull(),
+  measure: text('measure', { enum: ['reps', 'seconds'] }).notNull().default('reps'),
+  loaded: boolean('loaded').notNull().default(true),
+  step: numeric('step', { precision: 6, scale: 2 }).notNull().default('2.5'),
+  loadNote: text('load_note', { enum: ['each'] }),
+  videoUrl: text('video_url'),
+  videoKey: text('video_key'),
+  archivedAt: at('archived_at'),
+  createdAt: createdAt(),
+}, t => [index().on(t.organizationId)])
+
+export const program = pgTable('program', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  organizationId: org(),
+  /** Vuoto per i modelli. */
+  clientId: uuid('client_id'),
+  name: text('name').notNull(),
+  draft: jsonb('draft').$type<ProgramContent>().notNull(),
+  draftRev: integer('draft_rev').notNull().default(1),
+  publishedRev: integer('published_rev'),
+  endsOn: date('ends_on', { mode: 'string' }),
+  createdAt: createdAt(),
+  updatedAt: at('updated_at').notNull().defaultNow(),
+}, t => [
+  unique('program_org_id').on(t.organizationId, t.id),
+  foreignKey({ columns: [t.organizationId, t.clientId], foreignColumns: [client.organizationId, client.id] }).onDelete('cascade'),
+])
+
+export const programVersion = pgTable('program_version', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  ...clientColumns(),
+  programId: uuid('program_id').notNull(),
+  number: integer('number').notNull(),
+  content: jsonb('content').$type<ProgramContent>().notNull(),
+  publishedAt: at('published_at').notNull().defaultNow(),
+}, t => [
+  clientKey(t),
+  foreignKey({ columns: [t.organizationId, t.programId], foreignColumns: [program.organizationId, program.id] }).onDelete('cascade'),
+  unique().on(t.programId, t.number),
+])
+
+export const workoutSession = pgTable('workout_session', {
+  id: uuid('id').primaryKey(),
+  ...clientColumns(),
+  /** Senza vincolo: lo storico sopravvive alla scheda. */
+  programVersionId: uuid('program_version_id').notNull(),
+  dayId: text('day_id').notNull(),
+  snapshot: jsonb('snapshot').$type<DaySnapshot>().notNull(),
+  slots: jsonb('slots').$type<Record<string, { note?: string, substituteId?: string }>>().notNull().default({}),
+  startedAt: at('started_at').notNull(),
+  endedAt: at('ended_at'),
+  status: text('status', { enum: ['active', 'completed', 'discarded'] }).notNull().default('active'),
+}, t => [clientKey(t), unique('session_client_id').on(t.organizationId, t.clientId, t.id), index().on(t.clientId, t.startedAt)])
+
+export const setLog = pgTable('set_log', {
+  id: uuid('id').primaryKey(),
+  ...clientColumns(),
+  sessionId: uuid('session_id').notNull(),
+  slotId: text('slot_id').notNull(),
+  exerciseId: text('exercise_id').notNull(),
+  setIndex: integer('set_index').notNull(),
+  weightKg: numeric('weight_kg', { precision: 6, scale: 2 }),
+  amount: integer('amount').notNull(),
+  performedAt: at('performed_at').notNull(),
+  receivedAt: at('received_at').notNull().defaultNow(),
+  rev: integer('rev').notNull().default(1),
+  deletedAt: at('deleted_at'),
+}, t => [
+  foreignKey({ columns: [t.organizationId, t.clientId, t.sessionId], foreignColumns: [workoutSession.organizationId, workoutSession.clientId, workoutSession.id] }).onDelete('cascade'),
+  index().on(t.clientId, t.exerciseId, t.performedAt),
+  index().on(t.sessionId),
+])
+
+/** Ogni valore mai ricevuto per una serie. Solo aggiunte: nulla viene sovrascritto in silenzio. */
+export const setLogRevision = pgTable('set_log_revision', {
+  opId: uuid('op_id').primaryKey(),
+  ...clientColumns(),
+  setId: uuid('set_id').notNull(),
+  baseRev: integer('base_rev').notNull(),
+  outcome: text('outcome', { enum: ['applied', 'conflict'] }).notNull(),
+  weightKg: numeric('weight_kg', { precision: 6, scale: 2 }),
+  amount: integer('amount'),
+  deleted: boolean('deleted').notNull().default(false),
+  receivedAt: at('received_at').notNull().defaultNow(),
+}, t => [clientKey(t), index().on(t.setId)])
+
+export const syncOp = pgTable('sync_op', {
+  ...clientColumns(),
+  opId: uuid('op_id').notNull(),
+  kind: text('kind').notNull(),
+  outcome: jsonb('outcome').$type<SyncOutcome>(),
+  receivedAt: at('received_at').notNull().defaultNow(),
+}, t => [primaryKey({ columns: [t.clientId, t.opId] }), clientKey(t)])
+
+export const checkTemplate = pgTable('check_template', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  organizationId: org(),
+  name: text('name').notNull(),
+  questions: jsonb('questions').$type<CheckQuestion[]>().notNull(),
+  createdAt: createdAt(),
+}, t => [unique('check_template_org_id').on(t.organizationId, t.id)])
+
+export const check = pgTable('check', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  ...clientColumns(),
+  name: text('name').notNull(),
+  /** Copia delle domande: cambiare il modulo non altera i check già inviati. */
+  questions: jsonb('questions').$type<CheckQuestion[]>().notNull(),
+  dueOn: date('due_on', { mode: 'string' }).notNull(),
+  everyDays: integer('every_days'),
+  answers: jsonb('answers').$type<CheckAnswers>(),
+  submittedAt: at('submitted_at'),
+  reply: text('reply'),
+  repliedAt: at('replied_at'),
+  createdAt: createdAt(),
+}, t => [clientKey(t), index().on(t.clientId, t.dueOn)])
+
+export const measurement = pgTable('measurement', {
+  id: uuid('id').primaryKey(),
+  ...clientColumns(),
+  kind: text('kind', { enum: ['weight', 'waist', 'chest', 'hips', 'arm', 'thigh'] }).notNull(),
+  value: numeric('value', { precision: 6, scale: 2 }).notNull(),
+  measuredOn: date('measured_on', { mode: 'string' }).notNull(),
+}, t => [clientKey(t), unique().on(t.clientId, t.kind, t.measuredOn)])
+
+export const photo = pgTable('photo', {
+  id: uuid('id').primaryKey(),
+  ...clientColumns(),
+  storageKey: text('storage_key').notNull(),
+  pose: text('pose', { enum: ['front', 'side', 'back'] }).notNull(),
+  takenOn: date('taken_on', { mode: 'string' }).notNull(),
+  uploadedAt: at('uploaded_at'),
+}, t => [clientKey(t), uniqueIndex().on(t.storageKey)])
+
+export const consent = pgTable('consent', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  ...clientColumns(),
+  kind: text('kind', { enum: ['health', 'photos'] }).notNull(),
+  textVersion: text('text_version').notNull(),
+  grantedAt: at('granted_at').notNull().defaultNow(),
+  revokedAt: at('revoked_at'),
+}, t => [clientKey(t), uniqueIndex('one_open_consent').on(t.clientId, t.kind).where(sql`revoked_at is null`)])
+
+/** Chi ha fatto cosa, senza contenuti: mai pesi, misure o risposte. */
+export const auditLog = pgTable('audit_log', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  organizationId: uuid('organization_id'),
+  userId: text('user_id'),
+  action: text('action').notNull(),
+  entityId: text('entity_id'),
+  createdAt: createdAt(),
+}, t => [index().on(t.organizationId, t.createdAt)])

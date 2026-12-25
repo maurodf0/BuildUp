@@ -1,0 +1,20 @@
+import { and, desc, eq } from 'drizzle-orm'
+import { check, measurement, program } from '../../../../db/schema.ts'
+import { audit } from '../../../../services/account.ts'
+import { sessionsOf } from '../../../../services/history.ts'
+
+export default coachHandler({ params: idParams }, async (context, { params }) => {
+  const { tx, organizationId, userId } = context
+  const { userId: account, organizationId: _, coachId: __, ...found } = await findClient(context, params.id)
+  await audit(tx, organizationId, userId, 'client.read', params.id)
+  return {
+    ...found,
+    joined: account !== null,
+    programs: await tx.select({ id: program.id, name: program.name, draftRev: program.draftRev, publishedRev: program.publishedRev, endsOn: program.endsOn, updatedAt: program.updatedAt })
+      .from(program).where(and(eq(program.organizationId, organizationId), eq(program.clientId, params.id))).orderBy(desc(program.updatedAt)),
+    sessions: await sessionsOf(tx, organizationId, params.id, 60),
+    checks: await tx.select().from(check).where(and(eq(check.organizationId, organizationId), eq(check.clientId, params.id))).orderBy(desc(check.dueOn)).limit(50),
+    measurements: await tx.select({ id: measurement.id, kind: measurement.kind, value: measurement.value, measuredOn: measurement.measuredOn })
+      .from(measurement).where(and(eq(measurement.organizationId, organizationId), eq(measurement.clientId, params.id))).orderBy(measurement.measuredOn),
+  }
+})

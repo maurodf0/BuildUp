@@ -1,0 +1,176 @@
+import { newId } from '@buildup/shared'
+import type { SyncOperation } from '@buildup/shared'
+import { sql } from 'drizzle-orm'
+import Stripe from 'stripe'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { createDatabase } from '../server/db/client.ts'
+import { BASE, content, createCoach, createTeam, Person, setOperation, startOperation, sync } from './helpers.ts'
+import type { Team } from './helpers.ts'
+import { TEST_URL, WEBHOOK_SECRET } from './server.ts'
+
+const db = createDatabase(TEST_URL)
+afterAll(() => db.pool.end())
+let team: Team
+beforeAll(async () => { team = await createTeam('Carla') })
+const count = async (sessionId: string) => Number((await db.execute<{ n: string }>(sql`select count(*) as n from set_log where session_id = ${sessionId}`)).rows[0]!.n)
+
+describe('sincronizzazione', () => {
+  it('accettazione 2: 20 serie arrivano una sola volta, anche con invii ripetuti e contemporanei', async () => {
+    const session = newId()
+    const operations = [startOperation(team, session), ...Array.from({ length: 20 }, (_, i) => setOperation(session, i))]
+    const replies = await Promise.all(Array.from({ length: 5 }, () => sync(team.trainee, operations)))
+    await sync(team.trainee, operations)
+    expect(await count(session)).toBe(20)
+    for (const reply of replies) expect(reply.results.map((r: any) => r.outcome.status)).toEqual(Array(21).fill('applied'))
+  })
+
+  it('accettazione 5: 12.5 resta esattamente 12.5', async () => {
+    const session = newId()
+    await sync(team.trainee, [startOperation(team, session), setOperation(session, 0, { weightKg: '12.5' })])
+    const { rows } = await db.execute<{ w: string }>(sql`select weight_kg::text as w from set_log where session_id = ${session}`)
+    expect(rows[0]!.w).toBe('12.50')
+    const detail = await team.coach.ok('GET', `/api/v1/clients/${team.clientId}`)
+    expect(detail.sessions.find((s: any) => s.id === session).sets[0].weightKg).toBe('12.5')
+  })
+
+  it('due telefoni correggono la stessa serie: nessun valore va perso', async () => {
+    const session = newId()
+    const id = newId()
+    await sync(team.trainee, [startOperation(team, session), setOperation(session, 0, { entityId: id, weightKg: '50' })])
+    const first = await sync(team.trainee, [setOperation(session, 0, { entityId: id, baseRev: 1, weightKg: '52.5' })])
+    const late = await sync(team.trainee, [setOperation(session, 0, { entityId: id, baseRev: 1, weightKg: '55' })])
+    expect(first.results[0].outcome).toEqual({ status: 'applied', rev: 2 })
+    expect(late.results[0].outcome).toEqual({ status: 'conflict', current: { weightKg: '52.5', amount: 8, rev: 2, deleted: false } })
+    const { rows } = await db.execute<{ w: string, o: string }>(sql`select weight_kg::float8::text as w, outcome as o from set_log_revision where set_id = ${id} order by received_at`)
+    expect(rows).toEqual([{ w: '50', o: 'applied' }, { w: '52.5', o: 'applied' }, { w: '55', o: 'conflict' }])
+    // Il cliente sceglie il secondo valore: parte dalla revisione corrente e viene accettato.
+    expect((await sync(team.trainee, [setOperation(session, 0, { entityId: id, baseRev: 2, weightKg: '55' })])).results[0].outcome).toEqual({ status: 'applied', rev: 3 })
+  })
+
+  it('accettazione 3: pubblicare una nuova versione non tocca sessione in corso e storico', async () => {
+    const session = newId()
+    await sync(team.trainee, [startOperation(team, session), setOperation(session, 0)])
+    const before = (await team.trainee.ok('GET', '/api/v1/client/state')).sessions.find((s: any) => s.id === session)
+    const program = await team.coach.ok('GET', `/api/v1/programs/${team.programId}`)
+    const draft = content('Forza 2')
+    draft.days[0]!.blocks[0]!.slots[0]!.sets = 9
+    await team.coach.ok('PUT', `/api/v1/programs/${team.programId}/draft`, { baseRev: program.draftRev, draft, endsOn: null })
+    await team.coach.ok('POST', `/api/v1/programs/${team.programId}/publish`)
+    // La sessione iniziata con la versione precedente continua a ricevere serie.
+    expect((await sync(team.trainee, [setOperation(session, 1)])).results[0].outcome.status).toBe('applied')
+    const state = await team.trainee.ok('GET', '/api/v1/client/state')
+    expect(state.program.content.days[0].blocks[0].slots[0].sets).toBe(9)
+    expect(state.sessions.find((s: any) => s.id === session).snapshot).toEqual(before.snapshot)
+  })
+
+  it('nota e sostituzione si sommano, un\'operazione malformata non blocca le altre', async () => {
+    const session = newId()
+    const at = Date.now()
+    const operations = [
+      startOperation(team, session), { opId: 'rotta', kind: 'boh' } as unknown as SyncOperation,
+      { kind: 'session.note', opId: newId(), entityId: session, createdAt: at, payload: { slotId: 'A1a', text: 'l\'ultima "dura"' } },
+      { kind: 'session.substitute', opId: newId(), entityId: session, createdAt: at, payload: { slotId: 'A1a', exerciseId: 'base-chest-press' } },
+      { kind: 'session.finish', opId: newId(), entityId: session, createdAt: at, payload: { endedAt: at, status: 'completed' } },
+    ] as SyncOperation[]
+    expect((await sync(team.trainee, operations)).results.map((r: any) => r.outcome.status)).toEqual(['applied', 'rejected', 'applied', 'applied', 'applied'])
+    const detail = await team.coach.ok('GET', `/api/v1/clients/${team.clientId}`)
+    expect(detail.sessions.find((s: any) => s.id === session)).toMatchObject({ status: 'completed', slots: { A1a: { note: 'l\'ultima "dura"', substituteId: 'base-chest-press' } } })
+  })
+})
+
+describe('coach', () => {
+  it('la bozza salvata altrove non viene sovrascritta', async () => {
+    const { id } = await team.coach.ok('POST', '/api/v1/programs', { name: 'Bozza', clientId: null })
+    expect(await team.coach.ok('PUT', `/api/v1/programs/${id}/draft`, { baseRev: 1, draft: content(), endsOn: null })).toEqual({ rev: 2 })
+    expect((await team.coach.call('PUT', `/api/v1/programs/${id}/draft`, { baseRev: 1, draft: content('Altra'), endsOn: null })).status).toBe(409)
+    expect((await team.coach.ok('GET', `/api/v1/programs/${id}`)).name).toBe('Forza')
+  })
+
+  it('un giorno vuoto si salva ma non si pubblica', async () => {
+    const { id } = await team.coach.ok('POST', '/api/v1/programs', { name: 'Vuota', clientId: team.clientId })
+    await team.coach.ok('PUT', `/api/v1/programs/${id}/draft`, { baseRev: 1, draft: { name: 'Vuota', days: [{ id: 'x', name: '', week: 1, estimatedMinutes: 1, blocks: [] }] }, endsOn: null })
+    expect((await team.coach.call('POST', `/api/v1/programs/${id}/publish`)).status).toBe(422)
+  })
+
+  it('un invito vale una volta sola e scade', async () => {
+    const other = await Person.create('Terzo')
+    expect((await other.call('POST', '/api/v1/invites/accept', { code: team.code })).status).toBe(404)
+    const { id } = await team.coach.ok('POST', '/api/v1/clients', { name: 'Nuovo' })
+    const { code } = await team.coach.ok('POST', `/api/v1/clients/${id}/invite`)
+    expect(await other.ok('POST', '/api/v1/invites/lookup', { code: `${code.slice(0, 5)}-${code.slice(5)}`.toLowerCase() })).toEqual({ coach: 'Studio Carla', client: 'Nuovo' })
+    await db.execute(sql`update invite set expires_at = now() - interval '1 minute' where client_id = ${id}`)
+    expect((await other.call('POST', '/api/v1/invites/accept', { code })).status).toBe(404)
+  })
+
+  it('oggi mostra chi si è allenato e i check da leggere', async () => {
+    const t = await team.coach.ok('GET', '/api/v1/today')
+    expect(t.trained.length).toBeGreaterThan(0)
+    expect(t.trained[0]).toMatchObject({ name: 'Cliente di Carla', day: 'Giorno A' })
+  })
+})
+
+describe('check, consenso e privacy', () => {
+  it('senza consenso non si raccoglie nulla; poi risposta, peso, risposta del coach e check successivo', async () => {
+    const template = await team.coach.ok('POST', '/api/v1/check-templates', { name: 'Settimanale', questions: [
+      { id: 'sonno', label: 'Sonno', kind: 'scale', required: true }, { id: 'peso', label: 'Peso', kind: 'weight', required: true }] })
+    const { id } = await team.coach.ok('POST', `/api/v1/clients/${team.clientId}/checks`, { templateId: template.id, dueOn: '2026-12-25', everyDays: 7 })
+    const answers = { sonno: { kind: 'scale', value: 7 }, peso: { kind: 'weight', value: '71.4' } }
+    expect((await team.trainee.call('POST', `/api/v1/client/checks/${id}`, { answers })).status).toBe(403)
+    await team.trainee.ok('POST', '/api/v1/client/consents', { kind: 'health', granted: true, textVersion: '1' })
+    expect((await team.trainee.call('POST', `/api/v1/client/checks/${id}`, { answers: { sonno: answers.sonno } })).status).toBe(422)
+    await team.trainee.ok('POST', `/api/v1/client/checks/${id}`, { answers })
+    await team.trainee.ok('POST', `/api/v1/client/checks/${id}`, { answers })
+    await team.coach.ok('POST', `/api/v1/checks/${id}/reply`, { reply: 'Bene così' })
+    const state = await team.trainee.ok('GET', '/api/v1/client/state')
+    expect(state.checks).toHaveLength(2)
+    expect(state.checks.find((c: any) => c.id === id).reply).toBe('Bene così')
+    expect(state.measurements).toMatchObject([{ kind: 'weight', value: '71.4' }])
+    await team.trainee.ok('POST', '/api/v1/client/consents', { kind: 'health', granted: false, textVersion: '1' })
+    expect((await team.trainee.call('PUT', '/api/v1/client/measurements', { id: newId(), kind: 'waist', value: '80', measuredOn: '2026-12-25' })).status).toBe(403)
+  })
+
+  it('le note private non arrivano mai al cliente', async () => {
+    await team.coach.ok('PATCH', `/api/v1/clients/${team.clientId}`, { privateNote: 'riservatissimo' })
+    for (const path of ['client/state', 'account/export', 'me']) expect((await team.trainee.call('GET', `/api/v1/${path}`)).text).not.toContain('riservatissimo')
+  })
+
+  it('gli errori di validazione nominano il campo, mai il valore', async () => {
+    const reply = await team.coach.call('POST', '/api/v1/clients', { name: '', goal: 'valore-sensibile'.repeat(100) })
+    expect(reply.status).toBe(400)
+    expect(reply.text).not.toContain('valore-sensibile')
+  })
+
+  it('un cliente elimina l\'account: serve la password e non resta nulla', async () => {
+    const gone = await createTeam('Dario')
+    await sync(gone.trainee, [startOperation(gone)])
+    expect((await gone.trainee.call('DELETE', '/api/v1/account', { password: 'sbagliata' })).status).toBe(403)
+    await gone.trainee.ok('DELETE', '/api/v1/account', { password: 'una-password-lunga' })
+    expect((await gone.trainee.call('GET', '/api/v1/me')).status).toBe(401)
+    const { rows } = await db.execute<{ n: number }>(sql`select (select count(*) from workout_session where client_id = ${gone.clientId})::int + (select count(*) from "user" where email = ${gone.trainee.email})::int as n`)
+    expect(rows[0]!.n).toBe(0)
+  })
+})
+
+describe('abbonamento', () => {
+  const event = async (customer: string, status: string, end: number, secret = WEBHOOK_SECRET) => {
+    const payload = JSON.stringify({ id: 'evt', object: 'event', type: 'customer.subscription.updated', data: { object: { object: 'subscription', customer, status, items: { data: [{ current_period_end: end }] } } } })
+    return fetch(`${BASE}/api/v1/billing/webhook`, { method: 'POST', body: payload, headers: { 'stripe-signature': Stripe.webhooks.generateTestHeaderString({ payload, secret }) } })
+  }
+  it('scaduto: il coach legge ma non scrive, il cliente continua a registrare. Il webhook firmato lo riattiva', async () => {
+    const late = await createTeam('Elena')
+    await db.execute(sql`update organization set trial_ends_at = now() - interval '1 day', stripe_customer_id = 'cus_elena' where name = 'Studio Elena'`)
+    expect((await late.coach.call('POST', '/api/v1/clients', { name: 'x' })).status).toBe(402)
+    expect((await late.coach.call('GET', `/api/v1/clients/${late.clientId}`)).status).toBe(200)
+    const session = newId()
+    expect((await sync(late.trainee, [startOperation(late, session), setOperation(session, 0)])).results.every((r: any) => r.outcome.status === 'applied')).toBe(true)
+    expect((await event('cus_elena', 'active', Date.now() / 1000 + 9999, 'whsec_falso')).status).toBe(400)
+    expect((await late.coach.call('POST', '/api/v1/clients', { name: 'x' })).status).toBe(402)
+    expect((await event('cus_elena', 'active', Math.floor(Date.now() / 1000) + 9999)).status).toBe(200)
+    expect((await late.coach.call('POST', '/api/v1/clients', { name: 'x' })).status).toBe(200)
+  })
+
+  it('senza chiavi Stripe lo dice, non finge', async () => {
+    const coach = await createCoach('Fabio')
+    expect((await coach.call('POST', '/api/v1/billing/checkout')).status).toBe(503)
+  })
+})

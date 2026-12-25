@@ -87,7 +87,7 @@ describe('scheda', () => {
     name: 'P',
     exercises: [{ id: 'ex-a', name: 'A', measure: 'reps', loaded: true, step: '2.5' }],
     days: ['x', 'y', 'z'].map(id => ({
-      id, name: id, estimatedMinutes: 30, blocks: [{ id: 'b', restSeconds: 60, slots: [slot('a')] }],
+      id, name: id, week: 1, estimatedMinutes: 30, blocks: [{ id: 'b', restSeconds: 60, slots: [slot('a')] }],
     })),
   }
   it('procede in sequenza e ricomincia', () => {

@@ -37,3 +37,19 @@ export const syncOperationSchema = z.discriminatedUnion('kind', [
   }),
 ])
 export type SyncOperation = z.infer<typeof syncOperationSchema>
+
+export const syncOutcomeSchema = z.discriminatedUnion('status', [
+  z.object({ status: z.literal('applied'), rev: z.int().optional() }),
+  /** Il valore corrente non è cambiato: quello ricevuto è conservato e il cliente sceglie. */
+  z.object({
+    status: z.literal('conflict'),
+    current: z.object({ weightKg: decimalSchema.nullable(), amount: z.int(), rev: z.int(), deleted: z.boolean() }),
+  }),
+  z.object({ status: z.literal('rejected'), reason: z.enum(['unknown_session', 'unknown_set', 'unknown_program', 'invalid']) }),
+])
+export type SyncOutcome = z.infer<typeof syncOutcomeSchema>
+
+export const syncRequestSchema = z.object({ operations: z.array(z.unknown()).min(1).max(100) })
+export const syncResponseSchema = z.object({
+  results: z.array(z.object({ opId: z.string(), outcome: syncOutcomeSchema })),
+})

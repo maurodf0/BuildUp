@@ -1,0 +1,131 @@
+import { readdirSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+import { newId } from '@buildup/shared'
+import { sql } from 'drizzle-orm'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { createDatabase, withOrganization } from '../server/db/client.ts'
+import { createTeam, setOperation, startOperation, sync } from './helpers.ts'
+import type { Team } from './helpers.ts'
+import { TEST_URL } from './server.ts'
+
+const db = createDatabase(TEST_URL)
+afterAll(() => db.pool.end())
+let a: Team
+let b: Team
+let ids: Record<string, string>
+
+const TABLES = ['client', 'invite', 'program', 'program_version', 'workout_session', 'set_log', 'set_log_revision', 'sync_op', 'check_template', 'check', 'measurement', 'photo', 'consent', 'exercise', 'organization']
+const orgOf = async (team: Team) => (await db.execute<{ id: string }>(sql`select organization_id as id from client where id = ${team.clientId}`)).rows[0]!.id
+/** Fotografia di tutti i dati di un'organizzazione, per provare che nessuna richiesta li ha cambiati. */
+async function fingerprint(team: Team) {
+  const org = await orgOf(team)
+  const rows = await Promise.all(TABLES.map(t => db.execute(sql`select to_jsonb(x) as row from ${sql.identifier(t)} x where ${t === 'organization' ? sql`id` : sql`organization_id`} = ${org} order by 1`)))
+  return JSON.stringify(rows.map(r => r.rows))
+}
+
+beforeAll(async () => {
+  a = await createTeam('Anna')
+  b = await createTeam('Bruno')
+  const template = await a.coach.ok('POST', '/api/v1/check-templates', { name: 'Segreto', questions: [{ id: 'q', label: 'Come va?', kind: 'text', required: true }] })
+  const check = await a.coach.ok('POST', `/api/v1/clients/${a.clientId}/checks`, { templateId: template.id, dueOn: '2026-12-25', everyDays: null })
+  const exercise = await a.coach.ok('POST', '/api/v1/exercises', { name: 'Esercizio segreto', muscle: 'petto', equipment: 'cavi', measure: 'reps', loaded: true, step: '2.5', loadNote: null, videoUrl: null })
+  await a.trainee.ok('POST', '/api/v1/client/consents', { kind: 'health', granted: true, textVersion: '1' })
+  await a.trainee.ok('PUT', '/api/v1/client/measurements', { id: newId(), kind: 'weight', value: '71.5', measuredOn: '2026-12-24' })
+  const session = newId()
+  await sync(a.trainee, [startOperation(a, session), setOperation(session, 0)])
+  ids = { 'clients': a.clientId, 'programs': a.programId, 'check-templates': template.id, 'checks': check.id, 'client/checks': check.id, 'client/photos': newId(), 'exercises': exercise.id }
+})
+
+/** Le rotte con un id si leggono dai file: una rotta nuova entra da sola nel test. */
+const root = fileURLToPath(new URL('../server/api/v1', import.meta.url))
+const routes = readdirSync(root, { recursive: true, encoding: 'utf8' }).filter(f => f.endsWith('.ts') && f.includes('[id]')).map((file) => {
+  const [, path, method] = /^(.*)\.(get|post|put|patch|delete)\.ts$/.exec(file)!
+  return { path: path!.replace(/\/index$/, ''), method: method!.toUpperCase() }
+})
+const bodies: Record<string, () => unknown> = {
+  'PATCH clients/[id]': () => ({ name: 'Rubato' }),
+  'POST clients/[id]/checks': () => ({ templateId: ids['check-templates'], dueOn: '2027-01-01', everyDays: null }),
+  'PUT programs/[id]/draft': () => ({ baseRev: 2, draft: { name: 'Rubata', days: [] }, endsOn: null }),
+  'PUT check-templates/[id]': () => ({ name: 'Rubato', questions: [{ id: 'q', label: 'x', kind: 'text', required: false }] }),
+  'POST checks/[id]/reply': () => ({ reply: 'Rubato' }),
+  'PATCH exercises/[id]': () => ({ name: 'Rubato' }),
+  'POST client/checks/[id]': () => ({ answers: { q: { kind: 'text', value: 'Rubato' } } }),
+}
+
+describe('accettazione 7: un coach non raggiunge i dati di un altro', () => {
+  it('trova tutte le rotte con un id', () => expect(routes.length).toBeGreaterThanOrEqual(16))
+
+  it.each(routes)('$method $path', async ({ path, method }) => {
+    const prefix = path.split('/[id]')[0]!
+    expect(ids[prefix], `manca un id di prova per ${prefix}`).toBeTruthy()
+    const url = `/api/v1/${path.replace('[id]', ids[prefix]!)}`
+    const body = bodies[`${method} ${path}`]?.()
+    const before = await fingerprint(a)
+    const isClient = path.startsWith('client/')
+    if (isClient) await b.trainee.ok('POST', '/api/v1/client/consents', { kind: 'health', granted: true, textVersion: '1' })
+    const other = await (isClient ? b.trainee : b.coach).call(method, url, body)
+    expect(other.status).toBe(404)
+    expect(other.text).not.toMatch(/Anna|segreto|71\.5/i)
+    const wrongRole = await (isClient ? b.coach : a.trainee).call(method, url, body)
+    expect(wrongRole.status).toBe(403)
+    expect(await fingerprint(a)).toBe(before)
+  })
+
+  it('gli elenchi non mescolano le organizzazioni', async () => {
+    for (const path of ['today', 'clients', 'programs', 'exercises', 'check-templates']) {
+      expect((await b.coach.call('GET', `/api/v1/${path}`)).text).not.toMatch(/Anna|segreto/i)
+    }
+    expect((await b.trainee.call('GET', '/api/v1/client/state')).text).not.toMatch(/Anna/)
+    expect((await b.coach.call('GET', '/api/v1/account/export')).text).not.toMatch(/Anna|segreto/i)
+  })
+
+  it('non si copia una scheda altrui, né la si assegna a un cliente altrui', async () => {
+    expect((await b.coach.call('POST', '/api/v1/programs', { name: 'x', clientId: null, copyOf: a.programId })).status).toBe(404)
+    expect((await b.coach.call('POST', '/api/v1/programs', { name: 'x', clientId: a.clientId })).status).toBe(404)
+  })
+
+  it('un esercizio altrui non entra in una scheda pubblicata', async () => {
+    const draft = structuredClone(b.program.content)
+    draft.days[0]!.blocks[0]!.slots[0]!.exerciseId = ids.exercises!
+    const { id } = await b.coach.ok('POST', '/api/v1/programs', { name: 'x', clientId: b.clientId })
+    await b.coach.ok('PUT', `/api/v1/programs/${id}/draft`, { baseRev: 1, draft, endsOn: null })
+    expect((await b.coach.call('POST', `/api/v1/programs/${id}/publish`)).status).toBe(422)
+  })
+
+  it('un cliente non scrive nella sessione di un altro', async () => {
+    const before = await fingerprint(a)
+    const { rows: [mine] } = await db.execute<{ session_id: string, id: string }>(sql`select session_id, id from set_log where client_id = ${a.clientId}`)
+    const { results } = await sync(b.trainee, [
+      startOperation(a, mine!.session_id), startOperation(b, mine!.session_id),
+      setOperation(mine!.session_id, 1), setOperation(mine!.session_id, 0, { entityId: mine!.id, baseRev: 1 }),
+      { kind: 'set.delete', opId: newId(), entityId: mine!.id, createdAt: Date.now(), baseRev: 1, payload: { sessionId: mine!.session_id } },
+      { kind: 'session.finish', opId: newId(), entityId: mine!.session_id, createdAt: Date.now(), payload: { endedAt: Date.now(), status: 'discarded' } },
+    ])
+    expect(results.map((r: any) => r.outcome.status)).toEqual(Array(6).fill('rejected'))
+    expect(await fingerprint(a)).toBe(before)
+  })
+
+  it('senza accesso non si legge nulla', async () => {
+    const { Person } = await import('./helpers.ts')
+    for (const path of ['me', 'today', 'clients', `clients/${a.clientId}`, 'client/state', 'account/export']) expect((await new Person('x').call('GET', `/api/v1/${path}`)).status).toBe(401)
+  })
+})
+
+describe('seconda barriera: PostgreSQL', () => {
+  it('anche una query senza filtri vede solo la propria organizzazione', async () => {
+    const [orgA, orgB] = [await orgOf(a), await orgOf(b)]
+    await withOrganization(db, orgB, async (tx) => {
+      for (const t of TABLES) {
+        const column = t === 'organization' ? sql`id` : sql`organization_id`
+        const { rows } = await tx.execute<{ n: number }>(sql`select count(*)::int as n from ${sql.identifier(t)} where ${column} = ${orgA}`)
+        expect(rows[0]!.n, t).toBe(0)
+      }
+    })
+    await expect(withOrganization(db, orgB, tx => tx.execute(sql`insert into program (organization_id, name, draft) values (${orgA}, 'x', '{}')`))).rejects.toThrow()
+  })
+
+  it('un riferimento incrociato è impossibile', async () => {
+    const orgB = await orgOf(b)
+    await expect(db.execute(sql`insert into program (organization_id, client_id, name, draft) values (${orgB}, ${a.clientId}, 'x', '{}')`)).rejects.toThrow()
+  })
+})

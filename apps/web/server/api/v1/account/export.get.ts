@@ -1,0 +1,27 @@
+import { eq } from 'drizzle-orm'
+import { withOrganization } from '../../../db/client.ts'
+import { client, exercise, member, program } from '../../../db/schema.ts'
+import { audit, exportClient } from '../../../services/account.ts'
+
+export default defineEventHandler(async (event) => {
+  const user = await requireUser(event)
+  limit(`export:${user.id}`, 5, 3_600_000)
+  const db = useDatabase()
+  setResponseHeader(event, 'content-disposition', 'attachment; filename="buildup.json"')
+  const account = { name: user.name, email: user.email }
+  const [trainee] = await db.select().from(client).where(eq(client.userId, user.id))
+  if (trainee) return { account, ...await withOrganization(db, trainee.organizationId, tx => exportClient(tx, trainee.organizationId, trainee.id)) }
+  const [coach] = await db.select().from(member).where(eq(member.userId, user.id))
+  if (!coach) return { account }
+  const id = coach.organizationId
+  return withOrganization(db, id, async (tx) => {
+    await audit(tx, id, user.id, 'account.export')
+    const clients = await tx.select().from(client).where(eq(client.organizationId, id))
+    return {
+      account,
+      exercises: await tx.select().from(exercise).where(eq(exercise.organizationId, id)),
+      programs: await tx.select({ name: program.name, clientId: program.clientId, draft: program.draft }).from(program).where(eq(program.organizationId, id)),
+      clients: await Promise.all(clients.map(async c => ({ id: c.id, privateNote: c.privateNote, ...await exportClient(tx, id, c.id) }))),
+    }
+  })
+})

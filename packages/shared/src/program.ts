@@ -19,6 +19,7 @@ export const exerciseSchema = z.object({
   step: decimalSchema,
   /** "each" quando il peso è riferito al singolo manubrio. */
   loadNote: z.enum(['each']).optional(),
+  videoUrl: z.url({ protocol: /^https$/ }).optional(),
 })
 export type Exercise = z.infer<typeof exerciseSchema>
 
@@ -29,8 +30,9 @@ export const slotSchema = z.object({
   target: z.object({ min: z.int().min(1), max: z.int().min(1) }).refine(t => t.min <= t.max),
   load: decimalSchema.optional(),
   rir: z.int().min(0).max(10).optional(),
-  tempo: z.string().optional(),
-  note: z.string().optional(),
+  rpe: z.number().min(1).max(10).multipleOf(0.5).optional(),
+  tempo: z.string().max(20).optional(),
+  note: z.string().max(1000).optional(),
   alternatives: z.array(z.string()).default([]),
 })
 export type Slot = z.infer<typeof slotSchema>
@@ -45,7 +47,9 @@ export type Block = z.infer<typeof blockSchema>
 
 export const daySchema = z.object({
   id: z.string().min(1),
-  name: z.string().min(1),
+  name: z.string().min(1).max(80),
+  /** I giorni sono un elenco unico, in ordine: la settimana li raggruppa. */
+  week: z.int().min(1).max(52).default(1),
   estimatedMinutes: z.int().positive(),
   blocks: z.array(blockSchema).min(1),
 })
@@ -66,6 +70,22 @@ export const programContentSchema = z.object({
   }
 })
 export type ProgramContent = z.infer<typeof programContentSchema>
+
+/** Bozza dell'editor: può avere giorni vuoti. Gli esercizi vengono aggiunti dal server alla pubblicazione. */
+export const programDraftSchema = z.object({
+  name: z.string().trim().min(1).max(120),
+  exercises: z.array(exerciseSchema).default([]),
+  days: z.array(daySchema.extend({ name: z.string().max(80), blocks: z.array(blockSchema).max(40) })).max(200),
+})
+
+export const usedExerciseIds = (content: Pick<ProgramContent, 'days'>): string[] =>
+  [...new Set(content.days.flatMap(d => d.blocks).flatMap(b => b.slots).flatMap(s => [s.exerciseId, ...s.alternatives]))]
+
+/** Stima in minuti: 45 secondi per serie più i recuperi. */
+export const estimateMinutes = (blocks: Block[]): number => Math.max(1, Math.round(blocks.reduce((total, block) => {
+  const rounds = Math.max(...block.slots.map(s => s.sets))
+  return total + block.slots.reduce((n, s) => n + s.sets * 45, 0) + rounds * block.restSeconds
+}, 0) / 60))
 
 /** Copia del giorno conservata nella sessione: le modifiche alla scheda non la toccano. */
 export const daySnapshotSchema = z.object({ day: daySchema, exercises: z.array(exerciseSchema) })

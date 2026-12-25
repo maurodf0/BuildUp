@@ -1,0 +1,34 @@
+import { and, asc, desc, eq, gte, isNotNull, isNull, lte, max, sql } from 'drizzle-orm'
+import { check, client, program, setLog, workoutSession } from '../../db/schema.ts'
+
+const DAY = 86_400_000
+export default coachHandler({}, async ({ tx, organizationId }) => {
+  const people = await tx.select({
+    id: client.id, name: client.name, joined: isNotNull(client.userId), createdAt: client.createdAt,
+    lastWorkoutAt: max(workoutSession.startedAt),
+  }).from(client)
+    .leftJoin(workoutSession, and(eq(workoutSession.organizationId, organizationId), eq(workoutSession.clientId, client.id), eq(workoutSession.status, 'completed')))
+    .where(and(eq(client.organizationId, organizationId), isNull(client.archivedAt))).groupBy(client.id).orderBy(asc(client.name))
+
+  const trained = await tx.select({
+    id: workoutSession.id, clientId: client.id, name: client.name, day: sql<string>`${workoutSession.snapshot} -> 'day' ->> 'name'`,
+    startedAt: workoutSession.startedAt, status: workoutSession.status,
+    sets: sql<number>`(select count(*)::int from ${setLog} where ${setLog.sessionId} = ${workoutSession.id} and ${setLog.deletedAt} is null)`,
+  }).from(workoutSession).innerJoin(client, and(eq(client.organizationId, organizationId), eq(client.id, workoutSession.clientId)))
+    .where(and(eq(workoutSession.organizationId, organizationId), gte(workoutSession.startedAt, new Date(Date.now() - 2 * DAY)), sql`${workoutSession.status} <> 'discarded'`))
+    .orderBy(desc(workoutSession.startedAt)).limit(50)
+
+  const checks = await tx.select({ id: check.id, clientId: client.id, name: client.name, title: check.name, submittedAt: check.submittedAt })
+    .from(check).innerJoin(client, and(eq(client.organizationId, organizationId), eq(client.id, check.clientId)))
+    .where(and(eq(check.organizationId, organizationId), isNotNull(check.submittedAt), isNull(check.repliedAt), isNull(client.archivedAt)))
+    .orderBy(asc(check.submittedAt)).limit(50)
+
+  const expiring = await tx.select({ id: program.id, clientId: client.id, name: client.name, title: program.name, endsOn: program.endsOn })
+    .from(program).innerJoin(client, and(eq(client.organizationId, organizationId), eq(client.id, program.clientId)))
+    .where(and(eq(program.organizationId, organizationId), isNull(client.archivedAt), lte(program.endsOn, new Date(Date.now() + 7 * DAY).toISOString().slice(0, 10))))
+    .orderBy(asc(program.endsOn)).limit(50)
+
+  const idle = people.filter(p => p.joined && Date.now() - (p.lastWorkoutAt ?? p.createdAt).getTime() > 7 * DAY)
+    .map(p => ({ id: p.id, name: p.name, lastWorkoutAt: p.lastWorkoutAt }))
+  return { clients: people.length, waiting: people.filter(p => !p.joined).map(p => ({ id: p.id, name: p.name })), trained, idle, checks, expiring }
+})

@@ -1,0 +1,17 @@
+import { eq } from 'drizzle-orm'
+import { client, member, organization } from '../../db/schema.ts'
+
+/** Dice all'interfaccia chi è entrato. */
+export default defineEventHandler(async (event) => {
+  const user = await requireUser(event)
+  const db = useDatabase()
+  const [coach] = await db.select({ organization }).from(member).innerJoin(organization, eq(organization.id, member.organizationId)).where(eq(member.userId, user.id))
+  const [trainee] = await db.select({ id: client.id, name: client.name }).from(client).where(eq(client.userId, user.id))
+  return {
+    user: { id: user.id, name: user.name, email: user.email },
+    coach: coach
+      ? { name: coach.organization.name, writable: isWritable(coach.organization), trialEndsAt: coach.organization.trialEndsAt, subscriptionStatus: coach.organization.subscriptionStatus }
+      : null,
+    client: trainee ?? null,
+  }
+})

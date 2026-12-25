@@ -1,0 +1,11 @@
+import { and, eq } from 'drizzle-orm'
+import { z } from 'zod'
+import { client } from '../../../../db/schema.ts'
+
+const body = z.object({ name: z.string().trim().min(1).max(80), goal: z.string().trim().max(500), privateNote: z.string().max(10_000), archived: z.boolean() }).partial()
+export default coachHandler({ params: idParams, body }, async (context, { params, body: { archived, ...changes } }) => {
+  await findClient(context, params.id)
+  await context.tx.update(client).set({ ...changes, ...(archived === undefined ? {} : { archivedAt: archived ? new Date() : null }), id: params.id })
+    .where(and(eq(client.organizationId, context.organizationId), eq(client.id, params.id)))
+  return { ok: true }
+})

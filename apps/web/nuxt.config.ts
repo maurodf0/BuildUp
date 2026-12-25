@@ -1,0 +1,27 @@
+export default defineNuxtConfig({
+  extends: ['@buildup/ui'],
+  modules: ['@pinia/nuxt', '@nuxtjs/i18n'],
+  // Il pannello sta dietro l'accesso: nessuna pagina ha bisogno di essere resa dal server.
+  ssr: false,
+  devtools: { enabled: false },
+  app: { head: { title: 'BUILDUP', htmlAttrs: { lang: 'it' } } },
+  runtimeConfig: {
+    databaseUrl: '',
+    authSecret: '',
+    publicUrl: 'http://localhost:3000',
+    /** Impostata dal proxy davanti al server, che deve sovrascriverla: serve ai limiti di richieste. */
+    ipHeader: 'x-forwarded-for',
+    mobileOrigins: 'https://localhost,capacitor://localhost',
+    s3: { endpoint: '', region: 'eu-central-1', bucket: '', accessKeyId: '', secretAccessKey: '' },
+    stripe: { secretKey: '', webhookSecret: '', priceId: '' },
+  },
+  compatibilityDate: '2026-12-01',
+  typescript: { strict: true, tsConfig: { compilerOptions: { noUncheckedIndexedAccess: true, allowImportingTsExtensions: true } } },
+  telemetry: false,
+  i18n: {
+    strategy: 'no_prefix',
+    defaultLocale: 'it',
+    detectBrowserLanguage: false,
+    locales: [{ code: 'it', language: 'it-IT', name: 'Italiano', file: 'it.json' }],
+  },
+})
