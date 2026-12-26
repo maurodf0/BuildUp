@@ -1,4 +1,4 @@
-# Pubblicazione su Render, regione di Francoforte. Le voci "sync: false" si compilano nel pannello di Render: mai qui.
+# Pubblicazione su Render, regione di Francoforte. Email, archivio e Stripe (vedi apps/web/.env.example) si aggiungono nel pannello di Render: mai qui.
 databases:
   - name: buildup-db
     region: frankfurt
@@ -23,15 +23,6 @@ services:
       - { key: NUXT_IP_HEADER, value: cf-connecting-ip }
       - key: NUXT_DATABASE_URL
         fromDatabase: { name: buildup-db, property: connectionString }
-      - { key: NUXT_SMTP_URL, sync: false }
-      - { key: NUXT_SMTP_FROM, sync: false }
-      - { key: NUXT_S3_ENDPOINT, sync: false }
-      - { key: NUXT_S3_BUCKET, sync: false }
-      - { key: NUXT_S3_ACCESS_KEY_ID, sync: false }
-      - { key: NUXT_S3_SECRET_ACCESS_KEY, sync: false }
-      - { key: NUXT_STRIPE_SECRET_KEY, sync: false }
-      - { key: NUXT_STRIPE_WEBHOOK_SECRET, sync: false }
-      - { key: NUXT_STRIPE_PRICE_ID, sync: false }
 
   - type: web
     name: buildup-site
