@@ -4,7 +4,7 @@ import { and, eq } from 'drizzle-orm'
 import { z } from 'zod'
 import { check, measurement } from '../../../../db/schema.ts'
 
-export default clientHandler({ params: idParams, body: z.object({ answers: checkAnswersSchema }) }, async (context, { params, body }) => {
+export default clientHandler({ params: idParams, body: z.object({ answers: checkAnswersSchema, day: localDay }) }, async (context, { params, body }) => {
   await requireConsent(context, 'health')
   const { tx, organizationId, clientId } = context
   const own = and(eq(check.organizationId, organizationId), eq(check.clientId, clientId), eq(check.id, params.id))
@@ -14,7 +14,7 @@ export default clientHandler({ params: idParams, body: z.object({ answers: check
   if (found.submittedAt) return { ok: true }
   const wrong = invalidAnswers(found.questions, body.answers)
   if (wrong.length) throw createError({ statusCode: 422, statusMessage: 'answers_incomplete', data: { fields: wrong } })
-  const today = new Date().toISOString().slice(0, 10)
+  const today = body.day ?? utcDay()
   await tx.update(check).set({ answers: body.answers, submittedAt: new Date() }).where(own)
   const weight = Object.values(body.answers).find(a => a.kind === 'weight')
   if (weight) {

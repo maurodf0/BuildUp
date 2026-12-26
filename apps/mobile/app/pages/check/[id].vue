@@ -80,7 +80,7 @@ async function send() {
   busy.value = true
   error.value = ''
   try {
-    await account.api.call('POST', `/api/v1/client/checks/${id}`, { answers: answers.value })
+    await account.api.call('POST', `/api/v1/client/checks/${id}`, { answers: answers.value, day: isoDay() })
     await db.saveCheckDraft(id, null)
     await sync.run(true)
     await navigateTo('/check', { replace: true })

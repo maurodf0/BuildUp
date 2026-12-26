@@ -178,6 +178,21 @@ describe('check, consenso e privacy', () => {
     expect((await trainee.ok('GET', '/api/v1/account/export')).nutrition).toHaveLength(3)
   })
 
+  it('dopo mezzanotte vale il giorno di chi scrive, entro un fuso orario', async () => {
+    const { trainee, coach, clientId } = team
+    const tomorrow = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10)
+    const [template] = await coach.ok('GET', '/api/v1/check-templates')
+    const { id } = await coach.ok('POST', `/api/v1/clients/${clientId}/checks`, { templateId: template.id, dueOn: tomorrow, everyDays: null })
+    const waiting = async (day: string) => (await coach.ok('GET', `/api/v1/checks${day}`)).waiting.some((c: any) => c.id === id)
+    expect([await waiting(''), await waiting(`?day=${tomorrow}`)]).toEqual([false, true])
+    const { questions } = (await trainee.ok('GET', '/api/v1/client/state')).checks.find((c: any) => c.id === id)
+    const values: Record<string, unknown> = { scale: 6, yesno: false, weight: '70.2', number: '7' }
+    const answers = Object.fromEntries(questions.filter((q: any) => q.kind in values).map((q: any) => [q.id, { kind: q.kind, value: values[q.kind] }]))
+    expect((await trainee.call('POST', `/api/v1/client/checks/${id}`, { answers, day: '2030-01-01' })).status).toBe(400)
+    await trainee.ok('POST', `/api/v1/client/checks/${id}`, { answers, day: tomorrow })
+    expect((await trainee.ok('GET', '/api/v1/client/state')).measurements).toContainEqual(expect.objectContaining({ value: '70.2', measuredOn: tomorrow }))
+  })
+
   it('le note private non arrivano mai al cliente', async () => {
     await team.coach.ok('PATCH', `/api/v1/clients/${team.clientId}`, { privateNote: 'riservatissimo' })
     for (const path of ['client/state', 'account/export', 'me']) expect((await team.trainee.call('GET', `/api/v1/${path}`)).text).not.toContain('riservatissimo')

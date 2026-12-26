@@ -7,7 +7,7 @@ interface Template { id: string, name: string, questions: CheckQuestion[] }
 const { t } = useI18n()
 const { attempt } = useErrors()
 const { data, error, status, refresh } = useFetch<Template[]>('/api/v1/check-templates', { key: 'check-templates', default: () => [] })
-const { data: inbox } = useFetch<{ unread: Received[], waiting: Received[], read: Received[] }>('/api/v1/checks', { key: 'checks-inbox', default: () => ({ unread: [], waiting: [], read: [] }) })
+const { data: inbox } = useFetch<{ unread: Received[], waiting: Received[], read: Received[] }>('/api/v1/checks', { key: 'checks-inbox', query: { day: isoDay() }, default: () => ({ unread: [], waiting: [], read: [] }) })
 const { relative } = useWhen()
 const groups = computed(() => (['unread', 'waiting', 'read'] as const).map(id => ({ id, list: inbox.value[id] })).filter(g => g.list.length))
 /** Le parole del cliente dicono subito se il check è urgente. */
