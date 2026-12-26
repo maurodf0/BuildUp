@@ -227,7 +227,7 @@ const pendingChecks = computed(() => data.value?.checks.filter(c => c.submittedA
             <section v-if="data.activities.length" class="max-w-3xl">
               <h2 class="text-lg font-semibold text-highlighted">{{ t('client.activities') }}</h2>
               <p class="mb-2 text-sm text-muted">{{ t('client.activitiesText') }}</p>
-              <ul><li v-for="a in data.activities.slice(0, shownActivities)" :key="a.externalId" class="num flex flex-wrap items-baseline gap-x-4 border-b border-default py-2.5"><span class="flex-1 min-w-32 font-medium text-highlighted">{{ t(`activity.${a.kind}`) }}</span><span>{{ t('client.minutes', { n: Math.max(1, Math.round((a.endedAt - a.startedAt) / 60_000)) }) }}</span><span class="w-28 text-right text-muted">{{ date(a.startedAt) }}</span><span class="w-32 truncate text-right text-sm text-muted">{{ sourceName(a.source) }}</span></li></ul>
+              <ul><li v-for="a in data.activities.slice(0, shownActivities)" :key="a.externalId" class="num flex flex-wrap items-baseline gap-x-4 border-b border-default py-2.5"><span class="flex-1 min-w-32 font-medium text-highlighted">{{ t(`activity.${a.kind}`) }}</span><span>{{ t('client.minutes', { n: Math.max(1, Math.round((a.endedAt - a.startedAt) / 60_000)) }) }}</span><span class="w-28 text-right text-muted">{{ date(a.startedAt) }}</span><span class="w-full truncate text-sm text-muted sm:w-32 sm:text-right">{{ sourceName(a.source) }}</span></li></ul>
               <UButton v-if="data.activities.length > shownActivities" class="mt-2 -ml-2" variant="ghost" color="neutral" @click="shownActivities += 40">{{ t('client.moreActivities') }}</UButton>
             </section>
             <section v-if="photos.length || photosError">
