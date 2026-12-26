@@ -248,7 +248,7 @@ test.describe('accettazioni 1 e 2 insieme', () => {
 
     // Per due volte il server riceve tutto ma la risposta si perde.
     let lost = 0
-    await context.unroute(`${API}/**`, cut)
+    await context.unroute(`${API}/**`)
     const address = ip()
     await context.route(`${API}/**`, async (route) => {
       const headers = { ...route.request().headers(), 'x-forwarded-for': address }
