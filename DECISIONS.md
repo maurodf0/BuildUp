@@ -44,3 +44,4 @@ Scelte minori, prese senza chiedere conferma. Quelle costose da cambiare sono in
 | 2026-12-25 | Provenienza delle iscrizioni salvata come nome della campagna, senza cookie | Misura le inserzioni senza tracciare le persone |
 | 2026-12-25 | Sito in bianco e nero con un solo blu; sostituisce la versione a campi di colore | Richiesta: troppo colore |
 | 2026-12-25 | `render.yaml` per pubblicare su Render, a Francoforte | Regione UE, database gestito, nessun server da amministrare |
+| 2026-12-26 | Piani gratuiti di Render per la prima prova online | Scelta di chi commissiona; da passare ai piani a pagamento prima dei clienti veri |

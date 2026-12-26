@@ -2,7 +2,7 @@
 databases:
   - name: buildup-db
     region: frankfurt
-    plan: basic-256mb
+    plan: free # solo prova: scade. Prima dei clienti veri: basic-256mb
     postgresMajorVersion: "17"
     ipAllowList: [] # raggiungibile solo dai servizi interni
 
@@ -11,7 +11,7 @@ services:
     name: buildup-app
     runtime: node
     region: frankfurt
-    plan: starter
+    plan: free # si addormenta senza visite. Prima dei clienti veri: starter
     buildCommand: npx -y pnpm@10.28.0 install --frozen-lockfile --prod=false && npx -y pnpm@10.28.0 --filter @buildup/web build
     # RENDER_EXTERNAL_URL vale finché non c'è un dominio: poi si imposta NUXT_PUBLIC_URL.
     startCommand: cd apps/web && node scripts/migrate.ts && NUXT_PUBLIC_URL="${NUXT_PUBLIC_URL:-$RENDER_EXTERNAL_URL}" node .output/server/index.mjs
