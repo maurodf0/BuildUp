@@ -12,7 +12,7 @@ services:
     runtime: node
     region: frankfurt
     plan: starter
-    buildCommand: corepack enable && pnpm install --frozen-lockfile && pnpm --filter @buildup/web build
+    buildCommand: npx -y pnpm@10.28.0 install --frozen-lockfile --prod=false && npx -y pnpm@10.28.0 --filter @buildup/web build
     # RENDER_EXTERNAL_URL vale finché non c'è un dominio: poi si imposta NUXT_PUBLIC_URL.
     startCommand: cd apps/web && node scripts/migrate.ts && NUXT_PUBLIC_URL="${NUXT_PUBLIC_URL:-$RENDER_EXTERNAL_URL}" node .output/server/index.mjs
     healthCheckPath: /api/health
@@ -36,7 +36,7 @@ services:
   - type: web
     name: buildup-site
     runtime: static
-    buildCommand: corepack enable && pnpm install --frozen-lockfile && NUXT_PUBLIC_SITE_URL="${NUXT_PUBLIC_SITE_URL:-$RENDER_EXTERNAL_URL}" pnpm --filter @buildup/site build
+    buildCommand: npx -y pnpm@10.28.0 install --frozen-lockfile --prod=false && NUXT_PUBLIC_SITE_URL="${NUXT_PUBLIC_SITE_URL:-$RENDER_EXTERNAL_URL}" npx -y pnpm@10.28.0 --filter @buildup/site build
     staticPublishPath: apps/site/.output/public
     envVars:
       - { key: NODE_VERSION, value: 24.15.0 }
