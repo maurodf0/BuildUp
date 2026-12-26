@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { expect, test as base } from '@playwright/test'
-import type { APIRequestContext, Browser, Page } from '@playwright/test'
+import type { APIRequestContext, Browser, Page, Route } from '@playwright/test'
 
 /** App e server veri, collegati: qui non c'è nulla di simulato tranne la perdita della rete. */
 const API = 'http://localhost:3197'
@@ -199,12 +199,14 @@ test('calorie: il cliente vede l\'obiettivo del coach, anche senza rete, e i cam
   const { page, context } = await phone(browser)
   await join(page, coach.code)
   await expect(page.getByRole('link', { name: /Obiettivo di oggi/ })).toContainText('2.100 kcal')
-  await context.setOffline(true)
+  // Sul telefono i file dell'app sono dentro l'APK: senza rete manca solo il server.
+  const cut = (route: Route) => route.abort('internetdisconnected')
+  await context.route(`${API}/**`, cut)
   await page.getByRole('link', { name: 'Calorie', exact: true }).click()
   await expect(page.getByText('2.100', { exact: true })).toBeVisible()
   await expect(page.getByText('245 g', { exact: true })).toBeVisible()
   await expect(page.getByText('Proteine a ogni pasto')).toBeVisible()
-  await context.setOffline(false)
+  await context.unroute(`${API}/**`, cut)
   await set(1950)
   await page.getByRole('link', { name: 'Profilo' }).click()
   await page.getByRole('button', { name: 'Sincronizza ora' }).click()
@@ -246,7 +248,7 @@ test.describe('accettazioni 1 e 2 insieme', () => {
 
     // Per due volte il server riceve tutto ma la risposta si perde.
     let lost = 0
-    await context.unroute(`${API}/**`)
+    await context.unroute(`${API}/**`, cut)
     const address = ip()
     await context.route(`${API}/**`, async (route) => {
       const headers = { ...route.request().headers(), 'x-forwarded-for': address }
