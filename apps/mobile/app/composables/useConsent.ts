@@ -1,7 +1,7 @@
 /** Cambia insieme al testo: resta traccia di cosa è stato accettato. */
-const TEXT_VERSION = '2026-12'
+const CONSENT_VERSION = '2026-12'
 
-export function useConsent(kind: 'health' | 'photos') {
+export function useConsent(kind: 'health' | 'photos' | 'import') {
   const account = useAccountStore()
   const sync = useSyncStore()
   const problem = useProblem()
@@ -12,7 +12,7 @@ export function useConsent(kind: 'health' | 'photos') {
     busy.value = true
     error.value = ''
     try {
-      await account.api.call('POST', '/api/v1/client/consents', { kind, granted: value, textVersion: TEXT_VERSION })
+      await account.api.call('POST', '/api/v1/client/consents', { kind, granted: value, textVersion: CONSENT_VERSION })
       await sync.run(true)
       return true
     }

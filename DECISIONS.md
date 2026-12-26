@@ -46,3 +46,8 @@ Scelte minori, prese senza chiedere conferma. Quelle costose da cambiare sono in
 | 2026-12-25 | `render.yaml` per pubblicare su Render, a Francoforte | Regione UE, database gestito, nessun server da amministrare |
 | 2026-12-26 | Piani gratuiti di Render per la prima prova online | Scelta di chi commissiona; da passare ai piani a pagamento prima dei clienti veri |
 | 2026-12-26 | L'app aspetta il server fino a 75 secondi | Sul piano gratuito si addormenta e impiega circa un minuto a ripartire |
+| 2026-12-26 | Dati da altre app solo tramite Health Connect, non con le API di Google Fit | Le API di Fit chiudono a fine 2026 e non accettano nuovi sviluppatori |
+| 2026-12-26 | Ponte Android scritto da noi (`HealthHistoryPlugin.kt`), in sola lettura | Il plugin pronto dichiarava una cinquantina di permessi e leggeva anche calorie e distanza |
+| 2026-12-26 | Un peso importato non sostituisce mai uno scritto a mano nello stesso giorno | Vince ciò che la persona ha inserito |
+| 2026-12-26 | Le attività importate stanno in una tabella a parte e non contano come allenamenti | Non hanno serie né carichi: mescolarle falserebbe storico e record |
+| 2026-12-26 | Importazione con un consenso separato; ritirarlo elimina anche i dati importati | Un solo gesto, senza dati orfani |

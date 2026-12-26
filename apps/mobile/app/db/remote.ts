@@ -1,4 +1,4 @@
-import { checkAnswersSchema, checkQuestionsSchema, daySnapshotSchema, decimalSchema, measurementKindSchema, programContentSchema } from '@buildup/shared'
+import { activitySchema, checkAnswersSchema, checkQuestionsSchema, daySnapshotSchema, decimalSchema, measurementKindSchema, programContentSchema } from '@buildup/shared'
 import { z } from 'zod'
 
 /** Ciò che il server manda al telefono. Una risposta malformata non entra nel database. */
@@ -20,8 +20,10 @@ export const remoteStateSchema = z.object({
   })),
   checks: z.array(remoteCheckSchema),
   measurements: z.array(z.object({ id: z.uuid(), kind: measurementKindSchema, value: decimalSchema, measuredOn: z.string() })),
-  consents: z.array(z.object({ kind: z.enum(['health', 'photos']), textVersion: z.string(), grantedAt: z.string() })),
+  /** Assente nei server precedenti. */
+  activities: z.array(activitySchema).default([]),
+  consents: z.array(z.object({ kind: z.enum(['health', 'photos', 'import']), textVersion: z.string(), grantedAt: z.string() })),
   photosAvailable: z.boolean(),
 })
 export type RemoteState = z.infer<typeof remoteStateSchema>
-export type RemoteExtras = Pick<RemoteState, 'coach' | 'measurements' | 'consents' | 'photosAvailable'>
+export type RemoteExtras = Pick<RemoteState, 'coach' | 'measurements' | 'activities' | 'consents' | 'photosAvailable'>

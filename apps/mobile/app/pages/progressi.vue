@@ -9,9 +9,9 @@ const account = useAccountStore()
 const sync = useSyncStore()
 const problem = useProblem()
 const format = useFormat()
-const TABS = ['lifts', 'measures', 'photos'] as const
-const tab = ref<typeof TABS[number]>('lifts')
-const tabs = computed(() => account.mode === 'account' ? TABS.filter(x => x !== 'photos' || account.extras?.photosAvailable) : ['lifts' as const])
+const TABS = ['lifts', 'measures', 'activity', 'photos'] as const
+const tab = ref<typeof TABS[number]>(useRoute().query.sezione === 'attivita' ? 'activity' : 'lifts')
+const tabs = computed(() => account.mode === 'account' ? TABS.filter(x => x === 'photos' ? account.extras?.photosAvailable : x !== 'activity' || hasHealth() || account.extras?.activities?.length) : ['lifts' as const])
 
 /* Carichi */
 const lifts = shallowRef<Lift[]>([])
@@ -116,6 +116,8 @@ useTone(() => undefined)
         <p v-else class="py-6 text-toned">{{ t('progress.noMeasure') }}</p>
         <UButton class="mt-6" size="xl" block icon="i-lucide-plus" :label="t('progress.add')" @click="open" />
       </ConsentGate>
+
+      <ConsentGate v-else-if="tab === 'activity'" kind="import"><ActivityPanel /></ConsentGate>
 
       <ConsentGate v-else kind="photos" @granted="loadPhotos">
         <PhotoAdd @added="loadPhotos" />

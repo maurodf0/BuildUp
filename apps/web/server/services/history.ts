@@ -1,7 +1,7 @@
-import type { LoggedSet } from '@buildup/shared'
+import type { Activity, LoggedSet } from '@buildup/shared'
 import { and, asc, desc, eq, inArray, isNull } from 'drizzle-orm'
 import type { Tx } from '../db/client.ts'
-import { setLog, workoutSession } from '../db/schema.ts'
+import { activity, setLog, workoutSession } from '../db/schema.ts'
 
 export interface SessionWithSets {
   id: string
@@ -32,4 +32,10 @@ export async function sessionsOf(tx: Tx, organizationId: string, clientId: strin
       amount: l.amount, performedAt: l.performedAt.getTime(), rev: l.rev,
     })),
   }))
+}
+
+/** Attività di altre app, dalla più recente. */
+export async function activitiesOf(tx: Tx, organizationId: string, clientId: string, limit = 200): Promise<Activity[]> {
+  const rows = await tx.select().from(activity).where(and(eq(activity.organizationId, organizationId), eq(activity.clientId, clientId))).orderBy(desc(activity.startedAt)).limit(limit)
+  return rows.map(a => ({ externalId: a.externalId, kind: a.kind, startedAt: a.startedAt.getTime(), endedAt: a.endedAt.getTime(), source: a.source }))
 }

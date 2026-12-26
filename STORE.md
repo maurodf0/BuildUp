@@ -39,3 +39,9 @@ Nessuna pubblicità, nessun tracciamento, nessun dato a terzi oltre ai fornitori
 4. Link d'invito aperto da un messaggio.
 5. Foto da fotocamera e galleria.
 6. TalkBack e VoiceOver, testo ingrandito, uso con una mano.
+
+## Health Connect
+- Compilare in Play Console la dichiarazione delle app per la salute, voce Health Connect. Google la esamina: senza approvazione l'app non può essere pubblicata con questi permessi.
+- Permessi da dichiarare, tutti in sola lettura: `READ_WEIGHT` (andamento del peso), `READ_EXERCISE` (attività svolte fuori dalla scheda), `READ_HEALTH_DATA_HISTORY` (storico oltre 30 giorni).
+- L'informativa indicata in `privacy_url` (`android/app/src/main/res/values/strings.xml`) deve essere quella definitiva, sul dominio definitivo.
+- Da provare su telefono: finestra dei permessi, storico oltre 30 giorni, link alle norme sulla privacy dentro Health Connect, permesso tolto e ridato.

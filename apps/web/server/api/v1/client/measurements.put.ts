@@ -6,6 +6,6 @@ export default clientHandler({ body: z.object({ id: z.uuid(), kind: measurementK
   await requireConsent(context, 'health')
   const { tx, organizationId, clientId } = context
   await tx.insert(measurement).values({ organizationId, clientId, ...body })
-    .onConflictDoUpdate({ target: [measurement.clientId, measurement.kind, measurement.measuredOn], set: { value: body.value } })
+    .onConflictDoUpdate({ target: [measurement.clientId, measurement.kind, measurement.measuredOn], set: { value: body.value, source: null } })
   return { ok: true }
 })

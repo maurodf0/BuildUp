@@ -3,7 +3,7 @@ import {
   boolean, date, foreignKey, index, integer, jsonb, numeric, pgTable, primaryKey, text, timestamp, unique, uniqueIndex, uuid,
 } from 'drizzle-orm/pg-core'
 import type { AnyPgColumn } from 'drizzle-orm/pg-core'
-import type { CheckAnswers, CheckQuestion, DaySnapshot, ProgramContent, SyncOutcome } from '@buildup/shared'
+import type { ActivityKind, CheckAnswers, CheckQuestion, DaySnapshot, ProgramContent, SyncOutcome } from '@buildup/shared'
 
 const at = (name: string) => timestamp(name, { withTimezone: true, mode: 'date' })
 const createdAt = () => at('created_at').notNull().defaultNow()
@@ -227,7 +227,20 @@ export const measurement = pgTable('measurement', {
   kind: text('kind', { enum: ['weight', 'waist', 'chest', 'hips', 'arm', 'thigh'] }).notNull(),
   value: numeric('value', { precision: 6, scale: 2 }).notNull(),
   measuredOn: date('measured_on', { mode: 'string' }).notNull(),
+  /** 'health_connect' se importato. Vuoto se scritto a mano: quel valore non si sostituisce mai con uno importato. */
+  source: text('source', { enum: ['health_connect'] }),
 }, t => [clientKey(t), unique().on(t.clientId, t.kind, t.measuredOn)])
+
+/** Attività di altre app, lette da Health Connect. Separate dagli allenamenti: non hanno serie né carichi. */
+export const activity = pgTable('activity', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  ...clientColumns(),
+  externalId: text('external_id').notNull(),
+  kind: text('kind').$type<ActivityKind>().notNull(),
+  startedAt: at('started_at').notNull(),
+  endedAt: at('ended_at').notNull(),
+  source: text('source').notNull(),
+}, t => [clientKey(t), unique().on(t.clientId, t.externalId), index().on(t.clientId, t.startedAt)])
 
 export const photo = pgTable('photo', {
   id: uuid('id').primaryKey(),
@@ -241,7 +254,7 @@ export const photo = pgTable('photo', {
 export const consent = pgTable('consent', {
   id: uuid('id').primaryKey().defaultRandom(),
   ...clientColumns(),
-  kind: text('kind', { enum: ['health', 'photos'] }).notNull(),
+  kind: text('kind', { enum: ['health', 'photos', 'import'] }).notNull(),
   textVersion: text('text_version').notNull(),
   grantedAt: at('granted_at').notNull().defaultNow(),
   revokedAt: at('revoked_at'),

@@ -2,7 +2,7 @@ import { and, eq } from 'drizzle-orm'
 import type { AnyPgColumn } from 'drizzle-orm/pg-core'
 import type { Tx } from '../db/client.ts'
 import { auditLog, check, client, consent, measurement, photo, programVersion } from '../db/schema.ts'
-import { sessionsOf } from './history.ts'
+import { activitiesOf, sessionsOf } from './history.ts'
 import { hasStorage, useStorageBucket } from './storage.ts'
 
 /** Tutto ciò che riguarda un cliente, tranne le note private del coach (vedi PLAN.md, punti da verificare). */
@@ -16,7 +16,8 @@ export async function exportClient(tx: Tx, organizationId: string, clientId: str
     programs: await tx.select({ number: programVersion.number, publishedAt: programVersion.publishedAt, content: programVersion.content }).from(programVersion).where(mine(programVersion)),
     workouts: await sessionsOf(tx, organizationId, clientId, 10_000),
     checks: await tx.select({ name: check.name, questions: check.questions, answers: check.answers, submittedAt: check.submittedAt, reply: check.reply }).from(check).where(mine(check)),
-    measurements: await tx.select({ kind: measurement.kind, value: measurement.value, measuredOn: measurement.measuredOn }).from(measurement).where(mine(measurement)),
+    measurements: await tx.select({ kind: measurement.kind, value: measurement.value, measuredOn: measurement.measuredOn, source: measurement.source }).from(measurement).where(mine(measurement)),
+    activities: await activitiesOf(tx, organizationId, clientId, 100_000),
     consents: await tx.select({ kind: consent.kind, textVersion: consent.textVersion, grantedAt: consent.grantedAt, revokedAt: consent.revokedAt }).from(consent).where(mine(consent)),
     photos: await Promise.all(photos.filter(p => p.uploadedAt).map(async p => ({ pose: p.pose, takenOn: p.takenOn, url: hasStorage() ? await useStorageBucket().downloadUrl(p.storageKey) : null }))),
   }

@@ -242,6 +242,11 @@
       "short": "Foto dei progressi",
       "title": "Foto dei progressi",
       "text": "Le foto sono private: le vedete solo tu e chi ti allena. Prima dell'invio togliamo posizione e altri dati nascosti."
+    },
+    "import": {
+      "short": "Dati da altre app",
+      "title": "Dati da altre app",
+      "text": "Importiamo peso e allenamenti da Health Connect: tipo di attività, durata e app di origine. Possono dire qualcosa sulla tua salute. Li vede solo chi ti allena."
     }
   },
   "progress": {
@@ -255,7 +260,8 @@
     "noMeasure": "Nessuna misura registrata.",
     "add": "Aggiungi misura",
     "addText": "Vale per oggi. Una nuova misura nello stesso giorno sostituisce la precedente.",
-    "save": "Salva misura"
+    "save": "Salva misura",
+    "activity": "Attività"
   },
   "measure": {
     "weight": "Peso",
@@ -327,5 +333,55 @@
     "leaveDemo": "Esci dall'esempio",
     "leaveDemoText": "Le serie registrate nell'esempio verranno cancellate.",
     "leaveDemoAction": "Esci e cancella"
+  },
+  "health": {
+    "name": "Health Connect",
+    "connectTitle": "Porta qui il tuo storico",
+    "connectText": "Android ti chiederà cosa condividere: peso, allenamenti e dati precedenti. BUILDUP li legge soltanto, non scrive nulla.",
+    "connect": "Collega Health Connect",
+    "fit": "Usi Google Fit? Nelle sue impostazioni attiva la sincronizzazione con Health Connect, così i dati arrivano fin qui.",
+    "updateTitle": "Health Connect va installato o aggiornato",
+    "updateText": "È l'app gratuita di Google che raccoglie i dati delle altre app. Aggiornala, poi torna qui.",
+    "update": "Apri il Play Store",
+    "noTitle": "Health Connect non è disponibile",
+    "noText": "Questo telefono non lo supporta. Puoi continuare a scrivere il peso a mano, in Misure.",
+    "reading": "Lettura in corso",
+    "never": "Non ancora letto",
+    "refresh": "Aggiorna",
+    "recentOnly": "Per ora arrivano solo gli ultimi 30 giorni. Per lo storico completo consenti a BUILDUP l'accesso ai dati precedenti.",
+    "allowHistory": "Apri i permessi",
+    "list": "Attività importate",
+    "minutes": "{n} min",
+    "empty": "Nessuna attività trovata in Health Connect.",
+    "more": "Mostra altre",
+    "forget": "Scollega ed elimina",
+    "forgetTitle": "Eliminare i dati importati?",
+    "forgetText": "Si cancellano le attività e i pesi arrivati da altre app. Allenamenti, misure scritte a mano e check restano.",
+    "error": {
+      "network": "I dati non sono ancora partiti. Riproviamo da soli quando torna la rete.",
+      "health": "Health Connect non risponde. Riprova tra poco."
+    }
+  },
+  "activity": {
+    "strength": "Forza",
+    "walking": "Camminata",
+    "running": "Corsa",
+    "cycling": "Bici",
+    "swimming": "Nuoto",
+    "hiit": "HIIT",
+    "yoga": "Yoga",
+    "pilates": "Pilates",
+    "rowing": "Canottaggio",
+    "elliptical": "Ellittica",
+    "stairs": "Scale",
+    "hiking": "Escursione",
+    "dancing": "Danza",
+    "skiing": "Sci e snowboard",
+    "climbing": "Arrampicata",
+    "team": "Sport di squadra",
+    "racket": "Sport con racchetta",
+    "martial": "Arti marziali e boxe",
+    "stretching": "Stretching",
+    "other": "Altra attività"
   }
 }

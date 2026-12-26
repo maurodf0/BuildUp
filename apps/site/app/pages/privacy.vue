@@ -15,6 +15,7 @@ useSeoMeta({ title: 'Privacy, BUILDUP', robots: company.name ? undefined : 'noin
     <ul>
       <li>Nome, email e allenamenti registrati, che vede solo chi ti allena.</li>
       <li>Misure e risposte ai check, solo se dai il consenso.</li>
+      <li>Peso e attività di altre app, letti da Health Connect solo se lo colleghi e dai un consenso a parte: tipo, durata, orario e app di origine. Li leggiamo soltanto, per mostrarli a te e a chi ti allena. Non li usiamo per la pubblicità e non li cediamo. Puoi eliminarli in ogni momento dall'app.</li>
       <li>Foto dei progressi, solo se dai un consenso a parte. Prima dell'invio togliamo la posizione e gli altri dati nascosti nel file. Si aprono con link che scadono in pochi minuti.</li>
     </ul>
     <p>Puoi ritirare un consenso in ogni momento dal profilo dell'app.</p>

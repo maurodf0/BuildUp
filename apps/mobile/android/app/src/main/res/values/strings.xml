@@ -4,4 +4,5 @@
     <string name="title_activity_main">BUILDUP</string>
     <string name="package_name">app.buildup.client</string>
     <string name="custom_url_scheme">app.buildup.client</string>
+    <string name="privacy_url">https://buildup-site-io73.onrender.com/privacy</string>
 </resources>

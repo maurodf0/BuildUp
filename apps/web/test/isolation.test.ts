@@ -14,7 +14,7 @@ let a: Team
 let b: Team
 let ids: Record<string, string>
 
-const TABLES = ['client', 'invite', 'program', 'program_version', 'workout_session', 'set_log', 'set_log_revision', 'sync_op', 'check_template', 'check', 'measurement', 'photo', 'consent', 'exercise', 'organization']
+const TABLES = ['client', 'invite', 'program', 'program_version', 'workout_session', 'set_log', 'set_log_revision', 'sync_op', 'check_template', 'check', 'measurement', 'activity', 'photo', 'consent', 'exercise', 'organization']
 const orgOf = async (team: Team) => (await db.execute<{ id: string }>(sql`select organization_id as id from client where id = ${team.clientId}`)).rows[0]!.id
 /** Fotografia di tutti i dati di un'organizzazione, per provare che nessuna richiesta li ha cambiati. */
 async function fingerprint(team: Team) {
@@ -31,6 +31,8 @@ beforeAll(async () => {
   const exercise = await a.coach.ok('POST', '/api/v1/exercises', { name: 'Esercizio segreto', muscle: 'petto', equipment: 'cavi', measure: 'reps', loaded: true, step: '2.5', loadNote: null, videoUrl: null })
   await a.trainee.ok('POST', '/api/v1/client/consents', { kind: 'health', granted: true, textVersion: '1' })
   await a.trainee.ok('PUT', '/api/v1/client/measurements', { id: newId(), kind: 'weight', value: '71.5', measuredOn: '2026-12-24' })
+  await a.trainee.ok('POST', '/api/v1/client/consents', { kind: 'import', granted: true, textVersion: '1' })
+  await a.trainee.ok('POST', '/api/v1/client/health', { weights: [], activities: [{ externalId: 'segreto', kind: 'running', startedAt: Date.UTC(2026, 10, 1), endedAt: Date.UTC(2026, 10, 1, 1), source: 'com.strava' }] })
   const session = newId()
   await sync(a.trainee, [startOperation(a, session), setOperation(session, 0)])
   ids = { 'clients': a.clientId, 'programs': a.programId, 'check-templates': template.id, 'checks': check.id, 'client/checks': check.id, 'client/photos': newId(), 'exercises': exercise.id, 'videos': exercise.id }

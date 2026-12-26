@@ -1,7 +1,7 @@
 import { and, desc, eq, isNull } from 'drizzle-orm'
 import type { AnyPgColumn } from 'drizzle-orm/pg-core'
 import { check, consent, measurement, organization, programVersion } from '../../../db/schema.ts'
-import { sessionsOf } from '../../../services/history.ts'
+import { activitiesOf, sessionsOf } from '../../../services/history.ts'
 import { hasStorage } from '../../../services/storage.ts'
 
 /** Tutto ciò che serve al telefono per lavorare offline. Le note private del coach non ci sono. */
@@ -17,6 +17,7 @@ export default clientHandler({}, async ({ tx, organizationId, clientId }) => {
       .from(check).where(mine(check)).orderBy(desc(check.dueOn)).limit(30),
     measurements: (await tx.select({ id: measurement.id, kind: measurement.kind, value: measurement.value, measuredOn: measurement.measuredOn }).from(measurement).where(mine(measurement)).orderBy(measurement.measuredOn))
       .map(m => ({ ...m, value: String(Number(m.value)) })),
+    activities: await activitiesOf(tx, organizationId, clientId),
     consents: await tx.select({ kind: consent.kind, textVersion: consent.textVersion, grantedAt: consent.grantedAt }).from(consent).where(and(mine(consent), isNull(consent.revokedAt))),
     photosAvailable: hasStorage(),
   }

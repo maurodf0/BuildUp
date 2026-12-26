@@ -8,6 +8,7 @@ public class MainActivity extends BridgeActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        registerPlugin(HealthHistoryPlugin.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
         // Evita il lampo bianco all'avvio con il tema scuro.

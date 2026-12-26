@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /** Dati sulla salute e foto: si chiede prima, spiegando a cosa servono e come ritirare il consenso. */
-const props = defineProps<{ kind: 'health' | 'photos' }>()
+const props = defineProps<{ kind: 'health' | 'photos' | 'import' }>()
 const emit = defineEmits<{ granted: [] }>()
 const { granted, busy, error, set } = useConsent(props.kind)
 async function accept() { if (await set(true)) emit('granted') }

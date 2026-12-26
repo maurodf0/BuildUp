@@ -129,6 +129,33 @@ describe('check, consenso e privacy', () => {
     expect((await team.trainee.call('PUT', '/api/v1/client/measurements', { id: newId(), kind: 'waist', value: '80', measuredOn: '2026-12-25' })).status).toBe(403)
   })
 
+  it('importa da Health Connect senza doppioni e senza toccare i pesi scritti a mano', async () => {
+    const { trainee, coach, clientId } = team
+    const start = Date.UTC(2024, 4, 1, 17)
+    const run = { externalId: 'hc-1', kind: 'running', startedAt: start, endedAt: start + 1_800_000, source: 'com.google.android.apps.fitness' }
+    const body = { weights: [{ measuredOn: '2024-05-01', value: '80.2' }, { measuredOn: '2024-05-02', value: '80' }], activities: [run] }
+    expect((await trainee.call('POST', '/api/v1/client/health', body)).status).toBe(403)
+    await trainee.ok('POST', '/api/v1/client/consents', { kind: 'health', granted: true, textVersion: '1' })
+    await trainee.ok('POST', '/api/v1/client/consents', { kind: 'import', granted: true, textVersion: '1' })
+    await trainee.ok('PUT', '/api/v1/client/measurements', { id: newId(), kind: 'weight', value: '79', measuredOn: '2024-05-02' })
+    for (let i = 0; i < 2; i++) await trainee.ok('POST', '/api/v1/client/health', body)
+    // Una correzione nell'app di origine aggiorna ciò che era importato.
+    await trainee.ok('POST', '/api/v1/client/health', { weights: [{ measuredOn: '2024-05-01', value: '81' }], activities: [{ ...run, endedAt: start + 2_400_000 }] })
+    const seen = async () => {
+      const d = await coach.ok('GET', `/api/v1/clients/${clientId}`)
+      return { activities: d.activities, weights: d.measurements.filter((m: any) => m.measuredOn.startsWith('2024')).map((m: any) => [m.measuredOn, Number(m.value)]) }
+    }
+    expect(await seen()).toMatchObject({ activities: [{ kind: 'running', endedAt: start + 2_400_000 }], weights: [['2024-05-01', 81], ['2024-05-02', 79]] })
+    expect((await trainee.ok('GET', '/api/v1/client/state')).activities).toHaveLength(1)
+    expect((await trainee.ok('GET', '/api/v1/account/export')).activities).toHaveLength(1)
+    expect((await trainee.call('POST', '/api/v1/client/health', { weights: [{ measuredOn: '2024-05-01', value: '9000' }], activities: [] })).status).toBe(400)
+
+    // Eliminare toglie solo ciò che era importato.
+    await trainee.ok('DELETE', '/api/v1/client/health')
+    expect(await seen()).toEqual({ activities: [], weights: [['2024-05-02', 79]] })
+    expect((await trainee.call('POST', '/api/v1/client/health', body)).status).toBe(403)
+  })
+
   it('le note private non arrivano mai al cliente', async () => {
     await team.coach.ok('PATCH', `/api/v1/clients/${team.clientId}`, { privateNote: 'riservatissimo' })
     for (const path of ['client/state', 'account/export', 'me']) expect((await team.trainee.call('GET', `/api/v1/${path}`)).text).not.toContain('riservatissimo')

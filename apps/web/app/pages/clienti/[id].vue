@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import type { CheckAnswers, CheckQuestion, DaySnapshot, LoggedSet } from '@buildup/shared'
-import { bestSet, daySlots } from '@buildup/shared'
+import type { Activity, CheckAnswers, CheckQuestion, DaySnapshot, LoggedSet } from '@buildup/shared'
+import { bestSet, daySlots, sourceName } from '@buildup/shared'
 import { useDebounceFn } from '@vueuse/core'
 
 interface Session { id: string, dayId: string, snapshot: DaySnapshot, slots: Record<string, { note?: string, substituteId?: string }>, startedAt: number, endedAt: number | null, status: string, sets: LoggedSet[] }
@@ -15,6 +15,7 @@ interface Detail {
   programs: { id: string, name: string, draftRev: number, publishedRev: number | null, endsOn: string | null, updatedAt: string }[]
   sessions: Session[]
   checks: Check[]
+  activities: Activity[]
   measurements: { id: string, kind: string, value: string, measuredOn: string }[]
 }
 const VIEWS = ['panoramica', 'schede', 'storico', 'progressi', 'check', 'note'] as const
@@ -55,6 +56,7 @@ const lifts = computed(() => {
 })
 const chosen = ref<string>()
 const lift = computed(() => lifts.value.find(l => l.id === chosen.value) ?? lifts.value[0])
+const shownActivities = ref(10)
 const measures = computed(() => [...Map.groupBy(data.value?.measurements ?? [], m => m.kind)].map(([kind, list]) => ({ kind, points: list.map(m => ({ at: new Date(`${m.measuredOn}T12:00`).getTime(), value: Number(m.value) })) })))
 
 const { data: photos, error: photosError, execute: loadPhotos } = useFetch<{ id: string, pose: string, takenOn: string, url: string }[]>(`/api/v1/clients/${id}/photos`, { key: `photos-${id}`, immediate: false, default: () => [] })
@@ -204,7 +206,7 @@ const pendingChecks = computed(() => data.value?.checks.filter(c => c.submittedA
           </div>
 
           <div v-else-if="view === 'progressi'" class="space-y-12">
-            <EmptyState v-if="!lift && !measures.length && !photos.length" :title="t('client.noProgress')" :text="t('client.noProgressText')" />
+            <EmptyState v-if="!lift && !measures.length && !photos.length && !data.activities.length" :title="t('client.noProgress')" :text="t('client.noProgressText')" />
             <section v-if="lift" class="grid gap-8 lg:grid-cols-[minmax(0,17rem)_minmax(0,1fr)]">
               <div>
                 <h2 class="text-lg font-semibold text-highlighted mb-2">{{ t('client.records') }}</h2>
@@ -221,6 +223,12 @@ const pendingChecks = computed(() => data.value?.checks.filter(c => c.submittedA
             <section v-if="measures.length">
               <h2 class="text-lg font-semibold text-highlighted mb-4">{{ t('client.measures') }}</h2>
               <div class="grid gap-10 lg:grid-cols-2"><LineChart v-for="m in measures" :key="m.kind" :date="date" :decimal="decimal" :points="m.points" :label="t(`measure.${m.kind}`)" :unit="m.kind === 'weight' ? 'kg' : 'cm'" /></div>
+            </section>
+            <section v-if="data.activities.length" class="max-w-3xl">
+              <h2 class="text-lg font-semibold text-highlighted">{{ t('client.activities') }}</h2>
+              <p class="mb-2 text-sm text-muted">{{ t('client.activitiesText') }}</p>
+              <ul><li v-for="a in data.activities.slice(0, shownActivities)" :key="a.externalId" class="num flex flex-wrap items-baseline gap-x-4 border-b border-default py-2.5"><span class="flex-1 min-w-32 font-medium text-highlighted">{{ t(`activity.${a.kind}`) }}</span><span>{{ t('client.minutes', { n: Math.max(1, Math.round((a.endedAt - a.startedAt) / 60_000)) }) }}</span><span class="w-28 text-right text-muted">{{ date(a.startedAt) }}</span><span class="w-32 truncate text-right text-sm text-muted">{{ sourceName(a.source) }}</span></li></ul>
+              <UButton v-if="data.activities.length > shownActivities" class="mt-2 -ml-2" variant="ghost" color="neutral" @click="shownActivities += 40">{{ t('client.moreActivities') }}</UButton>
             </section>
             <section v-if="photos.length || photosError">
               <h2 class="text-lg font-semibold text-highlighted mb-3">{{ t('client.photos') }}</h2>

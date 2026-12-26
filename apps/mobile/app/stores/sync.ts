@@ -32,6 +32,7 @@ export const useSyncStore = defineStore('sync', () => {
       if (end === 'synced') {
         await account.loadExtras()
         await useWorkoutStore().refresh()
+        void useHealthStore().pull()
       }
       else if (end === 'waiting') schedule(RETRY_CHECK)
     }

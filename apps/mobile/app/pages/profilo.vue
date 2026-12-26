@@ -14,7 +14,8 @@ const saveState = useSaveState()
 const colorMode = useColorMode()
 const health = useConsent('health')
 const photos = useConsent('photos')
-const consents = [{ kind: 'health' as const, ...health }, { kind: 'photos' as const, ...photos }]
+const imports = useConsent('import')
+const consents = [{ kind: 'health' as const, ...health }, { kind: 'photos' as const, ...photos }, ...hasHealth() ? [{ kind: 'import' as const, ...imports }] : []]
 const error = ref('')
 const busy = ref('')
 const leaving = ref(false)
@@ -86,7 +87,7 @@ const row = 'flex items-center justify-between gap-4 min-h-16 py-2 border-t bord
           <h2 id="privacy" class="mb-1 text-xl font-semibold text-highlighted">{{ t('profile.privacy') }}</h2>
           <div v-for="c in consents" :key="c.kind" :class="row">
             <span class="flex-1"><span class="block text-lg font-medium text-highlighted">{{ t(`consent.${c.kind}.short`) }}</span><span class="block text-sm text-muted">{{ c.error.value || t(c.granted.value ? 'consent.on' : 'consent.off') }}</span></span>
-            <USwitch size="xl" :model-value="c.granted.value" :disabled="c.busy.value" :aria-label="t(`consent.${c.kind}.short`)" class="p-3 -mr-3" @update:model-value="c.set($event)" />
+            <USwitch size="xl" :model-value="c.granted.value" :disabled="c.busy.value" :aria-label="t(`consent.${c.kind}.short`)" class="p-3 -mr-3" @update:model-value="c.kind === 'import' && !$event ? navigateTo('/progressi?sezione=attivita&scollega=1') : c.set($event)" />
           </div>
           <button type="button" class="w-full text-left" :class="row" :disabled="!!busy" @click="exportData"><span><span class="block text-lg font-medium text-highlighted">{{ t('profile.export') }}</span><span class="block text-sm text-muted">{{ t('profile.exportText') }}</span></span><UIcon :name="busy === 'export' ? 'i-lucide-loader-circle' : 'i-lucide-download'" class="size-5 text-muted" :class="{ 'animate-spin': busy === 'export' }" /></button>
           <button type="button" class="w-full text-left" :class="row" @click="deleting = true"><span class="text-lg font-medium text-error">{{ t('profile.delete') }}</span><UIcon name="i-lucide-chevron-right" class="size-5 text-muted" /></button>

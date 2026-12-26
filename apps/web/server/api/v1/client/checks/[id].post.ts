@@ -19,7 +19,7 @@ export default clientHandler({ params: idParams, body: z.object({ answers: check
   const weight = Object.values(body.answers).find(a => a.kind === 'weight')
   if (weight) {
     await tx.insert(measurement).values({ id: randomUUID(), organizationId, clientId, kind: 'weight', value: weight.value, measuredOn: today })
-      .onConflictDoUpdate({ target: [measurement.clientId, measurement.kind, measurement.measuredOn], set: { value: weight.value } })
+      .onConflictDoUpdate({ target: [measurement.clientId, measurement.kind, measurement.measuredOn], set: { value: weight.value, source: null } })
   }
   if (found.everyDays) {
     const dueOn = new Date(Date.now() + found.everyDays * 86_400_000).toISOString().slice(0, 10)

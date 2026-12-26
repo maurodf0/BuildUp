@@ -241,7 +241,10 @@
     "yourReply": "La tua risposta",
     "withdraw": "Ritira",
     "privateNote": "Note private",
-    "privateHelp": "Le vedi solo tu. Non compaiono nell'app né nell'esportazione dei dati del cliente."
+    "privateHelp": "Le vedi solo tu. Non compaiono nell'app né nell'esportazione dei dati del cliente.",
+    "activities": "Attività da altre app",
+    "moreActivities": "Mostra altre",
+    "activitiesText": "Importate dal cliente con Health Connect. Non contano come allenamenti della scheda."
   },
   "pose": {
     "front": "Fronte",
@@ -482,5 +485,27 @@
     "text": "Conferma il tuo indirizzo email: serve a recuperare l'accesso.",
     "send": "Manda di nuovo il link",
     "sent": "Email inviata. Controlla anche lo spam."
+  },
+  "activity": {
+    "strength": "Forza",
+    "walking": "Camminata",
+    "running": "Corsa",
+    "cycling": "Bici",
+    "swimming": "Nuoto",
+    "hiit": "HIIT",
+    "yoga": "Yoga",
+    "pilates": "Pilates",
+    "rowing": "Canottaggio",
+    "elliptical": "Ellittica",
+    "stairs": "Scale",
+    "hiking": "Escursione",
+    "dancing": "Danza",
+    "skiing": "Sci e snowboard",
+    "climbing": "Arrampicata",
+    "team": "Sport di squadra",
+    "racket": "Sport con racchetta",
+    "martial": "Arti marziali e boxe",
+    "stretching": "Stretching",
+    "other": "Altra attività"
   }
 }

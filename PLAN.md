@@ -257,7 +257,7 @@ Recupero 1:24          -15   +15   Salta
 | Editor lento con schede grandi | Prova con 12 settimane × 6 giorni prima di completare la fase 4 |
 
 ### Da provare solo su telefono reale
-Notifica a schermo spento, chiusura forzata, modalità aereo, permesso allarmi, risparmio energetico, tastiera decimale, uso con una mano, Keychain/Keystore, VoiceOver e TalkBack.
+Notifica a schermo spento, chiusura forzata, modalità aereo, permesso allarmi, risparmio energetico, tastiera decimale, Health Connect (permessi, storico, dati reali), uso con una mano, Keychain/Keystore, VoiceOver e TalkBack.
 
 ### Da verificare con un legale
 Nulla in questo piano equivale a una dichiarazione di conformità.
@@ -271,6 +271,7 @@ Nulla in questo piano equivale a una dichiarazione di conformità.
 8. Moduli privacy degli store.
 9. Segnalazioni tecniche degli errori: partono senza identificativi, ma vanno citate nell'informativa.
 10. Diritti sui contenuti della libreria e sui video dei coach.
+11. Peso e attività letti da Health Connect: testo del consenso, base giuridica e rispetto delle regole di Google per i dati sanitari.
 
 ## 10. Decisioni aperte
 
