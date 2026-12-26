@@ -1,7 +1,8 @@
 import { ApiError } from '~/db/sync'
 import type { Api } from '~/db/sync'
 
-const TIMEOUT = 20_000
+/** Il server gratuito si addormenta e impiega circa un minuto a ripartire. */
+const TIMEOUT = 75_000
 /** Il token viaggia solo nell'intestazione, mai nell'indirizzo. */
 export function createApi(options: { url: () => string, token: () => string | null, onToken: (token: string) => void }): Api {
   return {
