@@ -2,7 +2,7 @@
 import { useElementSize } from '@vueuse/core'
 
 /** Andamento di una misura sola nel tempo. Tabella equivalente per chi non vede il grafico. */
-const props = defineProps<{ points: { at: number, value: number }[], label: string, unit: string, date: (at: number) => string, decimal: (value: string) => string }>()
+const props = defineProps<{ points: { at: number, value: number }[], label: string, unit: string, date: (at: number) => string, decimal: (value: string) => string, /** Estremi fissi, per le scale da 1 a 10. */ domain?: [number, number], legend?: string }>()
 const svg = useTemplateRef<SVGSVGElement>('svg')
 const { width } = useElementSize(svg)
 // Il disegno segue la larghezza reale: il testo degli assi non rimpicciolisce sul telefono.
@@ -18,13 +18,14 @@ const scale = computed(() => {
   const step = [1, 2, 2.5, 5, 10].map(m => m * base).find(s => s >= raw)!
   const from = Math.floor(low / step) * step
   const ticks = [from]
+  if (props.domain) ticks.splice(0, 1, props.domain[0], (props.domain[0] + props.domain[1]) / 2, props.domain[1])
   while (ticks.at(-1)! < high || ticks.length < 3) ticks.push(Number((ticks.at(-1)! + step).toFixed(4)))
   const first = props.points[0]!.at
   const span = props.points.at(-1)!.at - first
   return {
     ticks,
     x: (at: number) => PAD.left + (span ? (at - first) / span : 0.5) * (W.value - PAD.left - PAD.right),
-    y: (v: number) => H - PAD.bottom - (v - from) / (ticks.at(-1)! - from) * (H - PAD.top - PAD.bottom),
+    y: (v: number) => H - PAD.bottom - (v - ticks[0]!) / (ticks.at(-1)! - ticks[0]!) * (H - PAD.top - PAD.bottom),
   }
 })
 const dots = computed(() => props.points.map(p => ({ ...p, x: scale.value.x(p.at), y: scale.value.y(p.value) })))
@@ -37,14 +38,14 @@ function track(e: PointerEvent) {
   const x = (e.clientX - box.left) / box.width * W.value
   active.value = dots.value.reduce((best, d, i) => Math.abs(d.x - x) < Math.abs(dots.value[best]!.x - x) ? i : best, 0)
 }
-const text = (v: number) => `${props.decimal(String(Math.round(v * 100) / 100))} ${props.unit}`
+const text = (v: number) => `${props.decimal(String(Math.round(v * 100) / 100))} ${props.unit}`.trim()
 </script>
 
 <template>
   <figure>
     <figcaption class="flex items-baseline justify-between gap-3 mb-1">
       <span class="font-medium text-highlighted">{{ label }}</span>
-      <span class="num text-sm text-muted"><strong class="text-highlighted text-base">{{ text(shown.value) }}</strong> {{ date(shown.at) }}</span>
+      <span class="num shrink-0 whitespace-nowrap text-sm text-muted"><strong class="text-highlighted text-base">{{ text(shown.value) }}</strong> {{ date(shown.at) }}</span>
     </figcaption>
     <svg ref="svg" :viewBox="`0 0 ${W} ${H}`" class="w-full h-50 touch-pan-y overflow-visible" aria-hidden="true" @pointermove="track" @pointerleave="active = undefined">
       <defs><linearGradient :id="id" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="var(--tone-glow)" stop-opacity=".35" /><stop offset="1" stop-color="var(--tone-glow)" stop-opacity="0" /></linearGradient></defs>

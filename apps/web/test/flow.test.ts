@@ -156,6 +156,28 @@ describe('check, consenso e privacy', () => {
     expect((await trainee.call('POST', '/api/v1/client/health', body)).status).toBe(403)
   })
 
+  it('obiettivo calorico: il cliente vede quello in vigore, il coach anche i precedenti', async () => {
+    const { trainee, coach, clientId } = team
+    const path = `/api/v1/clients/${clientId}/nutrition`
+    const target = { kcal: 2100, protein: 130, carbs: 240, fat: 68, note: 'Proteine in ogni pasto' }
+    const seen = async () => (await trainee.ok('GET', '/api/v1/client/state')).nutrition
+    expect(await seen()).toBeNull()
+    await coach.ok('PUT', path, target)
+    expect(await seen()).toMatchObject(target)
+    // Correggere la nota non crea un nuovo obiettivo; cambiare i numeri sì.
+    await coach.ok('PUT', path, { ...target, note: 'Bevi di più' })
+    await Promise.all([1900, 1950].map(kcal => coach.ok('PUT', path, { ...target, kcal })))
+    const { nutrition } = await coach.ok('GET', `/api/v1/clients/${clientId}`)
+    expect(nutrition).toHaveLength(3)
+    expect(nutrition.filter((n: any) => n.until === null)).toHaveLength(1)
+    expect(nutrition.at(-1)).toMatchObject({ kcal: 2100, note: 'Bevi di più' })
+    expect((await coach.call('PUT', path, { ...target, kcal: 200 })).status).toBe(400)
+    expect((await trainee.call('PUT', path, target)).status).toBe(403)
+    await coach.ok('DELETE', path)
+    expect(await seen()).toBeNull()
+    expect((await trainee.ok('GET', '/api/v1/account/export')).nutrition).toHaveLength(3)
+  })
+
   it('le note private non arrivano mai al cliente', async () => {
     await team.coach.ok('PATCH', `/api/v1/clients/${team.clientId}`, { privateNote: 'riservatissimo' })
     for (const path of ['client/state', 'account/export', 'me']) expect((await team.trainee.call('GET', `/api/v1/${path}`)).text).not.toContain('riservatissimo')

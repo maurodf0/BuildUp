@@ -24,7 +24,7 @@ class Server implements Api {
   async call<T>(_: string, path: string, body?: unknown): Promise<T> {
     if (this.down) throw new ApiError(0, 'network')
     if (path.endsWith('/state')) {
-      return structuredClone({ coach: 'Marta', program, sessions: [...this.sessions.values()], checks: [], measurements: [], activities: [], consents: [], photosAvailable: false }) as T
+      return structuredClone({ coach: 'Marta', program, sessions: [...this.sessions.values()], checks: [], measurements: [], activities: [], nutrition: null, consents: [], photosAvailable: false }) as T
     }
     const results = (body as { operations: SyncOperation[] }).operations.map((op) => {
       const outcome = this.outcomes.get(op.opId) ?? this.apply(op)

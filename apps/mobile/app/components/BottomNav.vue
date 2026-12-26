@@ -4,6 +4,7 @@ const { t } = useI18n()
 const open = useState('open-checks', () => 0)
 const items = computed(() => [
   { to: '/', icon: 'i-lucide-dumbbell', label: t('nav.today') },
+  { to: '/calorie', icon: 'i-lucide-flame', label: t('nav.calories') },
   { to: '/progressi', icon: 'i-lucide-trending-up', label: t('nav.progress') },
   { to: '/check', icon: 'i-lucide-clipboard-check', label: t('nav.checks'), badge: open.value },
   { to: '/profilo', icon: 'i-lucide-user-round', label: t('nav.profile') },

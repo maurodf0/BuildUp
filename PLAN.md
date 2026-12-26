@@ -272,6 +272,7 @@ Nulla in questo piano equivale a una dichiarazione di conformità.
 9. Segnalazioni tecniche degli errori: partono senza identificativi, ma vanno citate nell'informativa.
 10. Diritti sui contenuti della libreria e sui video dei coach.
 11. Peso e attività letti da Health Connect: testo del consenso, base giuridica e rispetto delle regole di Google per i dati sanitari.
+12. Calorie e macronutrienti indicati dal coach: in Italia i piani alimentari personalizzati sono riservati a medici, dietisti e biologi nutrizionisti. Chiarire fin dove può spingersi un personal trainer, la responsabilità di BUILDUP e il testo degli avvisi.
 
 ## 10. Decisioni aperte
 

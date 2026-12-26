@@ -1,24 +1,9 @@
 <script setup lang="ts">
-import type { Activity, CheckAnswers, CheckQuestion, DaySnapshot, LoggedSet } from '@buildup/shared'
 import { bestSet, daySlots, sourceName } from '@buildup/shared'
 import { useDebounceFn } from '@vueuse/core'
 
-interface Session { id: string, dayId: string, snapshot: DaySnapshot, slots: Record<string, { note?: string, substituteId?: string }>, startedAt: number, endedAt: number | null, status: string, sets: LoggedSet[] }
-interface Check { id: string, name: string, questions: CheckQuestion[], dueOn: string, everyDays: number | null, answers: CheckAnswers | null, submittedAt: string | null, reply: string | null, repliedAt: string | null }
-interface Detail {
-  id: string
-  name: string
-  goal: string
-  privateNote: string
-  archivedAt: string | null
-  joined: boolean
-  programs: { id: string, name: string, draftRev: number, publishedRev: number | null, endsOn: string | null, updatedAt: string }[]
-  sessions: Session[]
-  checks: Check[]
-  activities: Activity[]
-  measurements: { id: string, kind: string, value: string, measuredOn: string }[]
-}
-const VIEWS = ['panoramica', 'schede', 'storico', 'progressi', 'check', 'note'] as const
+type Session = ClientSession
+const VIEWS = ['panoramica', 'schede', 'storico', 'progressi', 'calorie', 'check', 'note'] as const
 type View = typeof VIEWS[number]
 
 const { t } = useI18n()
@@ -26,9 +11,12 @@ const route = useRoute()
 const id = String(route.params.id)
 const { attempt } = useErrors()
 const { relative, date, longDate, set: setText, decimal } = useWhen()
-const { data, error, status, refresh } = useFetch<Detail>(`/api/v1/clients/${id}`, { key: `client-${id}` })
+const { data, error, status, refresh } = useFetch<ClientDetail>(`/api/v1/clients/${id}`, { key: `client-${id}` })
 useRootTone(() => toneOf(id))
 const view = computed<View>(() => VIEWS.find(v => v === route.query.vista) ?? 'panoramica')
+/** Sul telefono le sezioni scorrono: quella aperta deve restare in vista. */
+const tabs = useTemplateRef<HTMLElement>('tabs')
+watch([view, tabs], () => tabs.value?.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'center' }), { flush: 'post' })
 const inviting = ref(route.query.invita === '1')
 const programming = ref(false)
 const deleting = ref(false)
@@ -39,10 +27,11 @@ const setsOf = (s: Session, slotId: string) => s.sets.filter(x => x.slotId === s
 const minutes = (s: Session) => s.endedAt ? Math.max(1, Math.round((s.endedAt - s.startedAt) / 60_000)) : undefined
 const doneOf = (s: Session) => Object.fromEntries(daySlots(s.snapshot.day).map(x => [x.id, setsOf(s, x.id).length]))
 const openSession = ref(typeof route.query.sessione === 'string' ? route.query.sessione : undefined)
+watch(() => route.query.sessione, (v) => { if (typeof v === 'string') openSession.value = v })
 
 /* Progressi: la serie migliore di ogni allenamento, per esercizio. */
 const lifts = computed(() => {
-  const found = new Map<string, { id: string, name: string, points: { at: number, value: number }[], best: LoggedSet, bestAt: number }>()
+  const found = new Map<string, ClientLift>()
   for (const s of [...data.value?.sessions ?? []].reverse()) {
     for (const [exerciseId, sets] of Map.groupBy(s.sets.filter(x => x.weightKg !== null), x => x.exerciseId)) {
       const best = bestSet(sets)!
@@ -54,7 +43,8 @@ const lifts = computed(() => {
   }
   return [...found.values()].sort((a, b) => b.points.length - a.points.length)
 })
-const chosen = ref<string>()
+const chosen = ref(typeof route.query.esercizio === 'string' ? route.query.esercizio : undefined)
+watch(() => route.query.esercizio, (v) => { if (typeof v === 'string') chosen.value = v })
 const lift = computed(() => lifts.value.find(l => l.id === chosen.value) ?? lifts.value[0])
 const shownActivities = ref(10)
 const measures = computed(() => [...Map.groupBy(data.value?.measurements ?? [], m => m.kind)].map(([kind, list]) => ({ kind, points: list.map(m => ({ at: new Date(`${m.measuredOn}T12:00`).getTime(), value: Number(m.value) })) })))
@@ -76,18 +66,6 @@ async function sendRequest() {
     requesting.value = false
     await refresh()
   }
-}
-const replies = reactive<Record<string, string>>({})
-const reply = (c: Check) => attempt(async () => { await $fetch(`/api/v1/checks/${c.id}/reply` as string, { method: 'POST', body: { reply: replies[c.id] } }); await refresh() })
-const withdraw = (c: Check) => attempt(async () => { await $fetch(`/api/v1/checks/${c.id}` as string, { method: 'DELETE' }); await refresh() })
-function answer(c: Check, q: CheckQuestion) {
-  const a = c.answers?.[q.id]
-  if (!a || a.value === '') return '–'
-  if (a.kind === 'scale') return t('checks.outOfTen', { n: a.value })
-  if (a.kind === 'yesno') return t(a.value ? 'state.yes' : 'state.no')
-  if (a.kind === 'weight') return `${decimal(a.value)} kg`
-  if (a.kind === 'photos') return t('checks.photosSent', { n: a.value.length }, a.value.length)
-  return a.value
 }
 
 /* Dati e note: si salvano da soli. */
@@ -116,8 +94,6 @@ const menu = computed(() => [[
   { label: t('client.edit'), icon: 'i-lucide-pencil', onSelect: () => navigateTo({ query: { vista: 'note' } }) },
   { label: t(data.value?.archivedAt ? 'client.restore' : 'client.archive'), icon: 'i-lucide-archive', onSelect: () => patch({ archived: !data.value?.archivedAt }) },
 ], [{ label: t('client.delete'), icon: 'i-lucide-trash-2', color: 'error' as const, onSelect: () => { deleting.value = true } }]])
-const current = computed(() => data.value?.programs[0])
-const lastSession = computed(() => data.value?.sessions[0])
 const pendingChecks = computed(() => data.value?.checks.filter(c => c.submittedAt && !c.repliedAt).length ?? 0)
 </script>
 
@@ -142,7 +118,7 @@ const pendingChecks = computed(() => data.value?.checks.filter(c => c.submittedA
       <PageState :pending="status === 'pending'" :error="error" :has-data="!!data" @retry="refresh()">
         <template v-if="data">
           <p v-if="data.archivedAt" class="mb-4 text-muted">{{ t('client.archivedText') }}</p>
-          <nav :aria-label="t('client.views')" class="-mx-5 px-5 overflow-x-auto border-b border-default mb-7">
+          <nav ref="tabs" :aria-label="t('client.views')" class="-mx-5 px-5 overflow-x-auto border-b border-default mb-7">
             <ul class="flex gap-6 w-max">
               <li v-for="v in VIEWS" :key="v" class="relative">
                 <NuxtLink :to="{ query: v === 'panoramica' ? {} : { vista: v } }" replace :aria-current="v === view ? 'page' : undefined" class="flex items-center gap-1.5 min-h-11 font-medium border-b-2 -outline-offset-2" :class="v === view ? 'border-primary text-highlighted' : 'border-transparent text-muted hover:text-highlighted'">
@@ -153,26 +129,7 @@ const pendingChecks = computed(() => data.value?.checks.filter(c => c.submittedA
             </ul>
           </nav>
 
-          <div v-if="view === 'panoramica'" class="grid gap-x-14 gap-y-9 lg:grid-cols-2">
-            <section>
-              <h2 class="text-lg font-semibold text-highlighted mb-2">{{ t('client.program') }}</h2>
-              <template v-if="current">
-                <NuxtLink :to="`/schede/${current.id}`" class="font-semibold text-(--selected-text) hover:underline underline-offset-4">{{ current.name }}</NuxtLink>
-                <p class="text-muted">{{ t(current.publishedRev === null ? 'program.draft' : current.publishedRev === current.draftRev ? 'program.published' : 'program.changed') }}<template v-if="current.endsOn">, {{ t('today.ends', { when: relative(current.endsOn) }) }}</template></p>
-              </template>
-              <EmptyState v-else class="!py-2" :title="t('client.noProgram')" :text="t('client.noProgramText')"><UButton icon="i-lucide-plus" @click="programming = true">{{ t('client.newProgram') }}</UButton></EmptyState>
-            </section>
-            <section>
-              <h2 class="text-lg font-semibold text-highlighted mb-2">{{ t('client.lastWorkout') }}</h2>
-              <NuxtLink v-if="lastSession" :to="{ query: { vista: 'storico', sessione: lastSession.id } }" class="block max-w-sm group" @click="openSession = lastSession.id">
-                <p class="font-semibold text-(--selected-text) group-hover:underline underline-offset-4">{{ lastSession.snapshot.day.name }}</p>
-                <p class="text-muted mb-3">{{ relative(lastSession.startedAt) }}<template v-if="minutes(lastSession)">, {{ t('client.minutes', { n: minutes(lastSession) }) }}</template></p>
-                <WorkoutStack :day="lastSession.snapshot.day" :done="doneOf(lastSession)" class="text-(--ui-primary)" />
-              </NuxtLink>
-              <p v-else class="text-muted">{{ t(data.joined ? 'today.neverTrained' : 'client.notJoined') }}</p>
-            </section>
-            <section v-if="lift && lift.points.length > 1" class="lg:col-span-2 max-w-3xl"><LineChart :date="date" :decimal="decimal" :points="lift.points" :label="lift.name" unit="kg" /></section>
-          </div>
+          <ClientOverview v-if="view === 'panoramica'" :data="data" :lifts="lifts" @program="programming = true" />
 
           <div v-else-if="view === 'schede'">
             <EmptyState v-if="!data.programs.length" :title="t('client.noProgram')" :text="t('client.noProgramText')"><UButton icon="i-lucide-plus" @click="programming = true">{{ t('client.newProgram') }}</UButton></EmptyState>
@@ -239,27 +196,9 @@ const pendingChecks = computed(() => data.value?.checks.filter(c => c.submittedA
             </section>
           </div>
 
-          <div v-else-if="view === 'check'">
-            <UButton v-if="!data.archivedAt" icon="i-lucide-plus" class="mb-6" @click="openRequest">{{ t('client.requestCheck') }}</UButton>
-            <EmptyState v-if="!data.checks.length" :title="t('client.noChecks')" :text="t('client.noChecksText')" />
-            <article v-for="c in data.checks" :key="c.id" class="border-b border-default py-5 max-w-3xl">
-              <div class="flex flex-wrap items-baseline justify-between gap-x-4">
-                <h2 class="font-semibold text-highlighted">{{ c.name }}</h2>
-                <p class="text-sm text-muted">{{ c.submittedAt ? t('client.submitted', { when: relative(c.submittedAt) }) : t('client.due', { when: relative(c.dueOn) }) }}</p>
-              </div>
-              <template v-if="c.answers">
-                <dl class="mt-3 grid sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-x-8 gap-y-2">
-                  <template v-for="q in c.questions" :key="q.id"><dt class="text-muted">{{ q.label }}</dt><dd class="num font-medium text-highlighted whitespace-pre-wrap max-sm:mb-2">{{ answer(c, q) }}</dd></template>
-                </dl>
-                <div v-if="c.reply" class="mt-4 rounded-xl bg-(--selected) text-(--selected-text) p-4"><p class="text-sm">{{ t('client.yourReply') }}</p><p class="whitespace-pre-wrap font-medium">{{ c.reply }}</p></div>
-                <form v-else class="mt-4 space-y-2" @submit.prevent="reply(c)">
-                  <UTextarea v-model="replies[c.id]" :aria-label="t('client.reply')" :placeholder="t('client.reply')" autoresize :rows="2" class="w-full" maxlength="4000" required />
-                  <UButton type="submit" icon="i-lucide-send">{{ t('client.sendReply') }}</UButton>
-                </form>
-              </template>
-              <UButton v-else class="mt-2 -ml-2" variant="ghost" color="neutral" @click="withdraw(c)">{{ t('client.withdraw') }}</UButton>
-            </article>
-          </div>
+          <ClientNutrition v-else-if="view === 'calorie'" :key="data.nutrition[0]?.since" :data="data" @saved="refresh()" />
+
+          <ClientChecks v-else-if="view === 'check'" :data="data" @request="openRequest" @changed="refresh()" />
 
           <div v-else class="max-w-2xl space-y-6">
             <div class="grid sm:grid-cols-2 gap-4">

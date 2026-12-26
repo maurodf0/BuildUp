@@ -344,8 +344,8 @@ export function createRepository(db: SqlDriver) {
       }
       statements.push({ sql: 'DELETE FROM remote_check' })
       for (const c of state.checks) statements.push({ sql: 'INSERT INTO remote_check (id, data) VALUES (?, ?)', params: [c.id, JSON.stringify(c)] })
-      const { coach, measurements, activities, consents, photosAvailable } = state
-      statements.push(metaStatement('remote', JSON.stringify({ coach, measurements, activities, consents, photosAvailable })), metaStatement('syncedAt', String(Date.now())))
+      const { coach, measurements, activities, nutrition, consents, photosAvailable } = state
+      statements.push(metaStatement('remote', JSON.stringify({ coach, measurements, activities, nutrition, consents, photosAvailable })), metaStatement('syncedAt', String(Date.now())))
       await db.transaction(statements)
     },
 
@@ -390,9 +390,10 @@ export function createRepository(db: SqlDriver) {
       }
       return [...lifts.values()].sort((a, b) => b.points.length - a.points.length || a.name.localeCompare(b.name))
     },
-    async completedSince(at: number): Promise<number> {
-      const [row] = await db.query<{ n: number }>(`SELECT count(*) AS n FROM workout_session WHERE status = 'completed' AND started_at >= ?`, [at])
-      return row!.n
+    /** Quando sono iniziati gli allenamenti conclusi, dal più vecchio. */
+    async completedAt(since: number): Promise<number[]> {
+      const rows = await db.query<{ at: number }>(`SELECT started_at AS at FROM workout_session WHERE status = 'completed' AND started_at >= ? ORDER BY started_at`, [since])
+      return rows.map(r => r.at)
     },
 
     /** Uscita dall'account o dall'esempio: sul telefono non resta nulla. */

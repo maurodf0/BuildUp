@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { measurementKindSchema, newId, parseDecimal, stepDecimal } from '@buildup/shared'
+import { rhythm, measurementKindSchema, newId, parseDecimal, stepDecimal } from '@buildup/shared'
 import type { MeasurementKind } from '@buildup/shared'
 import type { Lift } from '~/db/repository'
 
@@ -15,13 +15,22 @@ const tabs = computed(() => account.mode === 'account' ? TABS.filter(x => x === 
 
 /* Carichi */
 const lifts = shallowRef<Lift[]>([])
-const month = ref(0)
-const chosen = ref<string>()
-const lift = computed(() => lifts.value.find(l => l.exerciseId === chosen.value) ?? lifts.value[0])
+const times = shallowRef<number[]>([])
+const month = computed(() => times.value.filter(at => at >= Date.now() - 30 * 86_400_000).length)
+const weeks = computed(() => rhythm(times.value, 5))
+const picked = ref<string>()
+const lift = computed(() => lifts.value.find(l => l.exerciseId === picked.value) ?? lifts.value[0])
+const chosen = computed({ get: () => lift.value?.exerciseId, set: (v) => { picked.value = v } })
+const sinceFirst = (list: { at: number, value: number }[], unit: string) => {
+  const change = Math.round((list.at(-1)!.value - list[0]!.value) * 100) / 100
+  if (list.length < 2) return t('progress.first')
+  return change ? t('progress.since', { change: `${format.signed(change)} ${unit}`, date: format.shortDay(list[0]!.at) }) : t('progress.sinceSame', { date: format.shortDay(list[0]!.at) })
+}
+const records = computed(() => lifts.value.map(l => ({ id: l.exerciseId, label: l.name, value: `${format.decimal(l.best.weightKg!)} × ${l.best.amount}`, detail: sinceFirst(l.points, 'kg'), values: l.points.map(p => p.value) })))
 async function load() {
   const db = await $database()
   lifts.value = await db.lifts()
-  month.value = await db.completedSince(Date.now() - 30 * 86_400_000)
+  times.value = await db.completedAt(Date.now() - 40 * 86_400_000)
 }
 watch(() => sync.syncedAt, load, { immediate: true })
 
@@ -86,24 +95,23 @@ useTone(() => undefined)
 
 <template>
   <div class="flex-1 flex flex-col">
-    <PageField :title="t('nav.progress')" :done="{}"><p class="num">{{ t('progress.month', { n: month }, month) }}</p></PageField>
-    <main class="flex-1 w-full mx-auto max-w-xl px-5 pb-8 -mt-10">
+    <PageField :title="t('nav.progress')" :done="{}">
+      <p class="num">{{ t('progress.month', { n: month }, month) }}</p>
+      <div class="mt-5 space-y-1.5" aria-hidden="true">
+        <div class="grid grid-cols-7 gap-1.5 text-center text-xs font-medium uppercase"><span v-for="d in weeks[0]" :key="d.at">{{ format.weekday(d.at) }}</span></div>
+        <div v-for="week in weeks" :key="week[0]!.at" class="grid grid-cols-7 gap-1.5"><span v-for="d in week" :key="d.at" class="h-5 rounded-md" :class="[d.count ? 'bg-white' : d.state === 'future' ? 'bg-white/10' : 'bg-white/25', { 'ring-2 ring-white': d.state === 'today' }]" /></div>
+      </div>
+    </PageField>
+    <main class="flex-1 w-full mx-auto max-w-xl px-5 pb-8 -mt-7">
       <div v-if="tabs.length > 1" role="group" :aria-label="t('nav.progress')" class="flex p-1 mb-6 rounded-full bg-muted">
-        <button v-for="x in tabs" :key="x" type="button" :aria-pressed="tab === x" class="flex-1 h-12 rounded-full font-semibold transition-colors duration-150" :class="tab === x ? 'tone-button text-white' : 'text-toned'" @click="tab = x">{{ t(`progress.${x}`) }}</button>
+        <button v-for="x in tabs" :key="x" type="button" :aria-pressed="tab === x" class="flex-1 min-w-0 h-12 rounded-full text-[0.9375rem] font-semibold transition-colors duration-150" :class="tab === x ? 'tone-button text-white' : 'text-toned'" @click="tab = x">{{ t(`progress.${x}`) }}</button>
       </div>
 
       <template v-if="tab === 'lifts'">
         <template v-if="lift">
           <LineChart :key="lift.exerciseId" :points="lift.points" :label="lift.name" unit="kg" :date="format.shortDay" :decimal="format.decimal" />
           <h2 class="mt-8 mb-1 text-xl font-semibold text-highlighted">{{ t('progress.records') }}</h2>
-          <ul>
-            <li v-for="l in lifts" :key="l.exerciseId" class="border-t border-default first:border-0">
-              <button type="button" :aria-pressed="l === lift" class="-mx-3 w-[calc(100%+1.5rem)] px-3 min-h-16 flex items-center justify-between gap-4 text-left rounded-2xl" :class="l === lift ? 'bg-(--selected) text-(--selected-text)' : 'text-highlighted active:bg-muted'" @click="chosen = l.exerciseId">
-                <span class="text-lg font-medium leading-snug">{{ l.name }}</span>
-                <span class="num shrink-0 text-right"><span class="block text-lg font-bold">{{ format.decimal(l.best.weightKg!) }} × {{ l.best.amount }}</span><span class="block text-sm opacity-85">{{ format.shortDay(l.bestAt) }}</span></span>
-              </button>
-            </li>
-          </ul>
+          <TrendPicker v-model="chosen" :items="records" />
         </template>
         <div v-else class="py-4"><h2 class="text-xl font-semibold text-highlighted">{{ t('progress.none') }}</h2><p class="mt-1 text-toned">{{ t('progress.noneText') }}</p></div>
       </template>
@@ -114,6 +122,7 @@ useTone(() => undefined)
         </div>
         <LineChart v-if="points.length" :key="kind" :points="points" :label="t(`measure.${kind}`)" :unit="unit" :date="format.shortDay" :decimal="format.decimal" />
         <p v-else class="py-6 text-toned">{{ t('progress.noMeasure') }}</p>
+        <p v-if="points.length > 1" class="num mt-2 text-lg font-semibold text-highlighted">{{ sinceFirst(points, unit) }}</p>
         <UButton class="mt-6" size="xl" block icon="i-lucide-plus" :label="t('progress.add')" @click="open" />
       </ConsentGate>
 

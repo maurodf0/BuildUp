@@ -5,6 +5,9 @@ export function useWhen() {
   const language = computed(() => localeProperties.value.language ?? 'it-IT')
   const midnight = (v: Date) => new Date(v).setHours(0, 0, 0, 0)
   const date = (v: string | number) => new Intl.DateTimeFormat(language.value, { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(v))
+  const shortDate = (v: string | number) => new Intl.DateTimeFormat(language.value, { day: 'numeric', month: 'short' }).format(new Date(v))
+  const number = (v: number) => new Intl.NumberFormat(language.value, { maximumFractionDigits: 1, useGrouping: 'always' }).format(v)
+  const signed = (v: number) => new Intl.NumberFormat(language.value, { maximumFractionDigits: 2, signDisplay: 'exceptZero' }).format(v)
   const longDate = (v: string | number) => new Intl.DateTimeFormat(language.value, { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(v))
   const relative = (v: string | number) => {
     const days = Math.round((midnight(new Date(v)) - midnight(new Date())) / 86_400_000)
@@ -22,7 +25,7 @@ export function useWhen() {
     }
     return groups.map(g => `${g.weightKg === null ? '' : `${decimal(g.weightKg)} × `}${g.amounts.join('/')}`).join(', ')
   }
-  return { sets, language, date, longDate, relative, time, decimal, set }
+  return { shortDate, number, signed, sets, language, date, longDate, relative, time, decimal, set }
 }
 /** Data di oggi nel fuso di chi guarda, come AAAA-MM-GG. */
 export const isoDay = (v = new Date()) => `${v.getFullYear()}-${String(v.getMonth() + 1).padStart(2, '0')}-${String(v.getDate()).padStart(2, '0')}`

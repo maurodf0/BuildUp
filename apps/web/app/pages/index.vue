@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { rhythm } from '@buildup/shared'
 import type { Day } from '@buildup/shared'
 
 interface Person { id: string, name: string }
@@ -8,12 +9,21 @@ interface Today {
   idle: (Person & { lastWorkoutAt: string | null })[]
   trained: { id: string, clientId: string, name: string, day: Day, done: Record<string, number>, startedAt: string, status: string }[]
   checks: { id: string, clientId: string, name: string, title: string, submittedAt: string }[]
+  rhythm: (Person & { times: number[] })[]
   expiring: { id: string, clientId: string, name: string, title: string, endsOn: string }[]
 }
 const { t } = useI18n()
-const { longDate, relative, time } = useWhen()
+const { date, longDate, relative, time } = useWhen()
 const { data, error, status, refresh } = useFetch<Today>('/api/v1/today', { key: 'today' })
 const todays = computed(() => data.value?.trained.filter(s => isoDay(new Date(s.startedAt)) === isoDay()) ?? [])
+/** Due settimane di tutti, prima chi si è allenato di meno: è da lì che conviene guardare. */
+const people = computed(() => (data.value?.rhythm ?? []).map((p) => {
+  const weeks = rhythm(p.times, 2)
+  const [last, now] = weeks.map(w => w.reduce((n, d) => n + d.count, 0)) as [number, number]
+  return { ...p, weeks, last, now }
+}).sort((a, b) => a.now + a.last - b.now - b.last))
+const weekTotal = computed(() => people.value.reduce((n, p) => n + p.now, 0))
+const allPeople = ref(false)
 const todo = computed(() => data.value ? data.value.checks.length + data.value.idle.length + data.value.expiring.length + data.value.waiting.length : 0)
 const total = (s: Today['trained'][number]) => s.day.blocks.flatMap(b => b.slots).reduce((n, x) => n + x.sets, 0)
 const count = (s: Today['trained'][number]) => Object.values(s.done).reduce((n, x) => n + x, 0)
@@ -58,6 +68,21 @@ const row = 'group flex items-center gap-3 min-h-14 py-2 -mx-3 px-3 rounded-xl h
                   </NuxtLink>
                 </li>
               </ul>
+              <section v-if="people.length" class="mt-11" aria-labelledby="rhythm">
+                <div class="flex flex-wrap items-baseline justify-between gap-x-4 mb-3"><h2 id="rhythm" class="text-lg font-semibold text-highlighted">{{ t('today.rhythm') }}</h2><p class="num text-sm text-muted">{{ t('today.weekTotal', { n: weekTotal }, weekTotal) }}</p></div>
+                <ul>
+                  <li v-for="p in allPeople ? people : people.slice(0, 8)" :key="p.id">
+                    <NuxtLink :to="`/clienti/${p.id}`" :class="row" class="flex-wrap sm:flex-nowrap">
+                      <PersonBadge :id="p.id" :name="p.name" />
+                      <span class="min-w-0 flex-1"><span class="block font-medium text-highlighted truncate">{{ p.name }}</span><span class="num block text-sm text-muted">{{ t('today.compare', { now: p.now, last: p.last }) }}</span></span>
+                      <span :data-tone="toneOf(p.id)" class="flex gap-3 max-sm:w-full max-sm:pl-12" aria-hidden="true">
+                        <span v-for="w in p.weeks" :key="w[0]!.at" class="flex gap-1"><span v-for="d in w" :key="d.at" :title="date(d.at)" class="size-4 rounded-[5px]" :class="[d.count ? 'bg-(--ui-primary)' : d.state === 'future' ? 'bg-muted' : 'bg-accented', { 'outline-2 outline-offset-1 outline-(--ui-border-accented)': d.state === 'today' }]" /></span>
+                      </span>
+                    </NuxtLink>
+                  </li>
+                </ul>
+                <UButton v-if="people.length > 8 && !allPeople" class="mt-1 -ml-2" variant="ghost" color="neutral" @click="allPeople = true">{{ t('today.showAll', { n: people.length }) }}</UButton>
+              </section>
             </section>
 
             <div class="space-y-9">

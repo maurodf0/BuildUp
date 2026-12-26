@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { sourceName } from '@buildup/shared'
+import { sourceName, weekly } from '@buildup/shared'
+import type { ActivityKind } from '@buildup/shared'
 
 /** Attività di altre app, lette da Health Connect. */
 const { t } = useI18n()
@@ -9,6 +10,8 @@ const problem = useProblem()
 const format = useFormat()
 const activities = computed(() => account.extras?.activities ?? [])
 const minutes = (a: { startedAt: number, endedAt: number }) => Math.max(1, Math.round((a.endedAt - a.startedAt) / 60_000))
+const bars = computed(() => weekly(activities.value.map(a => ({ at: a.startedAt, value: minutes(a) })), 8))
+const ICONS: Partial<Record<ActivityKind, string>> = { strength: 'i-lucide-dumbbell', walking: 'i-lucide-footprints', running: 'i-lucide-footprints', hiking: 'i-lucide-mountain', cycling: 'i-lucide-bike', swimming: 'i-lucide-waves', rowing: 'i-lucide-waves', skiing: 'i-lucide-snowflake', climbing: 'i-lucide-mountain', hiit: 'i-lucide-timer' }
 const shown = ref(20)
 // Dal profilo si arriva qui per scollegare: ritirare il consenso ed eliminare i dati è un passo solo.
 const forgetting = ref(useRoute().query.scollega === '1')
@@ -64,10 +67,12 @@ onBeforeUnmount(() => document.removeEventListener('visibilitychange', recheck))
     <UButton class="mt-4" size="xl" block variant="soft" :label="t('boot.retry')" @click="health.pull(true)" />
   </section>
 
+  <WeekBars v-if="bars.some(b => b.value)" class="mt-7" :bars="bars" :label="t('health.weekly')" unit="min" :date="format.shortDay"><span>{{ t('health.thisWeek') }}</span></WeekBars>
   <h2 v-if="activities.length" class="mt-8 mb-1 text-xl font-semibold text-highlighted">{{ t('health.list') }}</h2>
   <ul v-if="activities.length">
-    <li v-for="a in activities.slice(0, shown)" :key="a.externalId" class="flex items-center justify-between gap-4 min-h-16 py-2 border-t border-default first:border-0">
-      <span class="min-w-0"><span class="block text-lg font-medium text-highlighted">{{ t(`activity.${a.kind}`) }}</span><span class="block text-sm text-muted truncate">{{ sourceName(a.source) }}</span></span>
+    <li v-for="a in activities.slice(0, shown)" :key="a.externalId" class="flex items-center gap-4 min-h-18 py-2">
+      <span class="size-12 shrink-0 rounded-2xl bg-(--selected) text-(--selected-text) grid place-items-center"><UIcon :name="ICONS[a.kind] ?? 'i-lucide-activity'" class="size-6" /></span>
+      <span class="flex-1 min-w-0"><span class="block text-lg font-medium text-highlighted">{{ t(`activity.${a.kind}`) }}</span><span class="block text-sm text-muted truncate">{{ sourceName(a.source) }}</span></span>
       <span class="num shrink-0 text-right"><span class="block text-lg font-semibold text-highlighted">{{ t('health.minutes', { n: minutes(a) }) }}</span><span class="block text-sm text-muted">{{ format.shortDay(a.startedAt) }}</span></span>
     </li>
   </ul>

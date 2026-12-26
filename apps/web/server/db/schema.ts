@@ -242,6 +242,19 @@ export const activity = pgTable('activity', {
   source: text('source').notNull(),
 }, t => [clientKey(t), unique().on(t.clientId, t.externalId), index().on(t.clientId, t.startedAt)])
 
+/** Obiettivo giornaliero di calorie. Ogni modifica chiude il precedente: lo storico resta leggibile accanto al peso. */
+export const nutritionTarget = pgTable('nutrition_target', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  ...clientColumns(),
+  kcal: integer('kcal').notNull(),
+  protein: integer('protein').notNull(),
+  carbs: integer('carbs').notNull(),
+  fat: integer('fat').notNull(),
+  note: text('note').notNull().default(''),
+  createdAt: createdAt(),
+  endedAt: at('ended_at'),
+}, t => [clientKey(t), uniqueIndex().on(t.clientId).where(sql`${t.endedAt} is null`)])
+
 export const photo = pgTable('photo', {
   id: uuid('id').primaryKey(),
   ...clientColumns(),

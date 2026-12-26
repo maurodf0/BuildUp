@@ -29,7 +29,10 @@
     "emptyText": "{coach} sta preparando la tua scheda. Comparirà qui appena pubblicata.",
     "check": "Controlla ora",
     "demo": "Esempio, salvato solo su questo telefono",
-    "week": "Settimana {n} di {total}"
+    "week": "Settimana {n} di {total}",
+    "thisWeek": "Questa settimana",
+    "workouts": "Nessun allenamento | Un allenamento | {n} allenamenti",
+    "sets": "Una serie | {n} serie"
   },
   "workout": {
     "back": "Torna a oggi",
@@ -140,7 +143,8 @@
     "missing": "Allenamento non trovato",
     "back": "Torna a oggi",
     "sets": "{n} serie",
-    "minutes": "in {n} minuto | in {n} minuti"
+    "minutes": "in {n} minuto | in {n} minuti",
+    "volume": "{n} kg sollevati in totale"
   },
   "video": {
     "action": "Video"
@@ -150,7 +154,8 @@
     "today": "Oggi",
     "progress": "Progressi",
     "checks": "Check",
-    "profile": "Profilo"
+    "profile": "Profilo",
+    "calories": "Calorie"
   },
   "sync": {
     "title": "Sincronizzazione",
@@ -261,7 +266,11 @@
     "add": "Aggiungi misura",
     "addText": "Vale per oggi. Una nuova misura nello stesso giorno sostituisce la precedente.",
     "save": "Salva misura",
-    "activity": "Attività"
+    "activity": "Attività",
+    "rhythm": "Ultime 5 settimane",
+    "since": "{change} dal {date}",
+    "sinceSame": "Stabile dal {date}",
+    "first": "Prima misura"
   },
   "measure": {
     "weight": "Peso",
@@ -301,7 +310,13 @@
     "photos": "Nessuna foto | Una foto inviata | {n} foto inviate",
     "missing": "Manca la risposta",
     "incomplete": "Mancano alcune risposte: le trovi segnate.",
-    "send": "Invia"
+    "send": "Invia",
+    "trend": "Il tuo andamento",
+    "trendText": "Si aggiorna a ogni check che invii.",
+    "since": "dal check precedente",
+    "same": "come il check precedente",
+    "history": "{yes} sì su {n}",
+    "lastTime": "L'ultima volta {value}"
   },
   "profile": {
     "demoTitle": "Esempio",
@@ -360,7 +375,9 @@
     "error": {
       "network": "I dati non sono ancora partiti. Riproviamo da soli quando torna la rete.",
       "health": "Health Connect non risponde. Riprova tra poco."
-    }
+    },
+    "weekly": "Minuti per settimana",
+    "thisWeek": "questa settimana"
   },
   "activity": {
     "strength": "Forza",
@@ -383,5 +400,24 @@
     "martial": "Arti marziali e boxe",
     "stretching": "Stretching",
     "other": "Altra attività"
+  },
+  "calories": {
+    "title": "Calorie",
+    "from": "L'obiettivo di ogni giorno, indicato da {coach}",
+    "unit": "kcal al giorno",
+    "grams": "{n} g",
+    "share": "{n}% dell'energia",
+    "macro": {
+      "protein": "Proteine",
+      "carbs": "Carboidrati",
+      "fat": "Grassi"
+    },
+    "noteFrom": "Nota di {coach}",
+    "since": "In vigore dal {date}",
+    "none": "Qui troverai le calorie e i macronutrienti indicati da chi ti allena.",
+    "demo": "L'obiettivo arriva da chi ti allena: nell'esempio non c'è.",
+    "care": "È un promemoria, non una dieta. In gravidanza, con una patologia o un disturbo alimentare, parlane prima con un medico o un dietista.",
+    "today": "Obiettivo di oggi",
+    "kcal": "{n} kcal"
   }
 }

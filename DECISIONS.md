@@ -51,3 +51,9 @@ Scelte minori, prese senza chiedere conferma. Quelle costose da cambiare sono in
 | 2026-12-26 | Un peso importato non sostituisce mai uno scritto a mano nello stesso giorno | Vince ciò che la persona ha inserito |
 | 2026-12-26 | Le attività importate stanno in una tabella a parte e non contano come allenamenti | Non hanno serie né carichi: mescolarle falserebbe storico e record |
 | 2026-12-26 | Importazione con un consenso separato; ritirarlo elimina anche i dati importati | Un solo gesto, senza dati orfani |
+| 2026-12-26 | Obiettivo giornaliero di calorie e macronutrienti, senza pasti, alimenti o diario | Richiesta; i piani alimentari restano fuori dalla prima versione |
+| 2026-12-26 | Ogni modifica dell'obiettivo ne chiude uno e ne apre un altro | Il coach può leggere il peso accanto a ciò che aveva indicato |
+| 2026-12-26 | Sotto 1.200 kcal il pannello avvisa ma non blocca; il minimo accettato è 800 | La responsabilità è del coach, l'avviso deve essere chiaro |
+| 2026-12-26 | Andamenti calcolati dai check già inviati, una serie per domanda | Nessun dato nuovo da raccogliere, funziona anche con lo storico |
+| 2026-12-26 | Nessuna media tra domande diverse di un check | Un 8 di energia e un 8 di stress hanno significati opposti |
+| 2026-12-26 | "Fermo da 4 allenamenti": stesso carico massimo nelle ultime quattro sedute, entro 3 settimane | Segnale semplice da capire e da verificare |

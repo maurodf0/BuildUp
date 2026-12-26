@@ -91,6 +91,10 @@
   --ui-text-dimmed: #6d6a63;
   --selected: color-mix(in oklab, var(--tone) 12%, white);
   --selected-text: color-mix(in oklab, var(--tone) 82%, black);
+  /* Macronutrienti: distinguibili anche con daltonismo, sempre con il nome accanto. */
+  --macro-protein: #2443f5;
+  --macro-carbs: #c98500;
+  --macro-fat: #be1482;
   --rest: #ffe28f;
   --rest-fill: linear-gradient(90deg, #ffa61f, #ffd02e);
   --rest-text: #231900;
@@ -115,6 +119,9 @@
   --ui-text-dimmed: #9a978f;
   --selected: color-mix(in oklab, var(--tone) 48%, #14130f);
   --selected-text: color-mix(in oklab, var(--tone-soft) 45%, white);
+  --macro-protein: #5f7dff;
+  --macro-carbs: #c98500;
+  --macro-fat: #d64c97;
   --rest: #cf9c14;
   --rest-fill: linear-gradient(90deg, #ffab24, #ffd84a);
   --rest-text: #1c1400;

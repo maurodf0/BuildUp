@@ -1,16 +1,30 @@
 <script setup lang="ts">
 import { newId } from '@buildup/shared'
-import type { CheckQuestion } from '@buildup/shared'
+import type { CheckAnswers, CheckQuestion } from '@buildup/shared'
 
+interface Received { id: string, clientId: string, client: string, name: string, dueOn: string, submittedAt: string | null, repliedAt: string | null, questions: CheckQuestion[], answers: CheckAnswers | null }
 interface Template { id: string, name: string, questions: CheckQuestion[] }
 const { t } = useI18n()
 const { attempt } = useErrors()
 const { data, error, status, refresh } = useFetch<Template[]>('/api/v1/check-templates', { key: 'check-templates', default: () => [] })
+const { data: inbox } = useFetch<{ unread: Received[], waiting: Received[], read: Received[] }>('/api/v1/checks', { key: 'checks-inbox', default: () => ({ unread: [], waiting: [], read: [] }) })
+const { relative } = useWhen()
+const groups = computed(() => (['unread', 'waiting', 'read'] as const).map(id => ({ id, list: inbox.value[id] })).filter(g => g.list.length))
+/** Le parole del cliente dicono subito se il check è urgente. */
+const words = (c: Received) => c.questions.map(q => c.answers?.[q.id]).find(a => a?.kind === 'text' && a.value)?.value ?? ''
+/** Domande pronte: un tocco e si aggiungono, poi si possono riscrivere. */
+const READY: [string, CheckQuestion['kind'], string?][] = [['sleep', 'number', 'ore'], ['energy', 'scale'], ['stress', 'scale'], ['hunger', 'scale'], ['plan', 'scale'], ['calories', 'scale'], ['steps', 'number', 'passi'], ['water', 'number', 'litri'], ['pain', 'yesno'], ['weight', 'weight'], ['photos', 'photos'], ['open', 'text']]
+const ready = computed(() => READY.map(([key, kind, unit]) => ({ key, kind, unit, label: t(`checks.ready.${key}.label`) })).filter(r => !form.questions.some(q => q.label === r.label)))
+function addReady(r: { kind: CheckQuestion['kind'], unit?: string, label: string }) {
+  // La riga vuota di un modulo appena aperto lascia il posto alla prima domanda scelta.
+  if (form.questions.length === 1 && !form.questions[0]!.label) form.questions.pop()
+  form.questions.push({ id: newId(), label: r.label, kind: r.kind, required: r.kind === 'scale' || r.kind === 'yesno', ...(r.unit ? { unit: r.unit } : {}) })
+}
 const open = ref(false)
 const busy = ref(false)
 const deleting = ref(false)
 const form = reactive<{ id?: string, name: string, questions: CheckQuestion[] }>({ name: '', questions: [] })
-const KINDS = ['scale', 'text', 'yesno', 'weight', 'photos'] as const
+const KINDS = ['scale', 'number', 'text', 'yesno', 'weight', 'photos'] as const
 const question = (): CheckQuestion => ({ id: newId(), label: '', kind: 'scale', required: true })
 function start(template?: Template) {
   Object.assign(form, { id: template?.id, name: template?.name ?? '', questions: template ? JSON.parse(JSON.stringify(template.questions)) : [question()] })
@@ -34,7 +48,17 @@ async function remove() {
 <template>
   <div class="px-5 md:px-8 xl:px-12 pb-12 max-w-5xl">
     <PageHead :title="t('nav.checks')"><UButton icon="i-lucide-plus" @click="start()">{{ t('checks.add') }}</UButton></PageHead>
-    <p class="text-muted max-w-prose mb-4">{{ t('checks.text') }}</p>
+    <section v-for="g in groups" :key="g.id" class="mb-9">
+      <h2 class="mb-1 text-lg font-semibold text-highlighted">{{ t(`checks.group.${g.id}`) }}</h2>
+      <NuxtLink v-for="c in g.list" :key="c.id" :to="`/clienti/${c.clientId}?vista=check`" class="group flex items-center gap-3 min-h-14 py-2 -mx-3 px-3 rounded-xl hover:bg-muted transition-colors duration-100">
+        <PersonBadge :id="c.clientId" :name="c.client" />
+        <span class="min-w-0 flex-1"><span class="block font-medium text-highlighted truncate">{{ c.client }}</span><span class="block text-sm text-muted truncate">{{ c.name }}, {{ c.submittedAt ? relative(c.submittedAt) : t('client.due', { when: relative(c.dueOn) }).toLowerCase() }}</span></span>
+        <span v-if="words(c)" class="hidden md:block flex-1 min-w-0 truncate text-toned">“{{ words(c) }}”</span>
+        <span v-if="g.id === 'unread'" class="text-sm font-semibold text-(--selected-text) group-hover:underline underline-offset-4">{{ t('today.reply') }}</span>
+      </NuxtLink>
+    </section>
+    <h2 class="text-lg font-semibold text-highlighted">{{ t('checks.templates') }}</h2>
+    <p class="text-muted max-w-prose mb-3">{{ t('checks.text') }}</p>
     <PageState :pending="status === 'pending'" :error="error" :has-data="data.length > 0 || status === 'success'" @retry="refresh()">
       <EmptyState v-if="!data.length" :title="t('checks.emptyTitle')" :text="t('checks.emptyText')" />
       <ul v-else>
@@ -56,6 +80,7 @@ async function remove() {
               <UFormField :label="t('checks.question', { n: i + 1 })"><UInput v-model="q.label" class="w-full" required maxlength="200" /></UFormField>
               <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
                 <USelect v-model="q.kind" :items="KINDS.map(k => ({ value: k, label: t(`checks.kind.${k}`) }))" :aria-label="t('checks.kindLabel')" class="w-44" />
+                <UInput v-if="q.kind === 'number'" v-model="q.unit" :aria-label="t('checks.unit')" :placeholder="t('checks.unit')" class="w-28" maxlength="12" />
                 <USwitch v-model="q.required" :label="t('checks.required')" />
                 <div class="ml-auto flex">
                   <UButton variant="ghost" color="neutral" icon="i-lucide-arrow-up" :disabled="i === 0" :aria-label="t('action.moveUp')" @click="move(i, -1)" />
@@ -66,6 +91,10 @@ async function remove() {
             </li>
           </ol>
           <UButton variant="soft" icon="i-lucide-plus" :disabled="form.questions.length >= 30" @click="form.questions.push(question())">{{ t('checks.addQuestion') }}</UButton>
+          <fieldset v-if="ready.length && form.questions.length < 30">
+            <legend class="mb-2 font-medium text-highlighted">{{ t('checks.readyTitle') }}</legend>
+            <div class="flex flex-wrap gap-2"><button v-for="r in ready" :key="r.key" type="button" class="min-h-9 px-3 rounded-full bg-muted text-sm font-medium text-toned hover:bg-(--selected) hover:text-(--selected-text) transition-colors duration-100" @click="addReady(r)">{{ t(`checks.ready.${r.key}.short`) }}</button></div>
+          </fieldset>
         </form>
       </template>
       <template #footer>

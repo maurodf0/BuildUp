@@ -19,6 +19,10 @@ export default coachHandler({}, async ({ tx, organizationId }) => {
     .where(and(eq(workoutSession.organizationId, organizationId), gte(workoutSession.startedAt, new Date(Date.now() - 2 * DAY)), sql`${workoutSession.status} <> 'discarded'`))
     .orderBy(desc(workoutSession.startedAt)).limit(50)
 
+  const recent = await tx.select({ clientId: workoutSession.clientId, startedAt: workoutSession.startedAt }).from(workoutSession)
+    .where(and(eq(workoutSession.organizationId, organizationId), eq(workoutSession.status, 'completed'), gte(workoutSession.startedAt, new Date(Date.now() - 29 * DAY))))
+  const byClient = Map.groupBy(recent, r => r.clientId)
+
   const checks = await tx.select({ id: check.id, clientId: client.id, name: client.name, title: check.name, submittedAt: check.submittedAt })
     .from(check).innerJoin(client, and(eq(client.organizationId, organizationId), eq(client.id, check.clientId)))
     .where(and(eq(check.organizationId, organizationId), isNotNull(check.submittedAt), isNull(check.repliedAt), isNull(client.archivedAt)))
@@ -31,5 +35,6 @@ export default coachHandler({}, async ({ tx, organizationId }) => {
 
   const idle = people.filter(p => p.joined && Date.now() - (p.lastWorkoutAt ?? p.createdAt).getTime() > 7 * DAY)
     .map(p => ({ id: p.id, name: p.name, lastWorkoutAt: p.lastWorkoutAt }))
-  return { clients: people.length, waiting: people.filter(p => !p.joined).map(p => ({ id: p.id, name: p.name })), trained, idle, checks, expiring }
+  return { clients: people.length, waiting: people.filter(p => !p.joined).map(p => ({ id: p.id, name: p.name })), trained, idle, checks, expiring,
+    rhythm: people.filter(p => p.joined).map(p => ({ id: p.id, name: p.name, times: (byClient.get(p.id) ?? []).map(r => r.startedAt.getTime()) })) }
 })

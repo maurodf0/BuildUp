@@ -47,6 +47,7 @@ for (const [index, p] of people.entries()) {
   await coach('PUT', `/api/v1/programs/${programId}/draft`, { baseRev: program.draftRev, draft: program.draft, endsOn })
   await coach('POST', `/api/v1/programs/${programId}/publish`)
   if (!p.join) continue
+  if (index !== 2) await coach('PUT', `/api/v1/clients/${clientId}/nutrition`, { kcal: 2100, protein: 125, carbs: 245, fat: 69, note: 'Distribuisci le proteine nei pasti principali. Nei giorni di riposo resta uguale.' })
   const { code } = await coach<{ code: string }>('POST', `/api/v1/clients/${clientId}/invite`)
   const trainee = person(index + 2)
   await trainee('POST', '/api/auth/sign-up/email', { name: p.name, email: `cliente${index + 1}@example.test`, password: PASSWORD })
@@ -87,7 +88,7 @@ for (const [index, p] of people.entries()) {
   }
   if (p.check === 'answered') {
     const { checks } = await trainee<{ checks: { id: string, questions: { id: string, kind: string }[] }[] }>('GET', '/api/v1/client/state')
-    const values: Record<string, unknown> = { weight: '62.5', scale: 7, yesno: false, text: 'Settimana buona. Il venerdì faccio fatica a finire in un\'ora.' }
+    const values: Record<string, unknown> = { weight: '62.5', scale: 7, number: '7.5', yesno: false, text: 'Settimana buona. Il venerdì faccio fatica a finire in un\'ora.' }
     await trainee('POST', `/api/v1/client/checks/${checks[0]!.id}`, { answers: Object.fromEntries(checks[0]!.questions.map(q => [q.id, { kind: q.kind, value: values[q.kind] }])) })
   }
 }

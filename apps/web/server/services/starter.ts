@@ -20,8 +20,10 @@ const programs: [name: string, days: [name: string, rows: Row[]][]][] = [
 ]
 const questions: Omit<CheckQuestion, 'id'>[] = [
   { label: 'Peso di oggi', kind: 'weight', required: false },
+  { label: 'Quante ore hai dormito in media?', kind: 'number', unit: 'ore', required: false },
   { label: 'Come hai dormito questa settimana?', kind: 'scale', required: true },
   { label: 'Quanta energia avevi in allenamento?', kind: 'scale', required: true },
+  { label: 'Quanto hai seguito la scheda?', kind: 'scale', required: true },
   { label: 'Hai avuto dolori o fastidi?', kind: 'yesno', required: true },
   { label: 'Cosa vuoi dirmi?', kind: 'text', required: false },
 ]

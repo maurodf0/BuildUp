@@ -150,7 +150,11 @@
     "renew": "Rinnova",
     "waiting": "Non ancora nell'app",
     "invite": "Invita",
-    "allDone": "Hai letto e risposto a tutto"
+    "allDone": "Hai letto e risposto a tutto",
+    "rhythm": "Ultime due settimane",
+    "weekTotal": "Nessun allenamento questa settimana | Un allenamento questa settimana | {n} allenamenti questa settimana",
+    "compare": "{now} questa settimana, {last} la scorsa",
+    "showAll": "Mostra tutti ({n})"
   },
   "clients": {
     "add": "Nuovo cliente",
@@ -208,7 +212,8 @@
       "storico": "Storico",
       "progressi": "Progressi",
       "check": "Check",
-      "note": "Dati e note"
+      "note": "Dati e note",
+      "calorie": "Calorie"
     },
     "newProgram": "Nuova scheda",
     "program": "Scheda",
@@ -342,7 +347,8 @@
       "text": "Testo",
       "yesno": "Sì o no",
       "weight": "Peso",
-      "photos": "Foto"
+      "photos": "Foto",
+      "number": "Numero"
     },
     "required": "Obbligatoria",
     "removeQuestion": "Togli la domanda",
@@ -360,6 +366,72 @@
       "7": "Ogni settimana",
       "14": "Ogni 2 settimane",
       "28": "Ogni 4 settimane"
+    },
+    "unit": "Unità",
+    "trend": "Andamento",
+    "average": "Media {n} su {count} check",
+    "yesCount": "{yes} sì su {n}",
+    "waiting": "In attesa",
+    "received": "Ricevuti",
+    "period": "Dal {from}: {workouts}, {sets} serie, {volume} kg sollevati, {minutes} minuti",
+    "periodWorkouts": "nessun allenamento | un allenamento | {n} allenamenti",
+    "versus": "rispetto al check precedente",
+    "templates": "Le tue domande",
+    "group": {
+      "unread": "Da leggere",
+      "waiting": "Non ancora compilati",
+      "read": "Letti di recente"
+    },
+    "readyTitle": "Domande pronte",
+    "ready": {
+      "sleep": {
+        "short": "Ore di sonno",
+        "label": "Quante ore hai dormito in media?"
+      },
+      "energy": {
+        "short": "Energia",
+        "label": "Quanta energia avevi in allenamento?"
+      },
+      "stress": {
+        "short": "Stress",
+        "label": "Quanto è stata stressante la settimana?"
+      },
+      "hunger": {
+        "short": "Fame",
+        "label": "Quanta fame hai avuto?"
+      },
+      "plan": {
+        "short": "Aderenza alla scheda",
+        "label": "Quanto hai seguito la scheda?"
+      },
+      "calories": {
+        "short": "Aderenza alle calorie",
+        "label": "Quanto hai rispettato le calorie?"
+      },
+      "steps": {
+        "short": "Passi al giorno",
+        "label": "Quanti passi hai fatto in media ogni giorno?"
+      },
+      "water": {
+        "short": "Acqua",
+        "label": "Quanta acqua hai bevuto in media ogni giorno?"
+      },
+      "pain": {
+        "short": "Dolori",
+        "label": "Hai avuto dolori o fastidi?"
+      },
+      "weight": {
+        "short": "Peso",
+        "label": "Peso di oggi"
+      },
+      "photos": {
+        "short": "Foto",
+        "label": "Foto dei progressi"
+      },
+      "open": {
+        "short": "Domanda aperta",
+        "label": "Cosa vuoi dirmi?"
+      }
     }
   },
   "settings": {
@@ -507,5 +579,47 @@
     "martial": "Arti marziali e boxe",
     "stretching": "Stretching",
     "other": "Altra attività"
+  },
+  "overview": {
+    "workouts": "Allenamenti, 28 giorni",
+    "volume": "Volume, 28 giorni",
+    "before": "{n} nei 28 giorni prima",
+    "change": "{change} dal {date}",
+    "noWeight": "Nessun peso registrato",
+    "calories": "Calorie al giorno",
+    "setCalories": "Imposta l'obiettivo",
+    "signals": "Da guardare",
+    "unread": "Nessun check da leggere | Un check da leggere | {n} check da leggere",
+    "jump": "{label} Da {from} a {to} su 10",
+    "stalled": "{name}: fermo a {weight} kg da 4 allenamenti",
+    "weekly": "Allenamenti per settimana",
+    "thisWeek": "questa settimana"
+  },
+  "nutrition": {
+    "text": "Il cliente vede questi valori nella sezione Calorie dell'app, anche senza rete.",
+    "emptyText": "Indica calorie e macronutrienti di ogni giorno: il cliente li ritrova nella sezione Calorie dell'app. I valori qui sotto sono solo un esempio da sostituire.",
+    "kcal": "Calorie al giorno",
+    "unit": "kcal al giorno",
+    "macro": {
+      "protein": "Proteine",
+      "carbs": "Carboidrati",
+      "fat": "Grassi"
+    },
+    "short": "{protein} g proteine, {carbs} g carboidrati, {fat} g grassi",
+    "perKilo": "{n} g per kg di peso",
+    "fits": "I macronutrienti danno {energy} kcal: i conti tornano.",
+    "gap": "I macronutrienti danno {energy} kcal ({gap}).",
+    "fill": "Pareggia con i carboidrati",
+    "low": "Meno di {n} kcal al giorno è molto poco per un adulto. Prima di indicarlo serve il parere di un medico o di un dietista.",
+    "note": "Nota per il cliente",
+    "noteHelp": "Facoltativa. Compare sotto i valori.",
+    "send": "Invia all'app",
+    "update": "Aggiorna nell'app",
+    "remove": "Togli dall'app",
+    "removeTitle": "Togliere l'obiettivo?",
+    "removeText": "Il cliente non vedrà più calorie e macronutrienti. Lo storico resta qui.",
+    "legal": "In Italia diete e piani alimentari personalizzati sono riservati a medici, dietisti e biologi nutrizionisti. Qui indichi solo un obiettivo: verifica di poterlo fare con la tua qualifica.",
+    "preview": "Come lo vede il cliente",
+    "history": "Obiettivi precedenti"
   }
 }

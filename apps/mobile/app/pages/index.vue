@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { rhythm, weekStart } from '@buildup/shared'
 import type { Day } from '@buildup/shared'
 
 const store = useWorkoutStore()
@@ -39,6 +40,13 @@ async function enableAndBegin() {
   await begin()
 }
 
+const target = computed(() => account.extras?.nutrition)
+const { $database } = useNuxtApp()
+const times = shallowRef<number[]>([])
+watch(() => [store.today, sync.syncedAt], async () => { times.value = await (await $database()).completedAt(weekStart(Date.now())) }, { immediate: true })
+const days = computed(() => rhythm(times.value, 1)[0]!)
+const trained = computed(() => times.value.length)
+
 onMounted(() => store.loadToday())
 </script>
 
@@ -60,20 +68,34 @@ onMounted(() => store.loadToday())
       </ol>
     </PageField>
     <main class="flex-1 w-full mx-auto max-w-xl px-5 pb-8">
-      <ol class="mt-1" :aria-label="$t('today.exercises')">
-        <li v-for="block in day.blocks" :key="block.id" class="border-t border-default first:border-0 py-3.5">
-          <p v-if="block.slots.length > 1" class="mb-1.5 flex items-center gap-1.5 text-sm text-muted">
+      <section class="mb-7" aria-labelledby="week">
+        <div class="mb-2.5 flex items-baseline justify-between gap-3"><h2 id="week" class="font-semibold text-highlighted">{{ $t('today.thisWeek') }}</h2><p class="text-muted">{{ $t('today.workouts', { n: trained }, trained) }}</p></div>
+        <ol class="grid grid-cols-7 gap-1.5" aria-hidden="true">
+          <li v-for="d in days" :key="d.at" class="h-13 rounded-2xl grid place-items-center text-sm font-semibold uppercase" :class="d.count ? 'tone-button text-white' : d.state === 'today' ? 'ring-2 ring-inset ring-primary text-highlighted' : d.state === 'past' ? 'bg-muted text-toned' : 'bg-muted/50 text-muted'"><UIcon v-if="d.count" name="i-lucide-check" class="size-5" /><template v-else>{{ format.weekday(d.at) }}</template></li>
+        </ol>
+      </section>
+
+      <h2 class="sr-only">{{ $t('today.exercises') }}</h2>
+      <ol class="space-y-5">
+        <li v-for="block in day.blocks" :key="block.id" :class="{ '-mx-3 p-3 rounded-3xl bg-muted': block.slots.length > 1 }">
+          <p v-if="block.slots.length > 1" class="mb-3 flex items-center gap-1.5 text-sm font-medium text-toned">
             <UIcon name="i-lucide-repeat" class="size-4" />{{ $t('superset') }}
           </p>
-          <div v-for="slot in block.slots" :key="slot.id" class="flex items-baseline justify-between gap-4 not-first:mt-2">
-            <span>
-              <span class="block text-lg leading-snug font-medium text-highlighted">{{ exercise(slot.exerciseId).name }}</span>
-              <span v-if="today.bests[slot.exerciseId]" class="num block text-sm text-muted">{{ $t('today.best', { values: format.setValues(today.bests[slot.exerciseId]!, exercise(slot.exerciseId)) }) }}</span>
+          <div v-for="slot in block.slots" :key="slot.id" class="flex items-center gap-4 not-first:mt-4">
+            <SetPile :sets="slot.sets" :done="active?.done[slot.id] ?? 0" />
+            <span class="flex-1 min-w-0">
+              <span class="block text-lg leading-snug font-semibold text-highlighted">{{ exercise(slot.exerciseId).name }}</span>
+              <span v-if="today.bests[slot.exerciseId]" class="num block text-muted">{{ $t('today.best', { values: format.setValues(today.bests[slot.exerciseId]!, exercise(slot.exerciseId)) }) }}</span>
             </span>
-            <span class="num shrink-0 text-lg text-toned">{{ format.target(slot, exercise(slot.exerciseId)) }}</span>
+            <span class="num shrink-0 text-right text-lg font-semibold text-highlighted">{{ format.target(slot, exercise(slot.exerciseId)) }}</span>
           </div>
         </li>
       </ol>
+      <NuxtLink v-if="target" to="/calorie" replace class="mt-7 flex items-center gap-4 min-h-18 px-4 rounded-3xl bg-muted active:brightness-95">
+        <MacroRing :grams="target" class="size-12 shrink-0"><UIcon name="i-lucide-flame" class="size-5 text-toned" /></MacroRing>
+        <span class="flex-1"><span class="block text-sm text-toned">{{ $t('calories.today') }}</span><span class="num block text-lg font-semibold text-highlighted">{{ $t('calories.kcal', { n: format.number(target.kcal) }) }}</span></span>
+        <UIcon name="i-lucide-chevron-right" class="size-5 shrink-0 text-muted" />
+      </NuxtLink>
 
       <NuxtLink
         v-if="today.last && !active" :to="`/riepilogo/${today.last.id}`"

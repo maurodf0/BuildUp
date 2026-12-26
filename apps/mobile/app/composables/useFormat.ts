@@ -8,9 +8,12 @@ export function useFormat() {
   const language = computed(() => localeProperties.value.language ?? 'it-IT')
 
   const decimal = (value: string) => formatDecimal(value, language.value)
+  const number = (value: number) => new Intl.NumberFormat(language.value, { maximumFractionDigits: 1, useGrouping: 'always' }).format(value)
+  const signed = (value: number) => new Intl.NumberFormat(language.value, { maximumFractionDigits: 2, signDisplay: 'exceptZero' }).format(value)
+  const weekday = (at: number) => new Intl.DateTimeFormat(language.value, { weekday: 'narrow' }).format(at)
   const setValues = (set: SetValues, exercise: Exercise) => {
     const amount = exercise.measure === 'seconds' ? t('set.seconds', { n: set.amount }) : String(set.amount)
-    if (set.weightKg !== null) return `${decimal(set.weightKg)} × ${amount}`
+    if (set.weightKg !== null) return `${decimal(set.weightKg)}\u00A0×\u00A0${amount.replaceAll(' ', '\u00A0')}`
     return exercise.measure === 'seconds' ? amount : t('set.reps', { n: set.amount }, set.amount)
   }
   const target = (slot: Slot, exercise: Exercise) => {
@@ -25,5 +28,5 @@ export function useFormat() {
   }
   const shortDay = (at: number) => new Intl.DateTimeFormat(language.value, { day: 'numeric', month: 'short', ...(new Date(at).getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' }) }).format(at)
   const moment = (at: number) => new Intl.DateTimeFormat(language.value, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(at)
-  return { shortDay, moment, decimal, setValues, target, day, daysAgo }
+  return { number, signed, weekday, shortDay, moment, decimal, setValues, target, day, daysAgo }
 }

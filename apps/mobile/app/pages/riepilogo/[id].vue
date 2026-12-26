@@ -39,6 +39,7 @@ function describe(exercise: Exercise, done: LoggedSet[], before: LoggedSet[]) {
 const done = computed(() => Object.fromEntries(daySlots(session.value?.snapshot.day ?? { id: '', name: '', week: 1, estimatedMinutes: 1, blocks: [] })
   .map(s => [s.id, session.value!.sets.filter(d => d.slotId === s.id).length])))
 useTone(() => session.value?.dayId)
+const volume = computed(() => Math.round(session.value?.sets.reduce((n, x) => n + Number(x.weightKg ?? 0) * x.amount, 0) ?? 0))
 const minutes = computed(() => Math.max(1, Math.round(((session.value?.endedAt ?? 0) - (session.value?.startedAt ?? 0)) / 60_000)))
 </script>
 
@@ -48,19 +49,20 @@ const minutes = computed(() => Math.max(1, Math.round(((session.value?.endedAt ?
       <template v-if="session">
         <p class="first-letter:uppercase">{{ format.day(session.startedAt) }}</p>
         <p class="num">{{ $t('recap.sets', { n: session.sets.length }, session.sets.length) }} {{ $t('recap.minutes', { n: minutes }, minutes) }}</p>
+        <p v-if="volume" class="num">{{ $t('recap.volume', { n: format.number(volume) }) }}</p>
         <p class="mt-3 flex items-center gap-1.5"><UIcon :name="saveState.state === 'error' ? 'i-lucide-triangle-alert' : saveState.state === 'saving' ? 'i-lucide-loader-circle' : 'i-lucide-check'" class="size-5" />{{ saveState.label }}</p>
       </template>
     </PageField>
     <main class="flex-1 w-full mx-auto max-w-xl px-5 pb-8">
-      <ul class="mt-1">
-        <li v-for="line in lines" :key="line.key" class="border-t border-default first:border-0 py-3.5">
+      <ul class="space-y-7">
+        <li v-for="line in lines" :key="line.key">
           <div class="flex items-baseline justify-between gap-4">
-            <h2 class="text-lg leading-snug font-medium text-highlighted">{{ line.exercise.name }}</h2>
-            <span v-if="line.change" class="num shrink-0 font-medium text-(--selected-text)">{{ line.change }}</span>
+            <h2 class="text-lg leading-snug font-semibold text-highlighted">{{ line.exercise.name }}</h2>
+            <span v-if="line.change" class="num shrink-0 font-semibold text-(--selected-text)">{{ line.change }}</span>
           </div>
-          <p v-if="line.sets.length" class="num mt-1 flex flex-wrap gap-x-5 text-toned">
-            <span v-for="s in line.sets" :key="s.id">{{ format.setValues(s, line.exercise) }}</span>
-          </p>
+          <ul v-if="line.sets.length" class="num mt-2 flex flex-wrap gap-2">
+            <li v-for="s in line.sets" :key="s.id" class="rounded-xl bg-muted px-3 py-1.5 font-medium text-highlighted">{{ format.setValues(s, line.exercise) }}</li>
+          </ul>
           <p v-else class="mt-1 text-muted">{{ $t('recap.skipped') }}</p>
         </li>
       </ul>
