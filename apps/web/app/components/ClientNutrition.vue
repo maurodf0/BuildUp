@@ -64,7 +64,7 @@ const past = computed(() => props.data.nutrition.filter(n => n.until !== null))
       </figure>
     </form>
     <section v-if="past.length || weight.length > 1" class="grid grid-cols-[minmax(0,1fr)] gap-x-14 gap-y-10 lg:grid-cols-2">
-      <LineChart v-if="weight.length > 1" :date="date" :decimal="decimal" :points="weight" :label="t('measure.weight')" unit="kg" />
+      <LineChart v-if="weight.length > 1" :date="date" :decimal="decimal" :points="weight" :label="t('measure.weight')" :odd="values => t('measure.odd', { values })" unit="kg" />
       <div v-if="past.length">
         <h2 class="mb-2 font-medium text-highlighted">{{ t('nutrition.history') }}</h2>
         <ul><li v-for="n in past" :key="n.since" class="num flex flex-wrap items-baseline justify-between gap-x-4 border-b border-default py-2.5"><span><strong class="text-highlighted">{{ number(n.kcal) }} kcal</strong> <span class="text-sm text-muted">{{ t('nutrition.short', n) }}</span></span><span class="text-sm text-muted">{{ date(n.since) }} – {{ date(n.until!) }}</span></li></ul>

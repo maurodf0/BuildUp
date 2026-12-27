@@ -120,7 +120,7 @@ useTone(() => undefined)
         <div class="-mx-5 px-5 mb-5 flex gap-2 overflow-x-auto" role="group" :aria-label="t('progress.measures')">
           <button v-for="k in KINDS" :key="k" type="button" :aria-pressed="kind === k" class="h-12 px-4 shrink-0 rounded-full font-medium" :class="kind === k ? 'bg-(--selected) text-(--selected-text)' : 'text-toned'" @click="kind = k">{{ t(`measure.${k}`) }}</button>
         </div>
-        <LineChart v-if="points.length" :key="kind" :points="points" :label="t(`measure.${kind}`)" :unit="unit" :date="format.shortDay" :decimal="format.decimal" />
+        <LineChart v-if="points.length" :key="kind" :odd="kind === 'weight' ? values => t('measure.odd', { values }) : undefined" :points="points" :label="t(`measure.${kind}`)" :unit="unit" :date="format.shortDay" :decimal="format.decimal" />
         <p v-else class="py-6 text-toned">{{ t('progress.noMeasure') }}</p>
         <p v-if="points.length > 1" class="num mt-2 text-lg font-semibold text-highlighted">{{ sinceFirst(points, unit) }}</p>
         <UButton class="mt-6" size="xl" block icon="i-lucide-plus" :label="t('progress.add')" @click="open" />

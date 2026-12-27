@@ -31,6 +31,17 @@ export function lastChange(points: TrendPoint[]): number | undefined {
   return Math.round((points.at(-1)!.value - points.at(-2)!.value) * 100) / 100
 }
 
+/** Un peso che si stacca di oltre il 15% da quelli vicini nel tempo è un errore di misura, non un cambiamento. */
+export function splitOddWeights<T extends TrendPoint>(points: T[]): { points: T[], odd: T[] } {
+  const odd = points.filter((p, i) => {
+    const near = [points[i - 2], points[i - 1], points[i + 1], points[i + 2]].filter(x => !!x && Math.abs(x.at - p.at) <= 45 * DAY).map(x => x!.value).sort((a, b) => a - b)
+    if (near.length < 3) return false
+    const middle = near.length % 2 ? near[1]! : (near[1]! + near[2]!) / 2
+    return Math.abs(p.value - middle) / middle > 0.15
+  })
+  return { points: points.filter(p => !odd.includes(p)), odd }
+}
+
 export interface TrainingRecord { startedAt: number, endedAt: number | null, status: string, sets: { weightKg: string | null, amount: number }[] }
 export interface TrainingTotals { workouts: number, sets: number, volume: number, minutes: number }
 /** Allenamenti conclusi in un periodo: `from` escluso, `to` incluso. Il volume conta solo le serie con un carico. */

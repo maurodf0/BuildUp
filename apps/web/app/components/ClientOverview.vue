@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { checkTrends, lastChange, trainingBetween, weekly } from '@buildup/shared'
+import { checkTrends, lastChange, splitOddWeights, trainingBetween, weekly } from '@buildup/shared'
 
 const props = defineProps<{ data: ClientDetail, lifts: ClientLift[] }>()
 defineEmits<{ program: [] }>()
@@ -11,8 +11,9 @@ const month = computed(() => trainingBetween(props.data.sessions, now - 28 * DAY
 const before = computed(() => trainingBetween(props.data.sessions, now - 56 * DAY, now - 28 * DAY))
 const weight = computed(() => measurePoints(props.data.measurements, 'weight'))
 const weightChange = computed(() => {
-  const last = weight.value.at(-1)
-  const old = weight.value.findLast(p => last && p.at <= last.at - 25 * DAY) ?? weight.value[0]
+  const list = splitOddWeights(weight.value).points
+  const last = list.at(-1)
+  const old = list.findLast(p => last && p.at <= last.at - 25 * DAY) ?? list[0]
   return last && old && old !== last ? { change: Math.round((last.value - old.value) * 100) / 100, at: old.at } : undefined
 })
 const target = computed(() => props.data.nutrition.find(n => n.until === null))
@@ -66,7 +67,7 @@ const stat = 'num text-3xl font-bold tracking-tight text-highlighted'
     <div class="grid grid-cols-[minmax(0,1fr)] gap-x-14 gap-y-10 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
       <div class="space-y-10">
         <WeekBars :bars="bars" :label="t('overview.weekly')" :date="shortDate"><span>{{ t('overview.thisWeek') }}</span></WeekBars>
-        <LineChart v-if="weight.length > 1" :date="date" :decimal="decimal" :points="weight" :label="t('measure.weight')" unit="kg" />
+        <LineChart v-if="weight.length > 1" :date="date" :decimal="decimal" :points="weight" :label="t('measure.weight')" :odd="values => t('measure.odd', { values })" unit="kg" />
         <LineChart v-if="lifts[0] && lifts[0].points.length > 1" :date="date" :decimal="decimal" :points="lifts[0].points" :label="lifts[0].name" unit="kg" />
       </div>
       <div class="space-y-9">

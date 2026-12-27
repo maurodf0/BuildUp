@@ -5,7 +5,7 @@ const top = computed(() => Math.max(1, ...props.bars.map(b => b.value)))
 </script>
 
 <template>
-  <figure>
+  <figure class="relative">
     <figcaption class="mb-3 font-medium text-highlighted">{{ label }}</figcaption>
     <div class="flex items-end gap-1.5 h-32" aria-hidden="true">
       <div v-for="(b, i) in bars" :key="b.at" class="flex-1 min-w-0 h-full flex flex-col justify-end items-center gap-1" :title="`${date(b.at)}: ${b.value} ${unit ?? ''}`">
@@ -14,6 +14,7 @@ const top = computed(() => Math.max(1, ...props.bars.map(b => b.value)))
       </div>
     </div>
     <div class="mt-1.5 flex justify-between text-xs text-muted" aria-hidden="true"><span>{{ date(bars[0]!.at) }}</span><slot /></div>
-    <table class="sr-only"><caption>{{ label }}</caption><tbody><tr v-for="b in bars" :key="b.at"><th scope="row">{{ date(b.at) }}</th><td>{{ b.value }} {{ unit }}</td></tr></tbody></table>
+    <!-- Una tabella ignora l'altezza di sr-only: senza il contenitore allungherebbe la pagina di una riga per valore. -->
+    <div class="sr-only"><table><caption>{{ label }}</caption><tbody><tr v-for="b in bars" :key="b.at"><th scope="row">{{ date(b.at) }}</th><td>{{ b.value }} {{ unit }}</td></tr></tbody></table></div>
   </figure>
 </template>

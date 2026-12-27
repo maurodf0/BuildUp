@@ -98,6 +98,15 @@ describe('accettazione 7: un coach non raggiunge i dati di un altro', () => {
     expect((await b.coach.call('POST', `/api/v1/programs/${id}/publish`)).status).toBe(422)
   })
 
+  it('una scheda incollata non può citare un esercizio altrui, e se fallisce non lascia nulla', async () => {
+    const before = await fingerprint(b)
+    const days = structuredClone(b.program.content.days)
+    days[0]!.blocks[0]!.slots[0]!.exerciseId = ids.exercises!
+    const reply = await b.coach.call('POST', '/api/v1/programs', { name: 'x', clientId: null, days, newExercises: [{ id: 'nuovo:0', name: 'Nuovo', measure: 'reps' }] })
+    expect(reply.status).toBe(422)
+    expect(await fingerprint(b)).toBe(before)
+  })
+
   it('un cliente non scrive nella sessione di un altro', async () => {
     const before = await fingerprint(a)
     const { rows: [mine] } = await db.execute<{ session_id: string, id: string }>(sql`select session_id, id from set_log where client_id = ${a.clientId}`)

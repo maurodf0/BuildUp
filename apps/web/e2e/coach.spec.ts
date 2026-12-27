@@ -271,3 +271,42 @@ test('check: domande pronte, numero con unità, invio al cliente', async ({ coac
   await page.goto('/check')
   await expect(page.getByRole('heading', { name: 'Non ancora compilati' })).toBeVisible()
 })
+
+test('incolla la scheda: controllo dei nomi, superserie, esercizio nuovo e salvataggio per il cliente', async ({ coach }) => {
+  const { page, api, clientId } = coach
+  await page.goto(`/clienti/${clientId}`)
+  await page.getByRole('main').getByRole('button', { name: 'Nuova scheda' }).first().click()
+  await page.getByRole('link', { name: /Incolla la scheda/ }).click()
+  await expect(page.getByText('Per Giulia Ferri')).toBeVisible()
+  await page.getByLabel('Testo della scheda').fill('Forza\nGiorno A\nPanca piana con bilanciere 4x8-10 82,5 kg rec 2\'\nA1) Croci ai cavi 3x12\nA2) Mossa di Marta 3x15 rec 60\nGiorno B\nSquat 5x5 100\nBere acqua')
+  await expect(page.getByText('2 giorni e 4 esercizi').last()).toBeVisible()
+  await expect(page.getByText('Non è in libreria')).toBeVisible()
+  await expect(page.getByText('1 riga non letta')).toBeVisible()
+  await page.getByLabel('Esercizio per Squat').click()
+  await page.getByRole('option', { name: 'Front squat' }).first().click()
+  await expect(page.getByLabel('Esercizio per Squat')).toHaveText(/Front squat/)
+  await page.getByRole('button', { name: 'Crea la scheda' }).click()
+  await expect(page.getByLabel('Nome del giorno 2')).toBeVisible()
+  const { draft, clientId: owner } = await (await api.get(`/api/v1/programs/${page.url().split('/').at(-1)}`)).json()
+  expect(owner).toBe(clientId)
+  expect(draft.name).toBe('Forza')
+  expect(draft.days.map((d: { blocks: { restSeconds: number, slots: { load?: string }[] }[] }) => d.blocks.map(b => [b.slots.length, b.restSeconds, b.slots[0]!.load]))).toEqual([[[1, 120, '82.5'], [2, 60, undefined]], [[1, 90, '100']]])
+  expect((await (await api.get('/api/v1/exercises')).json()).filter((e: { own: boolean }) => e.own).map((e: { name: string }) => e.name)).toEqual(['Mossa di Marta'])
+  await page.getByRole('button', { name: 'Pubblica' }).click()
+  await expect(page.getByRole('button', { name: 'Pubblicata' })).toBeDisabled()
+})
+
+test('anni di pesate importate: nessuno spazio vuoto sotto il grafico, e il valore impossibile è segnalato', async ({ coach }) => {
+  const { page, clientId } = coach
+  await page.route(`**/api/v1/clients/${clientId}`, async (route) => {
+    const response = await route.fetch()
+    const measurements = Array.from({ length: 900 }, (_, i) => ({ id: String(i), kind: 'weight', value: i === 500 ? '51' : String(68 + (i % 7) / 10), measuredOn: new Date(Date.UTC(2024, 5, 1 + i)).toISOString().slice(0, 10) }))
+    await route.fulfill({ response, json: { ...await response.json(), measurements } })
+  })
+  for (const view of ['calorie', 'progressi', 'panoramica']) {
+    await page.goto(`/clienti/${clientId}?vista=${view}`)
+    await expect(page.getByText(/Escluso dal grafico.*51 kg/)).toBeVisible()
+    // L'ultimo contenuto visibile deve stare vicino al fondo della pagina.
+    expect(await page.evaluate(() => document.documentElement.scrollHeight), view).toBeLessThan(1900)
+  }
+})

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { carbsToFill, checkQuestionSchema, checkTrends, invalidAnswers, lastChange, macroEnergy, macroShares, nutritionTargetSchema, rhythm, trainingBetween, weekly, weekStart } from '../src/index.ts'
+import { carbsToFill, checkQuestionSchema, checkTrends, invalidAnswers, lastChange, macroEnergy, macroShares, nutritionTargetSchema, rhythm, splitOddWeights, trainingBetween, weekly, weekStart } from '../src/index.ts'
 import type { CheckRecord } from '../src/index.ts'
 
 const at = (month: number, day: number, hour = 18) => new Date(2026, month - 1, day, hour).getTime()
@@ -56,4 +56,12 @@ describe('ritmo degli allenamenti', () => {
     const s = (day: number, status = 'completed') => ({ startedAt: at(10, day), endedAt: at(10, day, 19), status, sets: [{ weightKg: '12.5', amount: 10 }, { weightKg: null, amount: 30 }] })
     expect(trainingBetween([s(1), s(8), s(9), s(10, 'active')], at(10, 1), at(10, 12))).toEqual({ workouts: 2, sets: 4, volume: 250, minutes: 120 })
   })
+})
+
+it('un peso impossibile tra pesi normali viene messo da parte, un calo vero no', () => {
+  const at = (day: number, value: number) => ({ at: day * 86_400_000, value })
+  const wrong = [at(1, 68), at(5, 67.8), at(9, 51), at(12, 67.9), at(15, 68)]
+  expect(splitOddWeights(wrong).odd).toEqual([at(9, 51)])
+  expect(splitOddWeights([at(1, 90), at(60, 85), at(120, 78), at(180, 70)]).odd).toEqual([])
+  expect(splitOddWeights([at(1, 90), at(2, 60)]).odd).toEqual([])
 })

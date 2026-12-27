@@ -1,8 +1,11 @@
 <script setup lang="ts">
+import { splitOddWeights } from '@buildup/shared'
 import { useElementSize } from '@vueuse/core'
 
 /** Andamento di una misura sola nel tempo. Tabella equivalente per chi non vede il grafico. */
-const props = defineProps<{ points: { at: number, value: number }[], label: string, unit: string, date: (at: number) => string, decimal: (value: string) => string, /** Estremi fissi, per le scale da 1 a 10. */ domain?: [number, number], legend?: string }>()
+const props = defineProps<{ points: { at: number, value: number }[], label: string, unit: string, date: (at: number) => string, decimal: (value: string) => string, /** Estremi fissi, per le scale da 1 a 10. */ domain?: [number, number], legend?: string, /** Solo per il peso: i valori impossibili escono dalla linea e si elencano qui sotto. */ odd?: (values: string) => string }>()
+const split = computed(() => props.odd ? splitOddWeights(props.points) : { points: props.points, odd: [] })
+const kept = computed(() => split.value.points)
 const svg = useTemplateRef<SVGSVGElement>('svg')
 const { width } = useElementSize(svg)
 // Il disegno segue la larghezza reale: il testo degli assi non rimpicciolisce sul telefono.
@@ -10,7 +13,7 @@ const W = computed(() => Math.max(240, width.value || 640))
 const H = 200
 const PAD = { left: 44, right: 16, top: 14, bottom: 26 }
 const scale = computed(() => {
-  const values = props.points.map(p => p.value)
+  const values = kept.value.map(p => p.value)
   const low = Math.min(...values)
   const high = Math.max(...values)
   const raw = Math.max((high - low) / 3, high * 0.01, 0.5)
@@ -20,15 +23,15 @@ const scale = computed(() => {
   const ticks = [from]
   if (props.domain) ticks.splice(0, 1, props.domain[0], (props.domain[0] + props.domain[1]) / 2, props.domain[1])
   while (ticks.at(-1)! < high || ticks.length < 3) ticks.push(Number((ticks.at(-1)! + step).toFixed(4)))
-  const first = props.points[0]!.at
-  const span = props.points.at(-1)!.at - first
+  const first = kept.value[0]!.at
+  const span = kept.value.at(-1)!.at - first
   return {
     ticks,
     x: (at: number) => PAD.left + (span ? (at - first) / span : 0.5) * (W.value - PAD.left - PAD.right),
     y: (v: number) => H - PAD.bottom - (v - ticks[0]!) / (ticks.at(-1)! - ticks[0]!) * (H - PAD.top - PAD.bottom),
   }
 })
-const dots = computed(() => props.points.map(p => ({ ...p, x: scale.value.x(p.at), y: scale.value.y(p.value) })))
+const dots = computed(() => kept.value.map(p => ({ ...p, x: scale.value.x(p.at), y: scale.value.y(p.value) })))
 const line = computed(() => dots.value.map((d, i) => `${i ? 'L' : 'M'}${d.x.toFixed(1)} ${d.y.toFixed(1)}`).join(''))
 const active = ref<number>()
 const id = useId()
@@ -42,7 +45,7 @@ const text = (v: number) => `${props.decimal(String(Math.round(v * 100) / 100))}
 </script>
 
 <template>
-  <figure>
+  <figure class="relative">
     <figcaption class="flex items-baseline justify-between gap-3 mb-1">
       <span class="font-medium text-highlighted">{{ label }}</span>
       <span class="num shrink-0 whitespace-nowrap text-sm text-muted"><strong class="text-highlighted text-base">{{ text(shown.value) }}</strong> {{ date(shown.at) }}</span>
@@ -57,9 +60,11 @@ const text = (v: number) => `${props.decimal(String(Math.round(v * 100) / 100))}
       <path :d="line" fill="none" stroke="var(--ui-primary)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" />
       <line v-if="active !== undefined" :x1="shown.x" :x2="shown.x" :y1="PAD.top" :y2="H - PAD.bottom" stroke="var(--ui-border-accented)" />
       <circle :cx="shown.x" :cy="shown.y" r="5" fill="var(--ui-primary)" stroke="var(--ui-bg)" stroke-width="2" />
-      <text :x="PAD.left" :y="H - 6" class="text-[12px]" fill="var(--ui-text-muted)">{{ date(points[0]!.at) }}</text>
-      <text v-if="points.length > 1" :x="W - PAD.right" :y="H - 6" text-anchor="end" class="text-[12px]" fill="var(--ui-text-muted)">{{ date(points.at(-1)!.at) }}</text>
+      <text :x="PAD.left" :y="H - 6" class="text-[12px]" fill="var(--ui-text-muted)">{{ date(kept[0]!.at) }}</text>
+      <text v-if="kept.length > 1" :x="W - PAD.right" :y="H - 6" text-anchor="end" class="text-[12px]" fill="var(--ui-text-muted)">{{ date(kept.at(-1)!.at) }}</text>
     </svg>
-    <table class="sr-only"><caption>{{ label }}</caption><tbody><tr v-for="p in points" :key="p.at"><th scope="row">{{ date(p.at) }}</th><td>{{ text(p.value) }}</td></tr></tbody></table>
+    <!-- Una tabella ignora l'altezza di sr-only: senza il contenitore allungherebbe la pagina di una riga per valore. -->
+    <div class="sr-only"><table><caption>{{ label }}</caption><tbody><tr v-for="p in props.points" :key="p.at"><th scope="row">{{ date(p.at) }}</th><td>{{ text(p.value) }}</td></tr></tbody></table></div>
+    <p v-if="odd && split.odd.length" class="num mt-2 text-sm text-toned">{{ odd(split.odd.map(p => `${text(p.value)} (${date(p.at)})`).join(', ')) }}</p>
   </figure>
 </template>

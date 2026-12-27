@@ -278,7 +278,8 @@
     "chest": "Torace",
     "hips": "Fianchi",
     "arm": "Braccio",
-    "thigh": "Coscia"
+    "thigh": "Coscia",
+    "odd": "Escluso dal grafico perché sembra un errore di misura: {values}"
   },
   "pose": {
     "front": "Fronte",

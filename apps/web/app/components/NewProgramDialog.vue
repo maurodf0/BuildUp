@@ -31,6 +31,7 @@ const row = 'w-full flex items-center gap-3 min-h-12 px-3 -mx-3 rounded-xl text-
       </div>
       <div v-else class="px-3">
         <button type="button" :class="row" :disabled="!!busy" @click="create(undefined)"><UIcon name="i-lucide-plus" class="size-5 text-(--selected-text)" /><span class="font-medium text-highlighted">{{ t('templates.empty') }}</span></button>
+        <NuxtLink :to="{ path: '/schede/incolla', query: client ? { cliente: client.id } : {} }" :class="row" @click="open = false"><UIcon name="i-lucide-clipboard-paste" class="size-5 text-(--selected-text)" /><span><span class="block font-medium text-highlighted">{{ t('paste.title') }}</span><span class="block text-sm text-muted">{{ t('paste.short') }}</span></span></NuxtLink>
         <template v-if="previous?.length">
           <h3 class="mt-4 mb-1 text-sm font-medium text-muted">{{ t('templates.previous') }}</h3>
           <button v-for="p in previous" :key="p.id" type="button" :class="row" :disabled="!!busy" @click="create(p)"><UIcon name="i-lucide-history" class="size-5 text-muted" /><span class="font-medium text-highlighted">{{ p.name }}</span></button>

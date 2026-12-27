@@ -1,8 +1,7 @@
 <script setup lang="ts">
-import { bestSet, daySlots, sourceName } from '@buildup/shared'
+import { bestSet, sourceName } from '@buildup/shared'
 import { useDebounceFn } from '@vueuse/core'
 
-type Session = ClientSession
 const VIEWS = ['panoramica', 'schede', 'storico', 'progressi', 'calorie', 'check', 'note'] as const
 type View = typeof VIEWS[number]
 
@@ -10,7 +9,7 @@ const { t } = useI18n()
 const route = useRoute()
 const id = String(route.params.id)
 const { attempt } = useErrors()
-const { relative, date, longDate, set: setText, decimal } = useWhen()
+const { relative, date, set: setText, decimal } = useWhen()
 const { data, error, status, refresh } = useFetch<ClientDetail>(`/api/v1/clients/${id}`, { key: `client-${id}` })
 useRootTone(() => toneOf(id))
 const view = computed<View>(() => VIEWS.find(v => v === route.query.vista) ?? 'panoramica')
@@ -20,14 +19,6 @@ watch([view, tabs], () => tabs.value?.querySelector('[aria-current]')?.scrollInt
 const inviting = ref(route.query.invita === '1')
 const programming = ref(false)
 const deleting = ref(false)
-
-/* Storico */
-const exerciseIn = (s: Session, slotId: string, exerciseId: string) => s.snapshot.exercises.find(e => e.id === (s.slots[slotId]?.substituteId ?? exerciseId))
-const setsOf = (s: Session, slotId: string) => s.sets.filter(x => x.slotId === slotId).sort((a, b) => a.setIndex - b.setIndex)
-const minutes = (s: Session) => s.endedAt ? Math.max(1, Math.round((s.endedAt - s.startedAt) / 60_000)) : undefined
-const doneOf = (s: Session) => Object.fromEntries(daySlots(s.snapshot.day).map(x => [x.id, setsOf(s, x.id).length]))
-const openSession = ref(typeof route.query.sessione === 'string' ? route.query.sessione : undefined)
-watch(() => route.query.sessione, (v) => { if (typeof v === 'string') openSession.value = v })
 
 /* Progressi: la serie migliore di ogni allenamento, per esercizio. */
 const lifts = computed(() => {
@@ -140,27 +131,7 @@ const pendingChecks = computed(() => data.value?.checks.filter(c => c.submittedA
             </NuxtLink>
           </div>
 
-          <div v-else-if="view === 'storico'">
-            <EmptyState v-if="!data.sessions.length" :title="t('client.noHistory')" :text="t('client.noHistoryText')" />
-            <article v-for="s in data.sessions" :key="s.id" class="border-b border-default">
-              <h2>
-                <button type="button" class="w-full flex items-center gap-4 py-3 text-left hover:bg-muted transition-colors duration-100" :aria-expanded="openSession === s.id" @click="openSession = openSession === s.id ? undefined : s.id">
-                  <UIcon name="i-lucide-chevron-right" class="size-4 text-muted transition-transform duration-150" :class="{ 'rotate-90': openSession === s.id }" />
-                  <span class="flex-1 min-w-0"><span class="block font-semibold text-highlighted">{{ s.snapshot.day.name }}</span><span class="block text-sm font-normal text-muted first-letter:uppercase">{{ longDate(s.startedAt) }}<template v-if="minutes(s)">, {{ t('client.minutes', { n: minutes(s) }) }}</template><template v-if="s.status === 'active'">, {{ t('session.active').toLowerCase() }}</template></span></span>
-                  <WorkoutStack :day="s.snapshot.day" :done="doneOf(s)" small class="hidden sm:block w-28 text-(--ui-primary)" />
-                </button>
-              </h2>
-              <dl v-if="openSession === s.id" class="pb-5 pl-8 space-y-3">
-                <div v-for="slot in daySlots(s.snapshot.day)" :key="slot.id" class="grid sm:grid-cols-[minmax(0,18rem)_1fr] gap-x-6">
-                  <dt class="text-toned">{{ exerciseIn(s, slot.id, slot.exerciseId)?.name }}<span v-if="s.slots[slot.id]?.substituteId" class="block text-sm text-muted">{{ t('client.insteadOf', { name: s.snapshot.exercises.find(e => e.id === slot.exerciseId)?.name }) }}</span></dt>
-                  <dd>
-                    <span class="num flex flex-wrap gap-x-5 font-medium text-highlighted"><span v-for="x in setsOf(s, slot.id)" :key="x.id">{{ setText(x) }}</span><span v-if="!setsOf(s, slot.id).length" class="text-muted font-normal">{{ t('client.skipped') }}</span></span>
-                    <span v-if="s.slots[slot.id]?.note" class="block text-sm text-muted">{{ s.slots[slot.id]!.note }}</span>
-                  </dd>
-                </div>
-              </dl>
-            </article>
-          </div>
+          <ClientHistory v-else-if="view === 'storico'" :data="data" />
 
           <div v-else-if="view === 'progressi'" class="space-y-12">
             <EmptyState v-if="!lift && !measures.length && !photos.length && !data.activities.length" :title="t('client.noProgress')" :text="t('client.noProgressText')" />
@@ -179,7 +150,7 @@ const pendingChecks = computed(() => data.value?.checks.filter(c => c.submittedA
             </section>
             <section v-if="measures.length">
               <h2 class="text-lg font-semibold text-highlighted mb-4">{{ t('client.measures') }}</h2>
-              <div class="grid gap-10 lg:grid-cols-2"><LineChart v-for="m in measures" :key="m.kind" :date="date" :decimal="decimal" :points="m.points" :label="t(`measure.${m.kind}`)" :unit="m.kind === 'weight' ? 'kg' : 'cm'" /></div>
+              <div class="grid gap-10 lg:grid-cols-2"><LineChart v-for="m in measures" :key="m.kind" :date="date" :decimal="decimal" :points="m.points" :odd="m.kind === 'weight' ? values => t('measure.odd', { values }) : undefined" :label="t(`measure.${m.kind}`)" :unit="m.kind === 'weight' ? 'kg' : 'cm'" /></div>
             </section>
             <section v-if="data.activities.length" class="max-w-3xl">
               <h2 class="text-lg font-semibold text-highlighted">{{ t('client.activities') }}</h2>
