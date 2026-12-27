@@ -202,8 +202,10 @@ test('marchio del coach e giorni diversi arrivano nell\'app e restano senza rete
   const { page, context } = await phone(browser)
   await join(page, coach.code)
   await expect.poll(() => page.evaluate(() => document.documentElement.style.getPropertyValue('--tone'))).toBe('#0f766e')
-  await context.setOffline(true)
+  // Sul telefono i file dell'app sono già installati: a mancare è solo il server.
+  await context.route(`${API}/**`, route => route.abort('internetdisconnected'))
   await page.getByRole('link', { name: 'Calorie' }).first().click()
+  await expect(page.getByRole('heading', { name: 'Calorie', level: 1 })).toBeVisible()
   await expect(page.getByText('2.411').first()).toBeVisible()
   const taken = page.getByRole('checkbox', { name: /Creatina/ })
   await taken.click()
