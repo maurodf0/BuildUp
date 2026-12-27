@@ -1,6 +1,6 @@
 import type { Day } from '@buildup/shared'
 import { and, asc, desc, eq, gte, isNotNull, isNull, lte, max, sql } from 'drizzle-orm'
-import { check, client, program, workoutSession } from '../../db/schema.ts'
+import { check, client, lead, program, workoutSession } from '../../db/schema.ts'
 
 const DAY = 86_400_000
 export default coachHandler({}, async ({ tx, organizationId }) => {
@@ -33,8 +33,14 @@ export default coachHandler({}, async ({ tx, organizationId }) => {
     .where(and(eq(program.organizationId, organizationId), isNull(client.archivedAt), lte(program.endsOn, new Date(Date.now() + 7 * DAY).toISOString().slice(0, 10))))
     .orderBy(asc(program.endsOn)).limit(50)
 
+  const soon = new Date(Date.now() + 7 * DAY).toISOString().slice(0, 10)
+  const renewals = await tx.select({ id: client.id, name: client.name, renewsOn: client.renewsOn, phone: client.phone }).from(client)
+    .where(and(eq(client.organizationId, organizationId), isNull(client.archivedAt), lte(client.renewsOn, soon))).orderBy(asc(client.renewsOn)).limit(50)
+  const requests = await tx.select({ id: lead.id, name: lead.name, state: lead.state, nextOn: lead.nextOn, createdAt: lead.createdAt }).from(lead)
+    .where(and(eq(lead.organizationId, organizationId), sql`(${lead.state} = 'new' or (${lead.state} in ('contacted', 'trial') and ${lead.nextOn} <= current_date + 1))`)).orderBy(asc(lead.createdAt)).limit(50)
+
   const idle = people.filter(p => p.joined && Date.now() - (p.lastWorkoutAt ?? p.createdAt).getTime() > 7 * DAY)
     .map(p => ({ id: p.id, name: p.name, lastWorkoutAt: p.lastWorkoutAt }))
-  return { clients: people.length, waiting: people.filter(p => !p.joined).map(p => ({ id: p.id, name: p.name })), trained, idle, checks, expiring,
+  return { clients: people.length, waiting: people.filter(p => !p.joined).map(p => ({ id: p.id, name: p.name })), trained, idle, checks, expiring, renewals, requests,
     rhythm: people.filter(p => p.joined).map(p => ({ id: p.id, name: p.name, times: (byClient.get(p.id) ?? []).map(r => r.startedAt.getTime()) })) }
 })

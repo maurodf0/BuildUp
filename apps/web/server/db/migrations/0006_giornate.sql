@@ -1,0 +1,1 @@
+ALTER TABLE "nutrition_target" ADD COLUMN "plan" jsonb;

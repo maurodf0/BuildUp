@@ -348,7 +348,15 @@
     "leaveAnyway": "Esci e perdi le modifiche",
     "leaveDemo": "Esci dall'esempio",
     "leaveDemoText": "Le serie registrate nell'esempio verranno cancellate.",
-    "leaveDemoAction": "Esci e cancella"
+    "leaveDemoAction": "Esci e cancella",
+    "contact": "Contatta il tuo coach",
+    "link": {
+      "whatsapp": "WhatsApp",
+      "phone": "Telefona",
+      "email": "Email",
+      "instagram": "Instagram",
+      "website": "Sito web"
+    }
   },
   "health": {
     "name": "Health Connect",
@@ -417,8 +425,29 @@
     "since": "In vigore dal {date}",
     "none": "Qui troverai le calorie e i macronutrienti indicati da chi ti allena.",
     "demo": "L'obiettivo arriva da chi ti allena: nell'esempio non c'è.",
-    "care": "È un promemoria, non una dieta. In gravidanza, con una patologia o un disturbo alimentare, parlane prima con un medico o un dietista.",
+    "care": "È un promemoria, non una dieta. In gravidanza, se prendi farmaci, con una patologia o un disturbo alimentare, parlane prima con un medico o un dietista.",
     "today": "Obiettivo di oggi",
-    "kcal": "{n} kcal"
+    "kcal": "{n} kcal",
+    "todayNamed": "Oggi, {name}",
+    "trainingLabel": "Che giornata è oggi",
+    "trainingDay": "Oggi mi alleno",
+    "restDay": "Oggi riposo",
+    "trainedToday": "Allenamento registrato: valgono i valori del giorno on.",
+    "week": "Obiettivo di ogni giorno",
+    "now": "Oggi",
+    "water": "{n} litri d'acqua",
+    "fiber": "{n} g di fibre",
+    "supplements": "Integrazione",
+    "supplementsText": "Tocca quando l'hai preso. Resta solo sul tuo telefono.",
+    "moment": {
+      "wake": "Al risveglio",
+      "breakfast": "A colazione",
+      "meals": "Ai pasti",
+      "before": "Prima dell'allenamento",
+      "during": "Durante l'allenamento",
+      "after": "Dopo l'allenamento",
+      "evening": "Prima di dormire",
+      "any": "Quando preferisci"
+    }
   }
 }

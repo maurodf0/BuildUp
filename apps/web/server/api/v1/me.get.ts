@@ -1,5 +1,6 @@
 import { eq } from 'drizzle-orm'
 import { client, member, organization } from '../../db/schema.ts'
+import { canBrand } from '../../services/profile.ts'
 import { hasMail } from '../../services/mail.ts'
 import { hasStorage } from '../../services/storage.ts'
 
@@ -12,7 +13,7 @@ export default defineEventHandler(async (event) => {
   return {
     user: { id: user.id, name: user.name, email: user.email, emailVerified: user.emailVerified || !hasMail() },
     coach: coach
-      ? { name: coach.organization.name, writable: isWritable(coach.organization), trialEndsAt: coach.organization.trialEndsAt, subscriptionStatus: coach.organization.subscriptionStatus, canUpload: hasStorage() }
+      ? { name: coach.organization.name, writable: isWritable(coach.organization), trialEndsAt: coach.organization.trialEndsAt, subscriptionStatus: coach.organization.subscriptionStatus, canUpload: hasStorage(), canBrand: canBrand(coach.organization), plan: coach.organization.plan, studioAvailable: !!useRuntimeConfig().stripe.studioPriceId }
       : null,
     client: trainee ?? null,
   }

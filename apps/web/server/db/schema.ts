@@ -3,7 +3,8 @@ import {
   boolean, date, foreignKey, index, integer, jsonb, numeric, pgTable, primaryKey, text, timestamp, unique, uniqueIndex, uuid,
 } from 'drizzle-orm/pg-core'
 import type { AnyPgColumn } from 'drizzle-orm/pg-core'
-import type { ActivityKind, CheckAnswers, CheckQuestion, DaySnapshot, ProgramContent, SyncOutcome } from '@buildup/shared'
+import { LEAD_STATES } from '@buildup/shared'
+import type { ActivityKind, CheckAnswers, CheckQuestion, Contact, DaySnapshot, NutritionPlan, ProgramContent, PublicPage, SyncOutcome } from '@buildup/shared'
 
 const at = (name: string) => timestamp(name, { withTimezone: true, mode: 'date' })
 const createdAt = () => at('created_at').notNull().defaultNow()
@@ -60,6 +61,8 @@ export const organization = pgTable('organization', {
   stripeCustomerId: text('stripe_customer_id').unique(),
   subscriptionStatus: text('subscription_status'),
   subscriptionEndsAt: at('subscription_ends_at'),
+  /** Ricavato dal prezzo Stripe. Vuoto durante la prova, che comprende tutto. */
+  plan: text('plan', { enum: ['pro', 'studio'] }),
   /** Campagna di provenienza (parametri utm), senza identificativi della persona. */
   source: text('source'),
   createdAt: createdAt(),
@@ -80,6 +83,10 @@ export const client = pgTable('client', {
   name: text('name').notNull(),
   goal: text('goal').notNull().default(''),
   privateNote: text('private_note').notNull().default(''),
+  phone: text('phone').notNull().default(''),
+  tags: text('tags').array().notNull().default(sql`'{}'::text[]`),
+  /** Fine del periodo concordato con il coach. Solo un promemoria: i pagamenti restano fuori. */
+  renewsOn: date('renews_on', { mode: 'string' }),
   archivedAt: at('archived_at'),
   createdAt: createdAt(),
 }, t => [unique('client_org_id').on(t.organizationId, t.id)])
@@ -251,6 +258,8 @@ export const nutritionTarget = pgTable('nutrition_target', {
   carbs: integer('carbs').notNull(),
   fat: integer('fat').notNull(),
   note: text('note').notNull().default(''),
+  /** Giornate diverse e integrazione. Le colonne qui sopra ne sono il riassunto. */
+  plan: jsonb('plan').$type<NutritionPlan>(),
   createdAt: createdAt(),
   endedAt: at('ended_at'),
 }, t => [clientKey(t), uniqueIndex().on(t.clientId).where(sql`${t.endedAt} is null`)])
@@ -272,6 +281,47 @@ export const consent = pgTable('consent', {
   grantedAt: at('granted_at').notNull().defaultNow(),
   revokedAt: at('revoked_at'),
 }, t => [clientKey(t), uniqueIndex('one_open_consent').on(t.clientId, t.kind).where(sql`revoked_at is null`)])
+
+/** Come il coach si presenta: marchio nell'app, contatti e pagina pubblica. Una riga per organizzazione. */
+export const profile = pgTable('profile', {
+  organizationId: org().primaryKey(),
+  name: text('name').notNull(),
+  accent: text('accent'),
+  /** Immagine incorporata, al massimo 90 kB. */
+  logo: text('logo'),
+  contact: jsonb('contact').$type<Contact>().notNull(),
+  slug: text('slug').unique(),
+  published: boolean('published').notNull().default(false),
+  page: jsonb('page').$type<Omit<PublicPage, 'slug' | 'published'>>().notNull(),
+  updatedAt: at('updated_at').notNull().defaultNow(),
+})
+
+/** Persone interessate. Non sono clienti e non hanno accesso a nulla. */
+export const lead = pgTable('lead', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  organizationId: org(),
+  name: text('name').notNull(),
+  phone: text('phone').notNull().default(''),
+  email: text('email').notNull().default(''),
+  goal: text('goal').notNull().default(''),
+  message: text('message').notNull().default(''),
+  /** Etichetta del link da cui arriva, per esempio "instagram". */
+  source: text('source').notNull().default('diretto'),
+  state: text('state', { enum: LEAD_STATES }).notNull().default('new'),
+  note: text('note').notNull().default(''),
+  nextOn: date('next_on', { mode: 'string' }),
+  clientId: uuid('client_id').references(() => client.id, { onDelete: 'set null' }),
+  createdAt: createdAt(),
+  updatedAt: at('updated_at').notNull().defaultNow(),
+}, t => [index().on(t.organizationId, t.createdAt)])
+
+/** Visite della pagina: solo un conteggio per giorno e provenienza, nessun dato sulla persona. */
+export const pageVisit = pgTable('page_visit', {
+  organizationId: org(),
+  day: date('day', { mode: 'string' }).notNull(),
+  source: text('source').notNull(),
+  count: integer('count').notNull().default(0),
+}, t => [primaryKey({ columns: [t.organizationId, t.day, t.source] })])
 
 /** Chi ha fatto cosa, senza contenuti: mai pesi, misure o risposte. */
 export const auditLog = pgTable('audit_log', {

@@ -269,6 +269,9 @@ Nulla in questo piano equivale a una dichiarazione di conformità.
 6. Fornitori, sede dei server, trasferimenti fuori dall'UE.
 7. Termini di abbonamento, recesso, fatturazione italiana.
 8. Moduli privacy degli store.
+9. **Pagina pubblica e richieste:** chi scrive a un coach lascia nome e contatti. Vanno chiariti titolare e responsabile, l'informativa da mostrare (oggi il link è a carico del coach), i tempi di conservazione delle richieste non diventate clienti.
+10. **Calorie per giornate e integrazione:** ciclizzazione dei carboidrati e integratori sono indicazioni più specifiche di un obiettivo giornaliero. Va verificato se e quando un personal trainer può darle.
+11. **Messaggi dal pannello:** ricontattare chi non è diventato cliente può richiedere un consenso.
 9. Segnalazioni tecniche degli errori: partono senza identificativi, ma vanno citate nell'informativa.
 10. Diritti sui contenuti della libreria e sui video dei coach.
 11. Peso e attività letti da Health Connect: testo del consenso, base giuridica e rispetto delle regole di Google per i dati sanitari.

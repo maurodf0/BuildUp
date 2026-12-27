@@ -55,6 +55,7 @@ test('accettazione 6: 4 giorni da 6 esercizi partendo da un modello, tutto da ta
   const { page } = coach
   const program = await newProgram(coach, 1)
   const started = Date.now()
+  await page.getByRole('switch', { name: 'Sforzo, tempo e note' }).click()
   // Personalizza carico e sforzo di tutte le 24 righe, scendendo colonna per colonna.
   for (const [col, value] of [['load', '12,5'], ['effort', '2']] as const) {
     for (let day = 0; day < 4; day++) {
@@ -164,7 +165,7 @@ test('settimane: duplica, modifica solo la nuova, elimina', async ({ coach }) =>
   const { page } = coach
   const program = await newProgram(coach)
   await page.getByRole('button', { name: 'Azioni sulla settimana' }).click()
-  await page.getByRole('menuitem', { name: 'Duplica la settimana 1' }).click()
+  await page.getByRole('menuitem', { name: 'Duplica la settimana 1', exact: true }).click()
   await expect(page.getByRole('button', { name: 'Settimana 2' })).toHaveAttribute('aria-pressed', 'true')
   await row(page, 0).fill('5')
   await row(page, 0).press('Enter')
@@ -309,4 +310,43 @@ test('anni di pesate importate: nessuno spazio vuoto sotto il grafico, e il valo
     // L'ultimo contenuto visibile deve stare vicino al fondo della pagina.
     expect(await page.evaluate(() => document.documentElement.scrollHeight), view).toBeLessThan(1900)
   }
+})
+
+test('editor: libreria con un tocco, serie scritte tutte insieme, settimana dopo con carichi aumentati', async ({ coach }) => {
+  const { page, clientId, api } = coach
+  const { id } = await post(api, '/api/v1/programs', { name: 'Veloce', clientId })
+  await page.goto(`/schede/${id}`)
+  await page.getByRole('button', { name: 'petto', exact: true }).click()
+  await page.getByRole('button', { name: 'Panca piana con bilanciere' }).click()
+  await page.getByRole('button', { name: 'Croci ai cavi' }).click()
+  await expect(page.getByLabel('Nome del giorno 1')).toBeVisible()
+  await row(page, 0).fill('4x8-10 82,5')
+  await row(page, 0).press('Enter')
+  await expect(page.locator('[data-col="load"]').first()).toHaveValue('82,5')
+  await expect(page.locator('[data-col="reps"]').first()).toHaveValue('8-10')
+  await expect(page.locator('[data-col="tempo"]')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Azioni sulla settimana' }).click()
+  await page.getByRole('menuitem', { name: /aumenta i carichi/ }).click()
+  await expect(page.locator('[data-col="load"]').first()).toHaveValue('85')
+  await saved(page)
+})
+
+test('calorie: ciclizzazione, media della settimana e integrazione arrivano intere', async ({ coach }) => {
+  const { page, api, clientId } = coach
+  await page.goto(`/clienti/${clientId}?vista=calorie`)
+  await page.getByRole('button', { name: 'Ciclizza i carboidrati' }).click()
+  await page.getByLabel('Porta la media a').fill('2300')
+  await page.getByRole('button', { name: 'Applica' }).click()
+  await expect(page.getByText(/^2\.(29|30)\d kcal$/).first()).toBeVisible()
+  await page.getByRole('button', { name: 'Aggiungi un integratore' }).click()
+  await page.getByLabel('Nome', { exact: true }).fill('Creatina')
+  await page.getByLabel('Quantità').fill('3 g')
+  await page.getByLabel('Acqua al giorno').fill('2.5')
+  await page.getByRole('button', { name: 'Invia all\'app' }).click()
+  await expect(page.getByRole('button', { name: 'Aggiorna nell\'app' })).toBeDisabled()
+  const [now] = (await (await api.get(`/api/v1/clients/${clientId}`)).json()).nutrition
+  expect(now.plan).toMatchObject({ mode: 'week', water: 2.5, supplements: [{ name: 'Creatina', dose: '3 g' }] })
+  expect(Math.abs(now.kcal - 2300)).toBeLessThan(5)
+  await page.reload()
+  await expect(page.getByRole('button', { name: 'Diverso per giorno' })).toHaveAttribute('aria-pressed', 'true')
 })

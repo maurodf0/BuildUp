@@ -21,6 +21,7 @@ const busy = ref('')
 const leaving = ref(false)
 const deleting = ref(false)
 const password = ref('')
+const { brand } = useBrand()
 useTone(() => undefined)
 
 async function act(name: string, job: () => Promise<unknown>) {
@@ -58,7 +59,7 @@ const row = 'flex items-center justify-between gap-4 min-h-16 py-2 border-t bord
 
 <template>
   <div class="flex-1 flex flex-col">
-    <PageField :title="account.user?.name ?? t('profile.demoTitle')" :done="{}"><p v-if="account.mode === 'account'">{{ t('profile.coach', { coach: account.extras?.coach ?? '' }) }}</p><p v-else class="text-pretty">{{ t('profile.demoText') }}</p></PageField>
+    <PageField :title="account.user?.name ?? t('profile.demoTitle')" :done="{}" :brand="brand"><p v-if="account.mode === 'account'">{{ t('profile.coach', { coach: account.extras?.coach ?? '' }) }}</p><p v-else class="text-pretty">{{ t('profile.demoText') }}</p></PageField>
     <main class="flex-1 w-full mx-auto max-w-xl px-5 pb-10 -mt-6 space-y-9">
       <p v-if="error" role="alert" class="text-error">{{ error }}</p>
 
@@ -70,6 +71,8 @@ const row = 'flex items-center justify-between gap-4 min-h-16 py-2 border-t bord
         <UButton v-if="account.expired" class="mt-4" size="xl" block to="/accesso" :label="t('sync.signIn')" />
         <UButton v-else class="mt-4" size="xl" block variant="soft" icon="i-lucide-refresh-cw" :loading="sync.running" :label="t('sync.now')" @click="sync.run(true)" />
       </section>
+
+      <CoachContacts />
 
       <section aria-labelledby="look">
         <h2 id="look" class="mb-3 text-xl font-semibold text-highlighted">{{ t('profile.look') }}</h2>

@@ -8,6 +8,9 @@ export interface ClientDetail {
   name: string
   goal: string
   privateNote: string
+  phone: string
+  tags: string[]
+  renewsOn: string | null
   archivedAt: string | null
   joined: boolean
   programs: { id: string, name: string, draftRev: number, publishedRev: number | null, endsOn: string | null, updatedAt: string }[]

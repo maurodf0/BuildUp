@@ -9,6 +9,8 @@ const groups = computed(() => [
   { id: 'actions', label: t('command.actions'), items: [
     { label: t('clients.add'), icon: 'i-lucide-user-round-plus', onSelect: go('/clienti?nuovo=1') },
     { label: t('templates.add'), icon: 'i-lucide-plus', onSelect: go('/schede?nuovo=1') },
+    { label: t('paste.title'), icon: 'i-lucide-clipboard-paste', onSelect: go('/schede/incolla') },
+    ...(['richieste', 'pagina', 'marchio', 'numeri'] as const).map(v => ({ label: `${t('nav.growth')}: ${t(`growth.tab.${v}`)}`, icon: 'i-lucide-sprout', onSelect: go(`/crescita?vista=${v}`) })),
     { label: t('exercises.add'), icon: 'i-lucide-dumbbell', onSelect: go('/esercizi?nuovo=1') },
   ] },
   { id: 'clients', label: t('nav.clients'), items: clients.value.filter(c => !c.archived).map(c => ({ label: c.name, suffix: c.goal, icon: 'i-lucide-user-round', onSelect: go(`/clienti/${c.id}`) })) },

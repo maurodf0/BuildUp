@@ -1,4 +1,4 @@
-import { formatDecimal, parseDecimal } from './decimal.ts'
+import { formatDecimal, parseDecimal, stepDecimal } from './decimal.ts'
 import { newId } from './ids.ts'
 import type { Block, Day, Slot } from './program.ts'
 
@@ -153,6 +153,21 @@ export const ungroupSlots = (days: Days, slotIds: string[]): Days => edit(days, 
     day.blocks = day.blocks.flatMap(b => b.slots.length > 1 && b.slots.some(s => slotIds.includes(s.id))
       ? b.slots.map((slot, i) => ({ ...b, id: i ? newId() : b.id, slots: [slot] }))
       : [b])
+  }
+})
+
+/** Righe della settimana senza carico, per cui si conosce l'ultimo usato dal cliente. */
+export const emptyLoads = (days: Days, week: number, loadOf: (exerciseId: string) => string | undefined): Slot[] =>
+  days.filter(d => d.week === week).flatMap(d => d.blocks).flatMap(b => b.slots).filter(s => s.load === undefined && loadOf(s.exerciseId) !== undefined)
+/** Riempie solo i carichi vuoti: ciò che il coach ha già scritto non si tocca. */
+export const fillLoads = (days: Days, week: number, loadOf: (exerciseId: string) => string | undefined): Days => edit(days, (d) => {
+  for (const slot of emptyLoads(d, week, loadOf)) slot.load = loadOf(slot.exerciseId)!
+})
+/** Aumenta ogni carico della settimana del passo proprio dell'esercizio. */
+export const raiseLoads = (days: Days, week: number, stepOf: (exerciseId: string) => string | undefined): Days => edit(days, (d) => {
+  for (const slot of d.filter(x => x.week === week).flatMap(x => x.blocks).flatMap(b => b.slots)) {
+    const step = stepOf(slot.exerciseId)
+    if (slot.load !== undefined && step) slot.load = stepDecimal(slot.load, step, 1)
   }
 })
 

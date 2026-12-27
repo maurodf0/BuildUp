@@ -15,7 +15,7 @@ export default defineNuxtConfig({
     s3: { endpoint: '', region: 'eu-central-1', bucket: '', accessKeyId: '', secretAccessKey: '' },
     /** smtps://utente:password@host. Senza, niente recupero password né verifica dell'indirizzo. */
     smtp: { url: '', from: '' },
-    stripe: { secretKey: '', webhookSecret: '', priceId: '' },
+    stripe: { secretKey: '', webhookSecret: '', priceId: '', /** Piano con il marchio del coach nell'app. */ studioPriceId: '' },
   },
   compatibilityDate: '2026-12-01',
   typescript: { strict: true, tsConfig: { compilerOptions: { noUncheckedIndexedAccess: true, allowImportingTsExtensions: true } } },

@@ -14,7 +14,7 @@ const remove = (id: string) => attempt(async () => { await $fetch(`/api/v1/progr
 
 <template>
   <div class="px-5 md:px-8 xl:px-12 pb-12 max-w-5xl">
-    <PageHead :title="t('nav.templates')"><UButton variant="soft" icon="i-lucide-clipboard-paste" to="/schede/incolla">{{ t('paste.title') }}</UButton><UButton icon="i-lucide-plus" @click="creating = true">{{ t('templates.add') }}</UButton></PageHead>
+    <PageHead :title="t('nav.templates')"><UButton variant="soft" icon="i-lucide-clipboard-paste" to="/schede/incolla">{{ t('paste.title') }}</UButton><UButton class="md:hidden" variant="soft" icon="i-lucide-dumbbell" to="/esercizi">{{ t('nav.exercises') }}</UButton><UButton icon="i-lucide-plus" @click="creating = true">{{ t('templates.add') }}</UButton></PageHead>
     <p class="text-muted max-w-prose mb-4">{{ t('templates.text') }}</p>
     <PageState :pending="status === 'pending'" :error="error" :has-data="data.length > 0 || status === 'success'" @retry="refresh()">
       <EmptyState v-if="!data.length" :title="t('templates.emptyTitle')" :text="t('templates.emptyText')" />

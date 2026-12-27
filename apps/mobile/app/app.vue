@@ -8,6 +8,7 @@ const sync = useSyncStore()
 const alert = useRestAlert()
 const router = useRouter()
 const route = useRoute()
+applyBrand()
 const state = ref<'opening' | 'ready' | 'failed'>('opening')
 
 async function open() {

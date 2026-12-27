@@ -15,10 +15,12 @@ const plan = computed(() => {
   if (!c.writable) return t('settings.expired')
   return t('settings.trial', { date: date(c.trialEndsAt) })
 })
-async function billing() {
+const PLANS = ['pro', 'studio'] as const
+const paying = computed(() => !!coach.value.subscriptionStatus && coach.value.subscriptionStatus !== 'canceled')
+async function billing(chosen: typeof PLANS[number] = 'pro') {
   busy.value = true
   await attempt(async () => {
-    const { url } = await $fetch<{ url: string }>('/api/v1/billing/checkout', { method: 'POST' })
+    const { url } = await $fetch<{ url: string }>('/api/v1/billing/checkout', { method: 'POST', body: { plan: chosen } })
     await navigateTo(url, { external: true })
   })
   busy.value = false
@@ -32,7 +34,10 @@ async function billing() {
     <section class="pb-8 border-b border-default">
       <h2 class="text-lg font-semibold text-highlighted">{{ t('settings.subscription') }}</h2>
       <p class="mt-1 mb-4 text-muted max-w-prose">{{ plan }}</p>
-      <UButton :loading="busy" @click="billing">{{ t(coach.subscriptionStatus && coach.subscriptionStatus !== 'canceled' ? 'settings.manage' : 'settings.subscribe') }}</UButton>
+      <UButton v-if="paying || !coach.studioAvailable" :loading="busy" @click="billing()">{{ t(paying ? 'settings.manage' : 'settings.subscribe') }}</UButton>
+      <div v-else class="grid sm:grid-cols-2 gap-x-10 gap-y-7">
+        <div v-for="p in PLANS" :key="p"><h3 class="font-semibold text-highlighted">{{ t(`settings.plan.${p}.name`) }}</h3><p class="mt-1 mb-3 text-toned">{{ t(`settings.plan.${p}.text`) }}</p><UButton :variant="p === 'pro' ? 'solid' : 'soft'" :loading="busy" @click="billing(p)">{{ t('settings.choose', { plan: t(`settings.plan.${p}.name`) }) }}</UButton></div>
+      </div>
       <p class="mt-3 text-sm text-muted">{{ t('settings.clientsKeep') }}</p>
     </section>
     <section class="py-8 border-b border-default">

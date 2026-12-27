@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  addDay, addSlot, duplicateDay, duplicateWeek, formatEffort, groupSlots, insertBlocks, moveDay, moveSlots, nudgeSlots, parseEffort, parseQuickAdd, parseRest, parseTarget, pickBlocks,
+  addDay, addSlot, duplicateDay, duplicateWeek, fillLoads, raiseLoads, formatEffort, groupSlots, insertBlocks, moveDay, moveSlots, nudgeSlots, parseEffort, parseQuickAdd, parseRest, parseTarget, pickBlocks,
   removeDay, removeSlots, removeWeek, setsByMuscle, ungroupSlots, updateRest, updateSlots, weekCount,
 } from '../src/index.ts'
 import type { Day } from '../src/index.ts'
@@ -98,4 +98,16 @@ describe('celle', () => {
     expect(parseQuickAdd('squat 5 x 5')).toEqual({ query: 'squat', patch: { sets: 5, target: { min: 5, max: 5 } } })
     expect(parseQuickAdd('pressa a 45 gradi')).toEqual({ query: 'pressa a 45 gradi', patch: {} })
   })
+})
+
+it('carichi: si riempiono solo i vuoti, e la settimana dopo si aumentano del passo', () => {
+  let days = addDay([], 1)
+  days = addSlot(days, days[0]!.id, 'panca', undefined, { load: '80' }).days
+  days = addSlot(days, days[0]!.id, 'curl').days
+  days = addSlot(days, days[0]!.id, 'plank').days
+  const loads = (d: typeof days, week: number) => d.filter(x => x.week === week).flatMap(x => x.blocks).map(b => b.slots[0]!.load)
+  days = fillLoads(days, 1, id => ({ panca: '70', curl: '12.5' } as Record<string, string>)[id])
+  expect(loads(days, 1)).toEqual(['80', '12.5', undefined])
+  days = raiseLoads(duplicateWeek(days, 1), 2, id => id === 'panca' ? '2.5' : '1')
+  expect([loads(days, 1), loads(days, 2)]).toEqual([['80', '12.5', undefined], ['82.5', '13.5', undefined]])
 })

@@ -36,6 +36,20 @@
       "when": 1798325490757,
       "tag": "0004_calorie",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798407177842,
+      "tag": "0005_crescita",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798407464730,
+      "tag": "0006_giornate",
+      "breakpoints": true
     }
   ]
 }

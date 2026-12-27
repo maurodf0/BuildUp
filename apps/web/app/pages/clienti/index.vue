@@ -1,5 +1,5 @@
 <script setup lang="ts">
-interface Row { id: string, name: string, goal: string, archived: boolean, joined: boolean, lastWorkoutAt: string | null, program: string | null }
+interface Row { id: string, name: string, goal: string, archived: boolean, joined: boolean, tags: string[], renewsOn: string | null, lastWorkoutAt: string | null, program: string | null }
 type State = 'active' | 'idle' | 'waiting' | 'archived'
 const { t } = useI18n()
 const route = useRoute()
@@ -11,8 +11,10 @@ const query = ref('')
 const filter = ref<State | 'all'>('all')
 const filters = computed(() => (['all', 'active', 'idle', 'waiting', 'archived'] as const)
   .map(id => ({ id, n: data.value.filter(c => id === 'all' ? !c.archived : stateOf(c) === id).length })))
-const rows = computed(() => data.value.filter(c =>
-  (filter.value === 'all' ? !c.archived : stateOf(c) === filter.value) && `${c.name} ${c.goal} ${c.program ?? ''}`.toLowerCase().includes(query.value.trim().toLowerCase())))
+const tag = ref('')
+const tags = computed(() => [...new Set(data.value.filter(c => !c.archived).flatMap(c => c.tags))].sort())
+const rows = computed(() => data.value.filter(c => (!tag.value || c.tags.includes(tag.value))
+  && (filter.value === 'all' ? !c.archived : stateOf(c) === filter.value) && `${c.name} ${c.goal} ${c.program ?? ''} ${c.tags.join(' ')}`.toLowerCase().includes(query.value.trim().toLowerCase())))
 
 const creating = ref(false)
 watch(() => route.query.nuovo, (v) => { if (v) { creating.value = true; void navigateTo({ query: {} }, { replace: true }) } }, { immediate: true })
@@ -53,7 +55,8 @@ const dot: Record<State, string> = { active: 'i-lucide-circle-check', idle: 'i-l
             </button>
           </div>
         </div>
-        <EmptyState v-if="!rows.length" :title="t('clients.noMatch')"><UButton variant="soft" @click="query = ''; filter = 'all'">{{ t('clients.reset') }}</UButton></EmptyState>
+        <div v-if="tags.length" role="group" :aria-label="t('client.tags')" class="-mt-2 mb-4 flex flex-wrap gap-1.5"><button v-for="x in tags" :key="x" type="button" :aria-pressed="tag === x" class="min-h-8 px-3 rounded-full text-sm font-medium ring ring-inset" :class="tag === x ? 'bg-(--selected) text-(--selected-text) ring-transparent' : 'text-toned ring-default hover:bg-muted'" @click="tag = tag === x ? '' : x">{{ x }}</button></div>
+        <EmptyState v-if="!rows.length" :title="t('clients.noMatch')"><UButton variant="soft" @click="query = ''; filter = 'all'; tag = ''">{{ t('clients.reset') }}</UButton></EmptyState>
         <table v-else class="w-full text-left">
           <thead class="text-sm text-muted max-md:sr-only">
             <tr class="border-b border-default"><th class="py-2 font-medium">{{ t('clients.name') }}</th><th class="py-2 font-medium">{{ t('clients.program') }}</th><th class="py-2 font-medium">{{ t('clients.last') }}</th><th class="py-2 font-medium">{{ t('clients.status') }}</th></tr>

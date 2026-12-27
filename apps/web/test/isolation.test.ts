@@ -14,7 +14,7 @@ let a: Team
 let b: Team
 let ids: Record<string, string>
 
-const TABLES = ['client', 'invite', 'program', 'program_version', 'workout_session', 'set_log', 'set_log_revision', 'sync_op', 'check_template', 'check', 'measurement', 'activity', 'nutrition_target', 'photo', 'consent', 'exercise', 'organization']
+const TABLES = ['client', 'invite', 'program', 'program_version', 'workout_session', 'set_log', 'set_log_revision', 'sync_op', 'check_template', 'check', 'measurement', 'activity', 'nutrition_target', 'lead', 'page_visit', 'profile', 'photo', 'consent', 'exercise', 'organization']
 const orgOf = async (team: Team) => (await db.execute<{ id: string }>(sql`select organization_id as id from client where id = ${team.clientId}`)).rows[0]!.id
 /** Fotografia di tutti i dati di un'organizzazione, per provare che nessuna richiesta li ha cambiati. */
 async function fingerprint(team: Team) {
@@ -36,7 +36,10 @@ beforeAll(async () => {
   await a.coach.ok('PUT', `/api/v1/clients/${a.clientId}/nutrition`, { kcal: 2150, protein: 140, carbs: 240, fat: 70, note: 'segreto' })
   const session = newId()
   await sync(a.trainee, [startOperation(a, session), setOperation(session, 0)])
-  ids = { 'clients': a.clientId, 'programs': a.programId, 'check-templates': template.id, 'checks': check.id, 'client/checks': check.id, 'client/photos': newId(), 'exercises': exercise.id, 'videos': exercise.id }
+  const lead = await a.coach.ok('POST', '/api/v1/leads', { name: 'Interessata segreta', phone: '3331234567' })
+  await a.coach.ok('PUT', '/api/v1/profile', { contact: { phone: '', email: '', instagram: '', website: '' } })
+  await db.execute(sql`insert into page_visit (organization_id, day, source, count) values (${await orgOf(a)}, '2026-12-01', 'segreto', 3)`)
+  ids = { 'leads': lead.id, 'clients': a.clientId, 'programs': a.programId, 'check-templates': template.id, 'checks': check.id, 'client/checks': check.id, 'client/photos': newId(), 'exercises': exercise.id, 'videos': exercise.id }
 })
 
 /** Le rotte con un id si leggono dai file: una rotta nuova entra da sola nel test. */
@@ -46,6 +49,7 @@ const routes = readdirSync(root, { recursive: true, encoding: 'utf8' }).filter(f
   return { path: path!.replace(/\/index$/, ''), method: method!.toUpperCase() }
 })
 const bodies: Record<string, () => unknown> = {
+  'PATCH leads/[id]': () => ({ state: 'lost' }),
   'PATCH clients/[id]': () => ({ name: 'Rubato' }),
   'POST clients/[id]/checks': () => ({ templateId: ids['check-templates'], dueOn: '2027-01-01', everyDays: null }),
   'PUT clients/[id]/nutrition': () => ({ kcal: 900, protein: 1, carbs: 1, fat: 1, note: 'Rubato' }),
@@ -78,7 +82,7 @@ describe('accettazione 7: un coach non raggiunge i dati di un altro', () => {
   })
 
   it('gli elenchi non mescolano le organizzazioni', async () => {
-    for (const path of ['today', 'clients', 'programs', 'exercises', 'check-templates']) {
+    for (const path of ['today', 'clients', 'programs', 'exercises', 'check-templates', 'leads', 'numbers', 'profile']) {
       expect((await b.coach.call('GET', `/api/v1/${path}`)).text).not.toMatch(/Anna|segreto/i)
     }
     expect((await b.trainee.call('GET', '/api/v1/client/state')).text).not.toMatch(/Anna/)

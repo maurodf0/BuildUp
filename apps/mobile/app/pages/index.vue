@@ -40,14 +40,16 @@ async function enableAndBegin() {
   await begin()
 }
 
-const target = computed(() => account.extras?.nutrition)
+const intake = useIntakeStore()
+const target = computed(() => intake.now)
 const { $database } = useNuxtApp()
 const times = shallowRef<number[]>([])
 watch(() => [store.today, sync.syncedAt], async () => { times.value = await (await $database()).completedAt(weekStart(Date.now())) }, { immediate: true })
 const days = computed(() => rhythm(times.value, 1)[0]!)
 const trained = computed(() => times.value.length)
 
-onMounted(() => store.loadToday())
+onMounted(async () => { await store.loadToday(); await intake.load() })
+const { brand } = useBrand()
 </script>
 
 <template>
@@ -56,7 +58,7 @@ onMounted(() => store.loadToday())
     <main class="w-full mx-auto max-w-xl px-5"><UButton size="xl" block variant="soft" :loading="sync.running" :label="$t('today.check')" @click="sync.run(true)" /></main>
   </div>
   <div v-else class="flex-1 flex flex-col">
-    <PageField :title="day.name" :day="day" :done="active?.done ?? {}">
+    <PageField :title="day.name" :day="day" :done="active?.done ?? {}" :brand="brand">
       <p class="num">
         <template v-if="active">{{ $t('today.progress', { done: doneCount, total }) }}</template>
         <template v-else>{{ $t('today.summary', { exercises: count, sets: total, minutes: day.estimatedMinutes }) }}</template>
@@ -93,7 +95,7 @@ onMounted(() => store.loadToday())
       </ol>
       <NuxtLink v-if="target" to="/calorie" replace class="mt-7 flex items-center gap-4 min-h-18 px-4 rounded-3xl bg-muted active:brightness-95">
         <MacroRing :grams="target" class="size-12 shrink-0"><UIcon name="i-lucide-flame" class="size-5 text-toned" /></MacroRing>
-        <span class="flex-1"><span class="block text-sm text-toned">{{ $t('calories.today') }}</span><span class="num block text-lg font-semibold text-highlighted">{{ $t('calories.kcal', { n: format.number(target.kcal) }) }}</span></span>
+        <span class="flex-1"><span class="block text-sm text-toned">{{ target.name ? $t('calories.todayNamed', { name: target.name }) : $t('calories.today') }}</span><span class="num block text-lg font-semibold text-highlighted">{{ $t('calories.kcal', { n: format.number(target.kcal) }) }}</span></span>
         <UIcon name="i-lucide-chevron-right" class="size-5 shrink-0 text-muted" />
       </NuxtLink>
 

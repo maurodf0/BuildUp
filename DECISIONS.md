@@ -57,3 +57,13 @@ Scelte minori, prese senza chiedere conferma. Quelle costose da cambiare sono in
 | 2026-12-26 | Andamenti calcolati dai check già inviati, una serie per domanda | Nessun dato nuovo da raccogliere, funziona anche con lo storico |
 | 2026-12-26 | Nessuna media tra domande diverse di un check | Un 8 di energia e un 8 di stress hanno significati opposti |
 | 2026-12-26 | "Fermo da 4 allenamenti": stesso carico massimo nelle ultime quattro sedute, entro 3 settimane | Segnale semplice da capire e da verificare |
+| 2026-12-27 | "Incolla la scheda" legge il testo nel pannello e chiede conferma solo sugli esercizi incerti | CoachPlus non ha esportazione; nessun accesso con le credenziali altrui |
+| 2026-12-27 | Nell'editor sforzo, tempo e note sono nascosti finché la scheda non li usa | Quattro colonne bastano quasi sempre e si compila più in fretta |
+| 2026-12-27 | Gli ultimi carichi del cliente sono suggerimenti: si compilano solo su richiesta e solo dove è vuoto | Un carico non deve mai comparire in una scheda senza che il coach lo decida |
+| 2026-12-27 | Calorie: un piano di giornate (uguale, giorni on e off, sette giorni) accanto ai vecchi campi, che restano il riassunto | Le app già installate continuano a leggere il valore principale |
+| 2026-12-27 | L'integrazione spuntata resta solo sul telefono | È un promemoria personale: al coach non serve, e sarebbe un dato sulla salute in più |
+| 2026-12-27 | Marchio del coach dentro l'app BUILDUP, non un'app separata nello store | Un'app per coach richiede account, revisione e aggiornamenti dedicati |
+| 2026-12-27 | Il marchio è del piano Studio ed è compreso nella prova; chi torna a Pro lo conserva ma non lo mostra | Si vede prima di scegliere e non si perde nulla |
+| 2026-12-27 | Se il colore scelto è troppo chiaro si scurisce da solo | Il testo bianco dei pulsanti deve restare leggibile |
+| 2026-12-27 | Pagina pubblica in HTML dal server, senza JavaScript né cookie; si contano le visite, non le persone | Veloce, leggibile nelle anteprime dei link, nessun tracciamento |
+| 2026-12-27 | I messaggi pronti si inviano dal WhatsApp o dalla posta del coach | BUILDUP non spedisce nulla a nome suo e non serve un altro fornitore |

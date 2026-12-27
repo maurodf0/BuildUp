@@ -1,32 +1,77 @@
 <script setup lang="ts">
-import { macros, macroShares } from '@buildup/shared'
+import { macros, macroShares, weekdayOf } from '@buildup/shared'
 
-const { t } = useI18n()
+const { t, localeProperties } = useI18n()
 const account = useAccountStore()
+const intake = useIntakeStore()
 const format = useFormat()
-const target = computed(() => account.extras?.nutrition)
-const shares = computed(() => target.value && macroShares(target.value))
 useTone(() => undefined)
+onMounted(() => intake.load())
+
+const today = weekdayOf(Date.now())
+const chosen = ref(today)
+const weekly = computed(() => intake.plan?.mode === 'week')
+const shown = computed(() => intake.forDay(weekly.value ? chosen.value : today))
+const shares = computed(() => shown.value && macroShares(shown.value))
+const dayName = (i: number, weekday: 'narrow' | 'long') => new Intl.DateTimeFormat(localeProperties.value.language ?? 'it-IT', { weekday, timeZone: 'UTC' }).format(Date.UTC(2027, 0, 4 + i))
+const week = computed(() => Array.from({ length: 7 }, (_, i) => ({ i, day: intake.forDay(i)! })))
+const top = computed(() => Math.max(1, ...week.value.map(w => w.day.kcal)))
+const moments = computed(() => [...Map.groupBy(intake.supplements, s => s.when)])
 </script>
 
 <template>
   <div class="flex-1 flex flex-col">
-    <PageField :title="t('calories.title')" :done="{}"><p v-if="target" class="text-pretty">{{ t('calories.from', { coach: account.extras?.coach ?? '' }) }}</p></PageField>
+    <PageField :title="t('calories.title')" :done="{}"><p v-if="intake.target" class="text-pretty">{{ t('calories.from', { coach: account.extras?.coach ?? '' }) }}</p></PageField>
     <main class="flex-1 w-full mx-auto max-w-xl px-5 pb-10 -mt-4">
-      <template v-if="target && shares">
-        <MacroRing :grams="target" class="mx-auto w-64 max-w-full">
-          <p class="num text-5xl font-bold tracking-tight text-highlighted">{{ format.number(target.kcal) }}</p>
-          <p class="mt-1 text-toned">{{ t('calories.unit') }}</p>
+      <template v-if="intake.target && shown && shares">
+        <div v-if="intake.plan?.mode === 'training'" class="mb-7">
+          <div role="group" :aria-label="t('calories.trainingLabel')" class="flex p-1 rounded-full bg-muted">
+            <button v-for="v in [true, false]" :key="String(v)" type="button" :aria-pressed="intake.training === v" :disabled="intake.locked" class="flex-1 min-h-12 px-3 rounded-full font-semibold" :class="intake.training === v ? 'tone-button text-white' : 'text-toned'" @click="intake.setTraining(v)">{{ t(v ? 'calories.trainingDay' : 'calories.restDay') }}</button>
+          </div>
+          <p v-if="intake.locked" class="mt-2 text-center text-toned">{{ t('calories.trainedToday') }}</p>
+        </div>
+        <ol v-else-if="weekly" class="mb-8 grid grid-cols-7 gap-1.5" :aria-label="t('calories.week')">
+          <li v-for="w in week" :key="w.i">
+            <button type="button" :aria-pressed="chosen === w.i" :aria-label="`${dayName(w.i, 'long')}, ${w.day.name}, ${t('calories.kcal', { n: format.number(w.day.kcal) })}`" class="w-full h-24 flex flex-col items-center justify-end gap-1.5 rounded-2xl pb-2 -outline-offset-2" :class="{ 'bg-muted': chosen === w.i }" @click="chosen = w.i">
+              <span class="w-5 rounded-full transition-colors duration-150" :class="chosen === w.i ? 'tone-button' : 'bg-accented'" :style="{ height: `${Math.max(14, w.day.kcal / top * 52)}px` }" />
+              <span class="uppercase text-sm" :class="w.i === today ? 'font-bold text-highlighted underline underline-offset-4 decoration-2' : 'font-medium text-toned'">{{ dayName(w.i, 'narrow') }}</span>
+            </button>
+          </li>
+        </ol>
+
+        <MacroRing :grams="shown" class="mx-auto w-64 max-w-full">
+          <p v-if="weekly" class="text-toned first-letter:uppercase">{{ chosen === today ? t('calories.now') : dayName(chosen, 'long') }}</p>
+          <p class="num text-5xl font-bold tracking-tight text-highlighted">{{ format.number(shown.kcal) }}</p>
+          <p class="mt-1 text-toned">{{ shown.name ? 'kcal' : t('calories.unit') }}</p>
         </MacroRing>
-        <dl class="mt-9 grid grid-cols-3 gap-3">
+        <p v-if="weekly" class="mt-4 text-center text-lg font-semibold text-highlighted">{{ shown.name }}</p>
+        <dl class="mt-8 grid grid-cols-3 gap-3">
           <div v-for="m in macros" :key="m">
             <dt class="flex items-center gap-1.5 text-sm font-medium text-toned"><span class="size-2.5 shrink-0 rounded-full" :style="{ background: `var(--macro-${m})` }" aria-hidden="true" />{{ t(`calories.macro.${m}`) }}</dt>
-            <dd class="num mt-1 text-3xl font-bold tracking-tight text-highlighted">{{ t('calories.grams', { n: format.number(target[m]) }) }}</dd>
+            <dd class="num mt-1 text-3xl font-bold tracking-tight text-highlighted">{{ t('calories.grams', { n: format.number(shown[m]) }) }}</dd>
             <dd class="num text-sm text-muted text-pretty">{{ t('calories.share', { n: shares[m] }) }}</dd>
           </div>
         </dl>
-        <section v-if="target.note" class="mt-9 rounded-3xl tone-button text-white p-5"><h2>{{ t('calories.noteFrom', { coach: account.extras?.coach ?? '' }) }}</h2><p class="mt-1 text-lg font-medium whitespace-pre-line text-pretty">{{ target.note }}</p></section>
-        <p class="num mt-8 text-toned">{{ t('calories.since', { date: format.shortDay(target.since) }) }}</p>
+        <p v-if="intake.plan?.water || intake.plan?.fiber" class="num mt-7 flex flex-wrap gap-x-7 gap-y-2 text-lg text-highlighted">
+          <span v-if="intake.plan.water" class="flex items-center gap-2"><UIcon name="i-lucide-glass-water" class="size-5 text-muted" />{{ t('calories.water', { n: format.decimal(String(intake.plan.water)) }) }}</span>
+          <span v-if="intake.plan.fiber" class="flex items-center gap-2"><UIcon name="i-lucide-wheat" class="size-5 text-muted" />{{ t('calories.fiber', { n: intake.plan.fiber }) }}</span>
+        </p>
+
+        <section v-if="moments.length" class="mt-10" aria-labelledby="supplements">
+          <h2 id="supplements" class="text-xl font-semibold text-highlighted">{{ t('calories.supplements') }}</h2>
+          <p class="text-toned">{{ t('calories.supplementsText') }}</p>
+          <div v-for="[when, list] in moments" :key="when" class="mt-5">
+            <h3 class="font-semibold text-toned">{{ t(`calories.moment.${when}`) }}</h3>
+            <button v-for="s in list" :key="s.id" type="button" role="checkbox" :aria-checked="intake.taken.includes(s.id)" class="w-full flex items-center gap-4 min-h-16 py-2.5 text-left" @click="intake.toggle(s.id)">
+              <span class="size-9 shrink-0 rounded-full grid place-items-center transition-colors duration-150" :class="intake.taken.includes(s.id) ? 'tone-button text-white' : 'ring-2 ring-inset ring-(--ui-border-accented)'"><UIcon v-if="intake.taken.includes(s.id)" name="i-lucide-check" class="size-5" /></span>
+              <span class="flex-1 min-w-0"><span class="block text-lg font-semibold text-highlighted">{{ s.name }}</span><span v-if="s.note" class="block text-toned text-pretty">{{ s.note }}</span></span>
+              <span class="num shrink-0 text-lg text-highlighted">{{ s.dose }}</span>
+            </button>
+          </div>
+        </section>
+
+        <section v-if="intake.target.note" class="mt-9 rounded-3xl tone-button text-white p-5"><h2>{{ t('calories.noteFrom', { coach: account.extras?.coach ?? '' }) }}</h2><p class="mt-1 text-lg font-medium whitespace-pre-line text-pretty">{{ intake.target.note }}</p></section>
+        <p v-if="account.extras?.nutrition" class="num mt-8 text-toned">{{ t('calories.since', { date: format.shortDay(account.extras.nutrition.since) }) }}</p>
         <p class="mt-2 text-sm text-muted text-pretty">{{ t('calories.care') }}</p>
       </template>
       <p v-else class="py-6 text-lg text-toned text-pretty">{{ t(account.mode === 'demo' ? 'calories.demo' : 'calories.none') }}</p>

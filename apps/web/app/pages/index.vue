@@ -10,6 +10,8 @@ interface Today {
   trained: { id: string, clientId: string, name: string, day: Day, done: Record<string, number>, startedAt: string, status: string }[]
   checks: { id: string, clientId: string, name: string, title: string, submittedAt: string }[]
   rhythm: (Person & { times: number[] })[]
+  renewals: { id: string, name: string, renewsOn: string }[]
+  requests: { id: string, name: string, state: string, nextOn: string | null, createdAt: string }[]
   expiring: { id: string, clientId: string, name: string, title: string, endsOn: string }[]
 }
 const { t } = useI18n()
@@ -24,7 +26,7 @@ const people = computed(() => (data.value?.rhythm ?? []).map((p) => {
 }).sort((a, b) => a.now + a.last - b.now - b.last))
 const weekTotal = computed(() => people.value.reduce((n, p) => n + p.now, 0))
 const allPeople = ref(false)
-const todo = computed(() => data.value ? data.value.checks.length + data.value.idle.length + data.value.expiring.length + data.value.waiting.length : 0)
+const todo = computed(() => data.value ? data.value.checks.length + data.value.idle.length + data.value.expiring.length + data.value.waiting.length + data.value.renewals.length + data.value.requests.length : 0)
 const total = (s: Today['trained'][number]) => s.day.blocks.flatMap(b => b.slots).reduce((n, x) => n + x.sets, 0)
 const count = (s: Today['trained'][number]) => Object.values(s.done).reduce((n, x) => n + x, 0)
 const row = 'group flex items-center gap-3 min-h-14 py-2 -mx-3 px-3 rounded-xl hover:bg-muted transition-colors duration-100'
@@ -38,13 +40,13 @@ const row = 'group flex items-center gap-3 min-h-14 py-2 -mx-3 px-3 rounded-xl h
         <template v-if="data">{{ data.clients === 0 ? t('today.start') : t('today.summary', { n: todays.length }, todays.length) }}</template>
         <template v-else>{{ t('nav.today') }}</template>
       </h1>
-      <p v-if="data && data.clients > 0" class="mt-1 text-lg">{{ t('today.todo', { n: todo }, todo) }}</p>
+      <p v-if="data && (data.clients > 0 || data.requests.length)" class="mt-1 text-lg">{{ t('today.todo', { n: todo }, todo) }}</p>
     </header>
 
     <div class="px-5 md:px-8 xl:px-12 -mt-8 pb-12">
       <PageState :pending="status === 'pending'" :error="error" :has-data="!!data" @retry="refresh()">
         <template v-if="data">
-          <EmptyState v-if="data.clients === 0" :title="t('today.emptyTitle')" :text="t('today.emptyText')">
+          <EmptyState v-if="data.clients === 0 && !data.requests.length" :title="t('today.emptyTitle')" :text="t('today.emptyText')">
             <UButton to="/clienti?nuovo=1" icon="i-lucide-user-round-plus">{{ t('clients.add') }}</UButton>
             <UButton to="/schede" variant="outline" color="neutral">{{ t('today.seeTemplates') }}</UButton>
           </EmptyState>
@@ -87,6 +89,14 @@ const row = 'group flex items-center gap-3 min-h-14 py-2 -mx-3 px-3 rounded-xl h
 
             <div class="space-y-9">
               <p v-if="!todo" class="flex items-center gap-2 font-medium text-highlighted"><UIcon name="i-lucide-circle-check" class="size-5 text-(--done)" />{{ t('today.allDone') }}</p>
+              <section v-if="data.requests.length" aria-labelledby="requests">
+                <h2 id="requests" class="text-lg font-semibold text-highlighted mb-1">{{ t('today.requests') }}</h2>
+                <NuxtLink v-for="r in data.requests" :key="r.id" :to="`/crescita?richiesta=${r.id}`" :class="row">
+                  <PersonBadge :id="r.id" :name="r.name" />
+                  <span class="min-w-0 flex-1"><span class="block font-medium text-highlighted truncate">{{ r.name }}</span><span class="block text-sm text-muted truncate">{{ r.state === 'new' ? t('today.wrote', { when: relative(r.createdAt) }) : t('growth.recall', { when: relative(r.nextOn!) }) }}</span></span>
+                  <span class="text-sm font-semibold text-(--selected-text) group-hover:underline underline-offset-4">{{ t('today.reply') }}</span>
+                </NuxtLink>
+              </section>
               <section v-if="data.checks.length" aria-labelledby="checks">
                 <h2 id="checks" class="text-lg font-semibold text-highlighted mb-1">{{ t('today.checks') }}</h2>
                 <NuxtLink v-for="c in data.checks" :key="c.id" :to="`/clienti/${c.clientId}?vista=check`" :class="row">
@@ -109,6 +119,14 @@ const row = 'group flex items-center gap-3 min-h-14 py-2 -mx-3 px-3 rounded-xl h
                   <PersonBadge :id="p.clientId" :name="p.name" />
                   <span class="min-w-0 flex-1"><span class="block font-medium text-highlighted truncate">{{ p.name }}</span><span class="block text-sm text-muted truncate">{{ p.title }}, {{ t('today.ends', { when: relative(p.endsOn) }) }}</span></span>
                   <span class="text-sm font-semibold text-(--selected-text) group-hover:underline underline-offset-4">{{ t('today.renew') }}</span>
+                </NuxtLink>
+              </section>
+              <section v-if="data.renewals.length" aria-labelledby="renewals">
+                <h2 id="renewals" class="text-lg font-semibold text-highlighted mb-1">{{ t('today.renewals') }}</h2>
+                <NuxtLink v-for="p in data.renewals" :key="p.id" :to="`/clienti/${p.id}?vista=note`" :class="row">
+                  <PersonBadge :id="p.id" :name="p.name" />
+                  <span class="min-w-0 flex-1"><span class="block font-medium text-highlighted truncate">{{ p.name }}</span><span class="block text-sm text-muted">{{ t('today.renews', { when: relative(p.renewsOn) }) }}</span></span>
+                  <span class="text-sm font-semibold text-(--selected-text) group-hover:underline underline-offset-4">{{ t('today.open') }}</span>
                 </NuxtLink>
               </section>
               <section v-if="data.waiting.length" aria-labelledby="waiting">

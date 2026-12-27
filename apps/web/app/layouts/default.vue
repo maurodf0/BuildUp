@@ -8,8 +8,9 @@ defineShortcuts({ meta_k: { usingInput: true, handler: () => { command.value = !
 const items = computed(() => [
   { to: '/', icon: 'i-lucide-sun-medium', label: t('nav.today') },
   { to: '/clienti', icon: 'i-lucide-users-round', label: t('nav.clients') },
+  { to: '/crescita', icon: 'i-lucide-sprout', label: t('nav.growth') },
   { to: '/schede', icon: 'i-lucide-rows-3', label: t('nav.templates') },
-  { to: '/esercizi', icon: 'i-lucide-dumbbell', label: t('nav.exercises') },
+  { to: '/esercizi', icon: 'i-lucide-dumbbell', label: t('nav.exercises'), wide: true },
   { to: '/check', icon: 'i-lucide-clipboard-check', label: t('nav.checks') },
   { to: '/impostazioni', icon: 'i-lucide-settings-2', label: t('nav.settings') },
 ])
@@ -36,7 +37,7 @@ const trial = computed(() => {
         <BrandMark compact />
       </NuxtLink>
       <ul class="flex md:flex-col md:gap-1">
-        <li v-for="item in items" :key="item.to" class="flex-1 min-w-0 md:flex-none">
+        <li v-for="item in items" :key="item.to" class="flex-1 min-w-0 md:flex-none" :class="{ 'max-md:hidden': item.wide }">
           <NuxtLink
             :to="item.to" :aria-current="isActive(item.to) ? 'page' : undefined"
             class="flex flex-col xl:flex-row items-center gap-0.5 xl:gap-3 min-h-14 md:min-h-12 xl:min-h-10 justify-center xl:justify-start px-0.5 xl:px-3 md:rounded-xl text-[0.6875rem] xl:text-[0.9375rem] font-medium transition-colors duration-100 focus-visible:outline-white -outline-offset-2"

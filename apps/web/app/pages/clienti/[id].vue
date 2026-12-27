@@ -81,7 +81,15 @@ async function patch(body: Record<string, unknown>) {
 }
 const saveNote = useDebounceFn(() => { if (note.value !== data.value?.privateNote) void patch({ privateNote: note.value }) }, 800)
 const remove = () => attempt(async () => { await $fetch(`/api/v1/clients/${id}` as string, { method: 'DELETE' }); clearNuxtData('clients'); await navigateTo('/clienti') })
+const writing = ref(false)
+const tag = ref('')
+function addTag() {
+  const value = tag.value.trim().toLowerCase()
+  tag.value = ''
+  if (value && !data.value!.tags.includes(value)) void patch({ tags: [...data.value!.tags, value] })
+}
 const menu = computed(() => [[
+  { label: t('growth.write'), icon: 'i-lucide-message-circle', onSelect: () => { writing.value = true } },
   { label: t('client.edit'), icon: 'i-lucide-pencil', onSelect: () => navigateTo({ query: { vista: 'note' } }) },
   { label: t(data.value?.archivedAt ? 'client.restore' : 'client.archive'), icon: 'i-lucide-archive', onSelect: () => patch({ archived: !data.value?.archivedAt }) },
 ], [{ label: t('client.delete'), icon: 'i-lucide-trash-2', color: 'error' as const, onSelect: () => { deleting.value = true } }]])
@@ -176,6 +184,16 @@ const pendingChecks = computed(() => data.value?.checks.filter(c => c.submittedA
               <UFormField :label="t('clients.name')"><UInput v-model="name" class="w-full" maxlength="80" @change="name.trim() && patch({ name })" /></UFormField>
               <UFormField :label="t('clients.goal')"><UInput v-model="goal" class="w-full" maxlength="500" @change="patch({ goal })" /></UFormField>
             </div>
+            <div class="grid sm:grid-cols-2 gap-4">
+              <UFormField :label="t('growth.field.phone')" :help="t('client.phoneHelp')"><UInput :model-value="data.phone" type="tel" maxlength="30" class="w-full" @change="patch({ phone: ($event.target as HTMLInputElement).value })" /></UFormField>
+              <UFormField :label="t('client.renewsOn')" :help="t('client.renewsHelp')"><UInput :model-value="data.renewsOn ?? ''" type="date" class="w-full" @change="patch({ renewsOn: ($event.target as HTMLInputElement).value || null })" /></UFormField>
+            </div>
+            <UFormField :label="t('client.tags')" :help="t('client.tagsHelp')">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span v-for="x in data.tags" :key="x" class="inline-flex items-center rounded-full bg-(--selected) text-(--selected-text) pl-3 text-sm font-medium">{{ x }}<button type="button" class="size-8 grid place-items-center rounded-full" :aria-label="t('client.removeTag', { tag: x })" @click="patch({ tags: data!.tags.filter(y => y !== x) })"><UIcon name="i-lucide-x" class="size-3.5" /></button></span>
+                <UInput v-if="data.tags.length < 10" v-model="tag" maxlength="30" class="w-44" :placeholder="t('client.addTag')" @keydown.enter.prevent="addTag" @blur="addTag" />
+              </div>
+            </UFormField>
             <UFormField :label="t('client.privateNote')" :help="t('client.privateHelp')"><UTextarea v-model="note" autoresize :rows="8" class="w-full" maxlength="10000" @update:model-value="noteState = 'saving'; saveNote()" /></UFormField>
             <SaveStatus :state="noteState" :label="t(`save.${noteState}`)" />
           </div>
@@ -184,6 +202,7 @@ const pendingChecks = computed(() => data.value?.checks.filter(c => c.submittedA
     </div>
 
     <template v-if="data">
+      <MessageDialog v-model:open="writing" :name="data.name" :phone="data.phone" :kinds="['idle', 'well', 'check', 'renew']" />
       <InviteDialog v-model:open="inviting" :client-id="id" :name="data.name" />
       <NewProgramDialog v-model:open="programming" :client="data" :previous="data.programs" />
       <ConfirmDialog v-model:open="deleting" :title="t('client.deleteTitle', { name: data.name })" :text="t('client.deleteText')" :action="t('client.deleteAction')" @confirm="remove" />

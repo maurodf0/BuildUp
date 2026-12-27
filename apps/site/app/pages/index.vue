@@ -2,7 +2,7 @@
 const { href, link, signIn } = useSignUp()
 const { price, siteUrl } = useRuntimeConfig().public
 const SECTIONS = [{ id: 'scrivi', label: 'Scrivi' }, { id: 'allena', label: 'Allena' }, { id: 'segui', label: 'Segui' }, { id: 'inizia', label: 'Inizia' }]
-const INCLUDED = ['Superserie, circuiti e settimane', 'Libreria di esercizi in italiano', 'I tuoi esercizi, con i tuoi video', 'Modelli già pronti da adattare', 'Check con le tue domande e il loro andamento', 'Obiettivo di calorie e macronutrienti', 'Misure e foto, solo con consenso', 'Recupero con avviso a schermo spento', 'Peso e attività da Health Connect', 'Inviti con link o codice QR']
+const INCLUDED = ['Superserie, circuiti e settimane', 'Libreria di esercizi in italiano', 'I tuoi esercizi, con i tuoi video', 'Modelli già pronti da adattare', 'Check con le tue domande e il loro andamento', 'Incolla una scheda da Excel o da un messaggio', 'Calorie e macronutrienti, anche diversi per giorno', 'Pagina pubblica con le richieste di chi vuole allenarsi', 'Il tuo logo e i tuoi colori nell\'app, con il piano Studio', 'Misure e foto, solo con consenso', 'Recupero con avviso a schermo spento', 'Peso e attività da Health Connect', 'Inviti con link o codice QR']
 const FAQ = [
   ['Chi alleno deve pagare?', 'No. L\'app è gratuita per i tuoi clienti: entrano con un codice o un QR che mandi tu.'],
   ['Cosa succede quando finisce la prova?', 'Se non attivi l\'abbonamento il pannello passa in sola lettura. Non perdi nulla e chi alleni continua a registrare gli allenamenti.'],

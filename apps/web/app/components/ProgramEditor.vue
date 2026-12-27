@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import {
-  addDay, addSlot, daySlots, duplicateDay, duplicateWeek, estimateMinutes, formatClock, formatEffort, formatTarget, groupSlots, insertBlocks, moveDay, moveSlots, nudgeSlots,
-  parseDecimal, parseEffort, parseRest, parseTarget, pickBlocks, removeDay, removeSlots, removeWeek, ungroupSlots, updateDay, updateRest, updateSlots, weekCount,
+  addDay, addSlot, bestSet, daySlots, duplicateDay, duplicateWeek, emptyLoads, estimateMinutes, fillLoads, formatClock, formatEffort, formatTarget, groupSlots, insertBlocks, moveDay, moveSlots, nudgeSlots,
+  parseDecimal, parseEffort, parseQuickAdd, parseRest, parseTarget, pickBlocks, raiseLoads, removeDay, removeSlots, removeWeek, ungroupSlots, updateDay, updateRest, updateSlots, weekCount,
 } from '@buildup/shared'
 import type { Block, Day, Days, Slot, SlotPatch } from '@buildup/shared'
 
@@ -53,7 +53,8 @@ const change = (next: Days) => editor.commit({ days: next })
 const patch = (slotId: string, value: SlotPatch) => { change(updateSlots(days.value, targets(slotId), value)); return true }
 const effortUnit = useState<'rir' | 'rpe'>('effort-unit', () => days.value.flatMap(daySlots).some(s => s.rpe !== undefined) ? 'rpe' : 'rir')
 const cells = {
-  sets: (s: Slot) => (v: string) => { const n = Number(v.trim()); return /^\d+$/.test(v.trim()) && n >= 1 && n <= 20 && patch(s.id, { sets: n }) },
+  // Nella cella delle serie si può scrivere tutto insieme: "4x8-10 80".
+  sets: (s: Slot) => (v: string) => { const all = parseQuickAdd(`x ${v.trim()}`).patch; if (all.target) return patch(s.id, all); const n = Number(v.trim()); return /^\d+$/.test(v.trim()) && n >= 1 && n <= 20 && patch(s.id, { sets: n }) },
   reps: (s: Slot) => (v: string) => { const target = parseTarget(v); return !!target && patch(s.id, { target }) },
   load: (s: Slot) => (v: string) => {
     if (!v.trim()) return patch(s.id, { load: undefined })
@@ -84,6 +85,29 @@ function add(day: Day, exercise: LibraryExercise, value: SlotPatch) {
   const added = addSlot(days.value, day.id, exercise.id, undefined, value)
   change(added.days)
 }
+/* Aggiunta con un tocco, dalla libreria accanto. Va nel giorno su cui si stava lavorando. */
+const side = ref<'library' | 'details'>('library')
+const browsing = ref(false)
+const lastDay = ref<string>()
+const targetDay = computed({ get: () => (shown.value.find(d => d.id === lastDay.value) ?? shown.value.at(-1))?.id, set: (v) => { lastDay.value = v } })
+function addFromLibrary(exercise: LibraryExercise) {
+  if (!targetDay.value) { const next = addDay(days.value, week.value); change(next); lastDay.value = next.findLast(d => d.week === week.value)!.id }
+  const day = days.value.find(d => d.id === targetDay.value)!
+  const added = addSlot(days.value, day.id, exercise.id)
+  change(added.days)
+  void nextTick(() => grid.value?.querySelector(`[data-row="${added.slotId}"]`)?.scrollIntoView({ block: 'nearest' }))
+}
+const usedIn = computed(() => new Set(days.value.find(d => d.id === targetDay.value)?.blocks.flatMap(b => b.slots).map(s => s.exerciseId)))
+
+/* Carichi: l'ultimo usato dal cliente è un suggerimento, e un tocco li compila tutti. */
+const lastLoad = (exerciseId: string) => { const last = props.program.last[exerciseId]; return last && byId.value.get(exerciseId)?.loaded !== false ? bestSet(last.sets)?.weightKg ?? undefined : undefined }
+const fillable = computed(() => emptyLoads(days.value, week.value, lastLoad).length)
+const hasLoads = computed(() => shown.value.flatMap(daySlots).some(s => s.load !== undefined))
+
+/** Sforzo, tempo e note restano nascosti finché non servono. Se la scheda li usa, si vedono sempre. */
+const wantsMore = ref(false)
+const usesMore = computed(() => days.value.flatMap(daySlots).some(s => s.rir !== undefined || s.rpe !== undefined || s.tempo || s.note))
+const more = computed(() => wantsMore.value || usesMore.value)
 const replacing = ref<string>()
 function replace(exercise: LibraryExercise, value: SlotPatch) {
   const id = replacing.value!
@@ -257,6 +281,7 @@ const dayMenu = (day: Day) => [[
 ], [{ label: t('editor.removeDay'), icon: 'i-lucide-trash-2', color: 'error' as const, onSelect: () => change(removeDay(days.value, day.id)) }]]
 const weekMenu = computed(() => [[
   { label: t('editor.duplicateWeek', { n: week.value }), icon: 'i-lucide-copy-plus', disabled: !shown.value.length || weeks.value >= 52, onSelect: () => { change(duplicateWeek(days.value, week.value)); week.value++ } },
+  { label: t('editor.raiseWeek', { n: week.value }), icon: 'i-lucide-trending-up', disabled: !hasLoads.value || weeks.value >= 52, onSelect: () => { change(raiseLoads(duplicateWeek(days.value, week.value), week.value + 1, id => byId.value.get(id)?.step)); week.value++ } },
   { label: t('editor.emptyWeek'), icon: 'i-lucide-plus', disabled: weeks.value >= 52, onSelect: () => { change(addDay(days.value, weeks.value + 1)); week.value = weeks.value } },
 ], [{ label: t('editor.removeWeek', { n: week.value }), icon: 'i-lucide-trash-2', color: 'error' as const, disabled: weeks.value === 1, onSelect: () => change(removeWeek(days.value, week.value)) }]])
 
@@ -306,6 +331,13 @@ const listeners = [['keydown', onWindowKey], ['copy', onCopy], ['cut', onCut], [
 onMounted(() => { for (const [name, fn] of listeners) window.addEventListener(name, fn) })
 onBeforeUnmount(() => { for (const [name, fn] of listeners) window.removeEventListener(name, fn); editor.close() })
 
+function onFocus(e: FocusEvent) {
+  const el = e.target as HTMLElement
+  lastDay.value = el.closest<HTMLElement>('[data-day]')?.dataset.day ?? lastDay.value
+  if (!el.dataset.row) return
+  activeId.value = el.dataset.row
+  side.value = 'details'
+}
 const panel = ref(false)
 const help = ref(false)
 const assigning = ref(false)
@@ -315,7 +347,10 @@ const lastText = (exerciseId: string) => {
   const last = props.program.last[exerciseId]
   return last && t('editor.last', { sets: setsText(last.sets), when: relative(last.startedAt) })
 }
-const cols = '@min-[54rem]:grid-cols-[2.25rem_minmax(9rem,1.5fr)_3.25rem_4.5rem_5rem_5.25rem_4.5rem_4.75rem_minmax(6rem,1fr)_2.25rem]'
+const cols = computed(() => more.value
+  ? '@min-[54rem]:grid-cols-[2.25rem_minmax(9rem,1.5fr)_3.25rem_4.5rem_5rem_5.25rem_4.5rem_4.75rem_minmax(6rem,1fr)_2.25rem]'
+  : '@min-[40rem]:grid-cols-[2.25rem_minmax(11rem,1fr)_4.5rem_6rem_6.5rem_5.5rem_2.25rem]')
+const base = computed(() => more.value ? 'grid-cols-[2.25rem_repeat(3,minmax(0,1fr))_2.25rem] @min-[34rem]:grid-cols-[2.25rem_repeat(6,minmax(0,1fr))_2.25rem]' : 'grid-cols-[2.25rem_repeat(4,minmax(0,1fr))_2.25rem]')
 const shortcuts = computed(() => ([
   ['↑ ↓ ← →', 'move'], ['Enter', 'enter'], ['Shift ↑ ↓', 'extend'], ['Shift Spazio', 'select'], ['Alt ↑ ↓', 'nudge'], ['Ctrl C / X / V', 'clipboard'], ['Ctrl D', 'duplicate'],
   ['Ctrl G', 'group'], ['Ctrl Shift G', 'ungroup'], ['Ctrl Backspace', 'remove'], ['Ctrl Z', 'undo'], ['Ctrl Shift Z', 'redo'], ['Ctrl K', 'command'],
@@ -350,7 +385,7 @@ const shortcuts = computed(() => ([
     </div>
 
     <div class="xl:grid xl:grid-cols-[minmax(0,1fr)_19rem]">
-      <div ref="grid" class="@container px-4 md:px-6 pt-4 pb-40 min-w-0" @keydown="onGridKey" @focusin="activeId = ($event.target as HTMLElement).dataset.row ?? activeId">
+      <div ref="grid" class="@container px-4 md:px-6 pt-4 pb-40 min-w-0" @keydown="onGridKey" @focusin="onFocus">
         <div class="flex flex-wrap items-center gap-x-6 gap-y-2 mb-4">
           <div class="flex items-center gap-1 min-w-0">
             <span class="text-sm text-muted mr-1">{{ t('editor.week') }}</span>
@@ -360,7 +395,9 @@ const shortcuts = computed(() => ([
           <label v-if="program.clientId" class="flex items-center gap-2 text-sm text-muted">{{ t('editor.endsOn') }}
             <input type="date" :value="state.endsOn ?? ''" class="h-9 px-2 rounded-md bg-transparent text-highlighted hover:bg-muted" @change="editor.commit({ endsOn: ($event.target as HTMLInputElement).value || null })">
           </label>
-          <div role="group" :aria-label="t('editor.effort')" class="flex items-center text-sm sm:ml-auto">
+          <UButton v-if="fillable" size="sm" variant="soft" icon="i-lucide-wand-sparkles" @click="change(fillLoads(days, week, lastLoad))">{{ t('editor.fillLoads', { n: fillable }, fillable) }}</UButton>
+          <label class="flex items-center gap-2 text-sm text-toned sm:ml-auto"><USwitch :model-value="more" :disabled="usesMore" @update:model-value="wantsMore = $event" />{{ t('editor.more') }}</label>
+          <div v-if="more" role="group" :aria-label="t('editor.effort')" class="flex items-center text-sm">
             <span class="text-muted mr-2">{{ t('editor.effort') }}</span>
             <button v-for="u in ['rir', 'rpe'] as const" :key="u" type="button" :aria-pressed="effortUnit === u" class="h-8 px-3 rounded-full font-semibold uppercase" :class="effortUnit === u ? 'bg-(--selected) text-(--selected-text)' : 'text-muted hover:bg-muted'" @click="effortUnit = u">{{ u }}</button>
           </div>
@@ -375,8 +412,8 @@ const shortcuts = computed(() => ([
             <UDropdownMenu :items="dayMenu(day)"><UButton variant="ghost" icon="i-lucide-ellipsis" class="text-white hover:bg-white/15 focus-visible:outline-white" :aria-label="t('editor.dayMenu', { name: day.name })" /></UDropdownMenu>
           </div>
 
-          <div v-if="day.blocks.length" aria-hidden="true" class="hidden @min-[54rem]:grid gap-x-1 px-1 pt-2 pb-1 text-xs font-medium text-muted" :class="cols">
-            <span /><span class="px-2">{{ t('editor.exercise') }}</span><span class="text-center">{{ t('editor.sets') }}</span><span class="text-center">{{ t('editor.reps') }}</span><span class="text-center">{{ t('editor.load') }}</span><span class="text-center">{{ t('editor.effort') }}</span><span class="text-center">{{ t('editor.rest') }}</span><span class="text-center">{{ t('editor.tempo') }}</span><span class="px-2">{{ t('editor.note') }}</span><span />
+          <div v-if="day.blocks.length" aria-hidden="true" class="hidden gap-x-1 px-1 pt-2 pb-1 text-xs font-medium text-muted" :class="[cols, more ? '@min-[54rem]:grid' : '@min-[40rem]:grid']">
+            <span /><span class="px-2">{{ t('editor.exercise') }}</span><span class="text-center">{{ t('editor.sets') }}</span><span class="text-center">{{ t('editor.reps') }}</span><span class="text-center">{{ t('editor.load') }}</span><span v-if="more" class="text-center">{{ t('editor.effort') }}</span><span class="text-center">{{ t('editor.rest') }}</span><span v-if="more" class="text-center">{{ t('editor.tempo') }}</span><span v-if="more" class="px-2">{{ t('editor.note') }}</span><span />
           </div>
 
           <div
@@ -386,8 +423,8 @@ const shortcuts = computed(() => ([
             <span v-if="drop?.dayId === day.id && drop.before === block.id" class="absolute inset-x-0 -top-0.5 h-1 rounded-full bg-(--ui-primary) z-10" />
             <p v-if="block.slots.length > 1" class="px-3 pt-1.5 text-xs font-semibold text-(--selected-text)">{{ t(block.slots.length > 2 ? 'editor.circuit' : 'editor.superset') }}</p>
             <div
-              v-for="(slot, si) in block.slots" :key="slot.id" class="group/row grid gap-x-1 px-1 py-1 items-start grid-cols-[2.25rem_repeat(3,minmax(0,1fr))_2.25rem] @min-[34rem]:grid-cols-[2.25rem_repeat(6,minmax(0,1fr))_2.25rem] rounded-lg"
-              :class="[cols, selected.has(slot.id) ? 'bg-(--selected)' : activeId === slot.id ? 'bg-(--ui-bg-muted)/60' : '', { 'opacity-40': dragging.includes(slot.id) }]"
+              v-for="(slot, si) in block.slots" :key="slot.id" class="group/row grid gap-x-1 px-1 py-1 items-start rounded-lg"
+              :class="[base, cols, selected.has(slot.id) ? 'bg-(--selected)' : activeId === slot.id ? 'bg-(--ui-bg-muted)/60' : '', { 'opacity-40': dragging.includes(slot.id) }]"
             >
               <button
                 type="button" draggable="true" :data-row="slot.id" data-col="handle" :aria-pressed="selected.has(slot.id)" :aria-label="t('editor.selectRow', { name: byId.get(slot.exerciseId)?.name })"
@@ -397,36 +434,45 @@ const shortcuts = computed(() => ([
                 <UIcon v-if="selected.has(slot.id)" name="i-lucide-check" class="size-4 align-middle" /><template v-else>{{ code(block, bi, si) }}</template>
               </button>
 
-              <div class="min-w-0 col-span-3 @min-[34rem]:col-span-6 @min-[54rem]:col-span-1">
+              <div class="min-w-0" :class="more ? 'col-span-3 @min-[34rem]:col-span-6 @min-[54rem]:col-span-1' : 'col-span-4 @min-[40rem]:col-span-1'">
                 <ExerciseInput v-if="replacing === slot.id" autofocus :exercises="exercises" :label="t('editor.replace')" :placeholder="byId.get(slot.exerciseId)?.name ?? ''" @pick="replace" @created="refreshLibrary()" @cancel="replacing = undefined; focusCell(slot.id, 'exercise')" />
                 <button v-else type="button" :data-row="slot.id" data-col="exercise" class="w-full text-left min-h-9 px-2 py-1.5 rounded-md hover:bg-(--ui-bg-muted)" :title="t('editor.replace')" @click="replacing = slot.id">
                   <span class="block font-semibold text-highlighted leading-snug">{{ byId.get(slot.exerciseId)?.name ?? t('editor.unknown') }}</span>
                   <span v-if="lastText(slot.exerciseId)" class="num block text-[0.8125rem] text-muted leading-snug">{{ lastText(slot.exerciseId) }}</span>
                 </button>
               </div>
-              <UDropdownMenu :items="rowMenu(slot, block)" class="@min-[54rem]:order-last"><UButton variant="ghost" color="neutral" icon="i-lucide-ellipsis" :aria-label="t('editor.rowMenu', { name: byId.get(slot.exerciseId)?.name })" /></UDropdownMenu>
+              <UDropdownMenu :items="rowMenu(slot, block)" :class="more ? '@min-[54rem]:order-last' : '@min-[40rem]:order-last'"><UButton variant="ghost" color="neutral" icon="i-lucide-ellipsis" :aria-label="t('editor.rowMenu', { name: byId.get(slot.exerciseId)?.name })" /></UDropdownMenu>
 
-              <EditCell class="col-start-2 @min-[54rem]:col-start-auto" :row="slot.id" col="sets" :label="t('editor.sets')" :value="String(slot.sets)" :commit="cells.sets(slot)" :invalid="t('invalid.sets')" align="center" numeric @problem="setProblem" />
-              <EditCell :row="slot.id" col="reps" :label="t(byId.get(slot.exerciseId)?.measure === 'seconds' ? 'editor.seconds' : 'editor.reps')" :value="formatTarget(slot.target)" :commit="cells.reps(slot)" :invalid="t('invalid.reps')" align="center" @problem="setProblem" />
-              <EditCell v-if="byId.get(slot.exerciseId)?.loaded !== false" :row="slot.id" col="load" :label="t('editor.load')" :value="slot.load ? decimal(slot.load) : ''" :commit="cells.load(slot)" :invalid="t('invalid.load')" placeholder="kg" align="center" numeric @problem="setProblem" />
-              <span v-else class="h-9 self-end @min-[54rem]:self-start px-2 flex items-center @min-[54rem]:justify-center text-sm text-dimmed">{{ t('editor.body') }}</span>
-              <EditCell class="col-start-2 @min-[34rem]:col-start-auto" :row="slot.id" col="effort" :label="t('editor.effort')" :value="formatEffort(slot, language)" :commit="cells.effort(slot)" :invalid="t(`invalid.${effortUnit}`)" :placeholder="effortUnit.toUpperCase()" align="center" @problem="setProblem" />
-              <EditCell v-if="si === block.slots.length - 1" :row="slot.id" col="rest" :label="t('editor.rest')" :value="formatClock(block.restSeconds)" :commit="cells.rest(slot)" :invalid="t('invalid.rest')" align="center" @problem="setProblem" />
+              <EditCell :class="['col-start-2', more ? '@min-[54rem]:col-start-auto' : '@min-[40rem]:col-start-auto']" :wide="!more" :row="slot.id" col="sets" :label="t('editor.sets')" :value="String(slot.sets)" :commit="cells.sets(slot)" :invalid="t('invalid.sets')" align="center" numeric @problem="setProblem" />
+              <EditCell :wide="!more" :row="slot.id" col="reps" :label="t(byId.get(slot.exerciseId)?.measure === 'seconds' ? 'editor.seconds' : 'editor.reps')" :value="formatTarget(slot.target)" :commit="cells.reps(slot)" :invalid="t('invalid.reps')" align="center" @problem="setProblem" />
+              <EditCell v-if="byId.get(slot.exerciseId)?.loaded !== false" :wide="!more" :row="slot.id" col="load" :label="t('editor.load')" :value="slot.load ? decimal(slot.load) : ''" :commit="cells.load(slot)" :invalid="t('invalid.load')" :placeholder="lastLoad(slot.exerciseId) ? decimal(lastLoad(slot.exerciseId)!) : 'kg'" align="center" numeric @problem="setProblem" />
+              <span v-else class="h-9 self-end px-2 flex items-center text-sm text-muted" :class="more ? '@min-[54rem]:self-start @min-[54rem]:justify-center' : '@min-[40rem]:self-start justify-center'">{{ t('editor.body') }}</span>
+              <EditCell v-if="more" class="col-start-2 @min-[34rem]:col-start-auto" :row="slot.id" col="effort" :label="t('editor.effort')" :value="formatEffort(slot, language)" :commit="cells.effort(slot)" :invalid="t(`invalid.${effortUnit}`)" :placeholder="effortUnit.toUpperCase()" align="center" @problem="setProblem" />
+              <EditCell v-if="si === block.slots.length - 1" :wide="!more" :row="slot.id" col="rest" :label="t('editor.rest')" :value="formatClock(block.restSeconds)" :commit="cells.rest(slot)" :invalid="t('invalid.rest')" align="center" @problem="setProblem" />
               <span v-else class="h-9 self-end @min-[54rem]:self-start px-2 flex items-center @min-[54rem]:justify-center text-dimmed" :title="t('editor.noRest')">–</span>
-              <EditCell :row="slot.id" col="tempo" :label="t('editor.tempo')" :value="slot.tempo ?? ''" :commit="cells.tempo(slot)" :invalid="t('invalid.tempo')" placeholder="3-1-1" align="center" @problem="setProblem" />
-              <EditCell class="col-start-2 col-span-3 @min-[34rem]:col-span-6 @min-[34rem]:col-start-2 @min-[54rem]:!block @min-[54rem]:col-start-auto @min-[54rem]:col-span-1" :class="{ hidden: !slot.note && activeId !== slot.id }" :row="slot.id" col="note" :label="t('editor.note')" :value="slot.note ?? ''" :commit="cells.note(slot)" :invalid="t('invalid.note')" @problem="setProblem" />
+              <EditCell v-if="more" :row="slot.id" col="tempo" :label="t('editor.tempo')" :value="slot.tempo ?? ''" :commit="cells.tempo(slot)" :invalid="t('invalid.tempo')" placeholder="3-1-1" align="center" @problem="setProblem" />
+              <EditCell v-if="more" class="col-start-2 col-span-3 @min-[34rem]:col-span-6 @min-[34rem]:col-start-2 @min-[54rem]:!block @min-[54rem]:col-start-auto @min-[54rem]:col-span-1" :class="{ hidden: !slot.note && activeId !== slot.id }" :row="slot.id" col="note" :label="t('editor.note')" :value="slot.note ?? ''" :commit="cells.note(slot)" :invalid="t('invalid.note')" @problem="setProblem" />
             </div>
           </div>
           <div class="relative pt-1 pl-1" @dragover="onDragOver($event, day, day.blocks.length)" @drop.prevent="onDrop">
             <span v-if="drop?.dayId === day.id && drop.before === null" class="absolute inset-x-0 -top-0.5 h-1 rounded-full bg-(--ui-primary)" />
-            <ExerciseInput :exercises="exercises" :label="t('editor.addTo', { day: day.name })" :placeholder="t('editor.addExercise')" @pick="(e, p) => add(day, e, p)" @created="refreshLibrary()" />
+            <div class="flex items-center gap-2">
+              <ExerciseInput class="flex-1" :exercises="exercises" :label="t('editor.addTo', { day: day.name })" :placeholder="t('editor.addExercise')" @pick="(e, p) => add(day, e, p)" @created="refreshLibrary()" />
+              <UButton class="xl:hidden" size="sm" variant="soft" icon="i-lucide-library" @click="lastDay = day.id; browsing = true">{{ t('editor.browse') }}</UButton>
+            </div>
           </div>
         </section>
         <UButton variant="soft" icon="i-lucide-plus" @click="change(addDay(days, week))">{{ t('editor.addDay') }}</UButton>
       </div>
 
       <aside class="hidden xl:block border-l border-default" :aria-label="t('editor.details')">
-        <div class="sticky top-[4.25rem] max-h-[calc(100dvh-4.25rem)] overflow-y-auto p-5"><EditorPanel :slot-data="active" :exercises="exercises" :by-id="byId" :last="active && program.last[active.exerciseId]" :has-client="!!program.clientId" :days="shown" @patch="p => active && patch(active.id, p)" /></div>
+        <div class="sticky top-[4.25rem] h-[calc(100dvh-4.25rem)] flex flex-col p-4">
+          <div role="group" :aria-label="t('editor.side')" class="mb-4 flex p-1 rounded-full bg-muted">
+            <button v-for="s in ['library', 'details'] as const" :key="s" type="button" :aria-pressed="side === s" class="flex-1 min-h-9 rounded-full font-medium" :class="side === s ? 'tone-button text-white' : 'text-toned'" @click="side = s">{{ t(`editor.sides.${s}`) }}</button>
+          </div>
+          <ExercisePicker v-if="side === 'library'" v-model:day="targetDay" class="flex-1 min-h-0" :exercises="exercises" :days="shown" :used="usedIn" @pick="addFromLibrary" />
+          <EditorPanel v-else class="flex-1 min-h-0 overflow-y-auto px-1" :slot-data="active" :exercises="exercises" :by-id="byId" :last="active && program.last[active.exerciseId]" :has-client="!!program.clientId" :days="shown" @patch="p => active && patch(active.id, p)" />
+        </div>
       </aside>
     </div>
 
@@ -439,6 +485,9 @@ const shortcuts = computed(() => ([
       <UButton variant="ghost" color="neutral" icon="i-lucide-x" :aria-label="t('editor.clear')" @click="selected = new Set()" />
     </div>
 
+    <USlideover v-model:open="browsing" side="right" :title="t('editor.browse')" :description="t('editor.browseText')">
+      <template #body><ExercisePicker v-model:day="targetDay" class="h-full" :exercises="exercises" :days="shown" :used="usedIn" @pick="addFromLibrary" /></template>
+    </USlideover>
     <USlideover v-model:open="panel" side="right" :title="t('editor.details')">
       <template #body><EditorPanel :slot-data="active" :exercises="exercises" :by-id="byId" :last="active && program.last[active.exerciseId]" :has-client="!!program.clientId" :days="shown" @patch="p => active && patch(active.id, p)" /></template>
     </USlideover>

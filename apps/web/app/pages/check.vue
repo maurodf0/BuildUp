@@ -13,7 +13,14 @@ const groups = computed(() => (['unread', 'waiting', 'read'] as const).map(id =>
 /** Le parole del cliente dicono subito se il check è urgente. */
 const words = (c: Received) => c.questions.map(q => c.answers?.[q.id]).find(a => a?.kind === 'text' && a.value)?.value ?? ''
 /** Domande pronte: un tocco e si aggiungono, poi si possono riscrivere. */
-const READY: [string, CheckQuestion['kind'], string?][] = [['sleep', 'number', 'ore'], ['energy', 'scale'], ['stress', 'scale'], ['hunger', 'scale'], ['plan', 'scale'], ['calories', 'scale'], ['steps', 'number', 'passi'], ['water', 'number', 'litri'], ['pain', 'yesno'], ['weight', 'weight'], ['photos', 'photos'], ['open', 'text']]
+const READY: [string, CheckQuestion['kind'], string?][] = [['sleep', 'number', 'ore'], ['energy', 'scale'], ['stress', 'scale'], ['hunger', 'scale'], ['plan', 'scale'], ['calories', 'scale'], ['steps', 'number', 'passi'], ['water', 'number', 'litri'], ['pain', 'yesno'], ['weight', 'weight'], ['photos', 'photos'], ['open', 'text'],
+  ['motivation', 'scale'], ['satisfaction', 'scale'], ['win', 'text'], ['next', 'text'], ['goal', 'text'], ['experience', 'text'], ['days', 'number', 'giorni'], ['minutes', 'number', 'minuti'], ['equipment', 'text'], ['likes', 'text'], ['obstacles', 'text'], ['favourite', 'text'], ['change', 'text'], ['recommend', 'scale']]
+/** Check completi: si aprono già compilati, e si possono cambiare prima di salvare. */
+const SETS: Record<string, string[]> = { weekly: ['plan', 'energy', 'sleep', 'stress', 'weight', 'open'], monthly: ['weight', 'photos', 'satisfaction', 'motivation', 'win', 'obstacles', 'next'], first: ['goal', 'experience', 'days', 'minutes', 'equipment', 'likes', 'obstacles'], ending: ['satisfaction', 'favourite', 'change', 'next', 'recommend'] }
+function startSet(id: string) {
+  Object.assign(form, { id: undefined, name: t(`checks.set.${id}.name`), questions: SETS[id]!.map((key) => { const [, kind, unit] = READY.find(r => r[0] === key)!; return { id: newId(), label: t(`checks.ready.${key}.label`), kind, required: kind === 'scale', ...(unit ? { unit } : {}) } }) })
+  open.value = true
+}
 const ready = computed(() => READY.map(([key, kind, unit]) => ({ key, kind, unit, label: t(`checks.ready.${key}.label`) })).filter(r => !form.questions.some(q => q.label === r.label)))
 function addReady(r: { kind: CheckQuestion['kind'], unit?: string, label: string }) {
   // La riga vuota di un modulo appena aperto lascia il posto alla prima domanda scelta.
@@ -71,6 +78,13 @@ async function remove() {
         </li>
       </ul>
     </PageState>
+    <section class="mt-10">
+      <h2 class="text-lg font-semibold text-highlighted">{{ t('checks.sets') }}</h2>
+      <p class="text-muted max-w-prose mb-3">{{ t('checks.setsText') }}</p>
+      <ul class="grid sm:grid-cols-2 gap-x-10">
+        <li v-for="(keys, id) in SETS" :key="id" class="border-b border-default"><button type="button" class="group w-full flex items-center gap-3 py-3 text-left" @click="startSet(id)"><span class="flex-1 min-w-0"><span class="block font-semibold text-highlighted">{{ t(`checks.set.${id}.name`) }}</span><span class="block text-sm text-muted">{{ t(`checks.set.${id}.text`) }}, {{ t('checks.count', { n: keys.length }, keys.length).toLowerCase() }}</span></span><UIcon name="i-lucide-plus" class="size-5 text-(--selected-text)" /></button></li>
+      </ul>
+    </section>
     <USlideover v-model:open="open" side="right" :title="t(form.id ? 'checks.edit' : 'checks.add')" :description="t('checks.formText')" :ui="{ content: 'max-w-xl' }">
       <template #body>
         <form id="check" class="space-y-6" @submit.prevent="save">

@@ -1,6 +1,32 @@
 {
   "brand": {
-    "promise": "Prepari una scheda in pochi minuti. Chi alleni non perde mai un allenamento registrato."
+    "title": "Il tuo marchio nell'app",
+    "text": "I clienti vedono il tuo nome, il tuo logo e il tuo colore ogni volta che aprono l'app.",
+    "name": "Nome",
+    "locked": "Logo e colore fanno parte del piano Studio.",
+    "seePlans": "Vedi i piani",
+    "logo": "Logo",
+    "upload": "Carica il logo",
+    "change": "Cambia logo",
+    "removeLogo": "Togli",
+    "logoHelp": "PNG, JPG, WebP o SVG. Meglio quadrato, con sfondo trasparente.",
+    "logoError": "Non riesco a leggere questa immagine. Provane un'altra in PNG o JPG.",
+    "color": "Colore",
+    "useColor": "Usa il colore {color}",
+    "ownColor": "Un altro colore",
+    "adjusted": "Questo colore è chiaro: nell'app lo scuriamo quanto basta per leggere il testo bianco.",
+    "contacts": "I tuoi contatti",
+    "contactsText": "Compaiono nel profilo dell'app e sulla pagina pubblica. Lascia vuoto ciò che non vuoi mostrare.",
+    "website": "Sito web",
+    "saved": "Marchio aggiornato",
+    "preview": "L'app dei tuoi clienti",
+    "sampleDay": "Allenamento di oggi",
+    "sampleWorkout": "Spinta",
+    "sample1": "Panca piana",
+    "sample2": "Lento avanti",
+    "sample3": "Croci ai cavi",
+    "sampleStart": "Inizia",
+    "scope": "Vale dentro l'app. L'icona e il nome nello store restano BUILDUP."
   },
   "nav": {
     "skip": "Vai al contenuto",
@@ -10,7 +36,8 @@
     "templates": "Modelli",
     "exercises": "Esercizi",
     "checks": "Check",
-    "settings": "Account"
+    "settings": "Account",
+    "growth": "Crescita"
   },
   "action": {
     "cancel": "Annulla",
@@ -69,7 +96,10 @@
     "storage_not_configured": "L'archivio dei file non è ancora attivo su questo server.",
     "invalid_token": "Il link non è valido o è scaduto. Chiedine uno nuovo.",
     "reset_password_disabled": "Il recupero via email non è ancora attivo su questo server.",
-    "upload_missing": "Il video non è arrivato. Caricalo di nuovo."
+    "upload_missing": "Il video non è arrivato. Caricalo di nuovo.",
+    "address_taken": "Questo indirizzo è già usato. Scegline un altro.",
+    "studio_required": "Logo e colore fanno parte del piano Studio.",
+    "unknown_exercise": "Un esercizio non esiste più. Ricarica la pagina e riprova."
   },
   "access": {
     "signInTitle": "Accedi",
@@ -154,7 +184,11 @@
     "rhythm": "Ultime due settimane",
     "weekTotal": "Nessun allenamento questa settimana | Un allenamento questa settimana | {n} allenamenti questa settimana",
     "compare": "{now} questa settimana, {last} la scorsa",
-    "showAll": "Mostra tutti ({n})"
+    "showAll": "Mostra tutti ({n})",
+    "requests": "Richieste da seguire",
+    "wrote": "Ti ha scritto {when}",
+    "renewals": "Percorsi in scadenza",
+    "renews": "Termina {when}"
   },
   "clients": {
     "add": "Nuovo cliente",
@@ -249,7 +283,14 @@
     "privateHelp": "Le vedi solo tu. Non compaiono nell'app né nell'esportazione dei dati del cliente.",
     "activities": "Attività da altre app",
     "moreActivities": "Mostra altre",
-    "activitiesText": "Importate dal cliente con Health Connect. Non contano come allenamenti della scheda."
+    "activitiesText": "Importate dal cliente con Health Connect. Non contano come allenamenti della scheda.",
+    "phoneHelp": "Per scrivergli su WhatsApp. Lo vedi solo tu.",
+    "renewsOn": "Il percorso termina il",
+    "renewsHelp": "Te lo ricordiamo in Oggi una settimana prima.",
+    "tags": "Etichette",
+    "tagsHelp": "Per esempio: online, mattina, agonista. Le usi per filtrare i clienti.",
+    "addTag": "Aggiungi e premi Invio",
+    "removeTag": "Togli {tag}"
   },
   "pose": {
     "front": "Fronte",
@@ -432,6 +473,82 @@
       "open": {
         "short": "Domanda aperta",
         "label": "Cosa vuoi dirmi?"
+      },
+      "motivation": {
+        "short": "Motivazione",
+        "label": "Quanta voglia hai di continuare?"
+      },
+      "satisfaction": {
+        "short": "Soddisfazione",
+        "label": "Quanto ti soddisfano i risultati?"
+      },
+      "win": {
+        "short": "Risultato migliore",
+        "label": "Di cosa vai più fiero in questo periodo?"
+      },
+      "next": {
+        "short": "Prossimo obiettivo",
+        "label": "Cosa vuoi ottenere nel prossimo periodo?"
+      },
+      "goal": {
+        "short": "Obiettivo",
+        "label": "Qual è il tuo obiettivo principale?"
+      },
+      "experience": {
+        "short": "Esperienza",
+        "label": "Che esperienza hai con i pesi?"
+      },
+      "days": {
+        "short": "Giorni disponibili",
+        "label": "Quanti giorni a settimana puoi allenarti?"
+      },
+      "minutes": {
+        "short": "Tempo disponibile",
+        "label": "Quanto tempo hai per ogni allenamento?"
+      },
+      "equipment": {
+        "short": "Attrezzatura",
+        "label": "Dove ti alleni e con quale attrezzatura?"
+      },
+      "likes": {
+        "short": "Preferenze",
+        "label": "Quali esercizi ti piacciono e quali no?"
+      },
+      "obstacles": {
+        "short": "Ostacoli",
+        "label": "Cosa ti ha reso difficile allenarti?"
+      },
+      "favourite": {
+        "short": "Esercizio preferito",
+        "label": "Quale esercizio vuoi tenere nella prossima scheda?"
+      },
+      "change": {
+        "short": "Da cambiare",
+        "label": "Cosa cambieresti della scheda?"
+      },
+      "recommend": {
+        "short": "Consiglio",
+        "label": "Quanto consiglieresti questo percorso a un amico?"
+      }
+    },
+    "sets": "Check già pronti",
+    "setsText": "Aprine uno, cambia ciò che vuoi e salvalo tra i tuoi.",
+    "set": {
+      "weekly": {
+        "name": "Check settimanale",
+        "text": "Come è andata la settimana"
+      },
+      "monthly": {
+        "name": "Check mensile",
+        "text": "Risultati, foto e prossimo passo"
+      },
+      "first": {
+        "name": "Primo incontro",
+        "text": "Obiettivo, tempo e attrezzatura"
+      },
+      "ending": {
+        "name": "Fine scheda",
+        "text": "Cosa tenere e cosa cambiare"
       }
     }
   },
@@ -448,7 +565,18 @@
     "system": "Automatico",
     "light": "Chiaro",
     "dark": "Scuro",
-    "account": "Account"
+    "account": "Account",
+    "choose": "Scegli {plan}",
+    "plan": {
+      "pro": {
+        "name": "Pro",
+        "text": "Clienti, schede, check, calorie, pagina pubblica e richieste."
+      },
+      "studio": {
+        "name": "Studio",
+        "text": "Tutto il piano Pro, più il tuo logo e i tuoi colori nell'app dei clienti e sulla pagina pubblica."
+      }
+    }
   },
   "editor": {
     "back": "Torna indietro",
@@ -498,7 +626,7 @@
     "circuit": "Circuito",
     "unknown": "Esercizio non disponibile",
     "results": "Risultati",
-    "addExercise": "Aggiungi esercizio",
+    "addExercise": "Aggiungi esercizio, per esempio: panca piana 4x8 80",
     "addTo": "Aggiungi un esercizio a {day}",
     "create": "Crea \"{name}\"",
     "selectRow": "Seleziona o trascina {name}",
@@ -527,7 +655,22 @@
     "needDay": "Aggiungi almeno un giorno prima di pubblicare.",
     "emptyDay": "{day}, settimana {week}, non ha esercizi.",
     "unnamedDay": "Dai un nome a ogni giorno della settimana {week}.",
-    "fixCells": "Correggi le celle in rosso prima di pubblicare."
+    "fixCells": "Correggi le celle in rosso prima di pubblicare.",
+    "more": "Sforzo, tempo e note",
+    "fillLoads": "Compila {n} carichi | Compila 1 carico dall'ultima volta | Compila {n} carichi dall'ultima volta",
+    "raiseWeek": "Duplica la settimana {n} e aumenta i carichi",
+    "browse": "Sfoglia",
+    "browseText": "Un tocco aggiunge l'esercizio al giorno scelto.",
+    "side": "Pannello laterale",
+    "sides": {
+      "library": "Aggiungi",
+      "details": "Dettagli"
+    },
+    "into": "Aggiungi a",
+    "searchLibrary": "Cerca un esercizio",
+    "allMuscles": "Tutti",
+    "inDay": "già nel giorno",
+    "noExercise": "Nessun esercizio trovato"
   },
   "invalid": {
     "sets": "Da 1 a 20",
@@ -619,9 +762,68 @@
     "remove": "Togli dall'app",
     "removeTitle": "Togliere l'obiettivo?",
     "removeText": "Il cliente non vedrà più calorie e macronutrienti. Lo storico resta qui.",
-    "legal": "In Italia diete e piani alimentari personalizzati sono riservati a medici, dietisti e biologi nutrizionisti. Qui indichi solo un obiettivo: verifica di poterlo fare con la tua qualifica.",
+    "legal": "In Italia diete e piani alimentari personalizzati sono riservati a medici, dietisti e biologi nutrizionisti, e anche consigliare integratori può richiedere una qualifica. Qui indichi obiettivi, non pasti: verifica di poterlo fare.",
     "preview": "Come lo vede il cliente",
-    "history": "Obiettivi precedenti"
+    "history": "Obiettivi precedenti",
+    "title": "Calorie e macronutrienti",
+    "everyDay": "Ogni giorno",
+    "on": "Giorno on",
+    "off": "Giorno off",
+    "type": "Giornata {n}",
+    "typeName": "Nome della giornata {n}",
+    "unnamed": "Senza nome",
+    "mode": {
+      "label": "Come cambia l'obiettivo",
+      "same": "Uguale ogni giorno",
+      "training": "Giorni on e off",
+      "week": "Diverso per giorno"
+    },
+    "cycle": "Ciclizza i carboidrati",
+    "high": "Carboidrati alti",
+    "medium": "Carboidrati medi",
+    "addDay": "Aggiungi una giornata",
+    "removeDay": "Elimina {name}",
+    "week": "La settimana",
+    "dayOf": "Giornata di {day}",
+    "average": "Media al giorno",
+    "trainings": "Allenamenti a settimana, per calcolare la media",
+    "fitLabel": "Porta la media a",
+    "fitHelp": "Cambiano solo i carboidrati",
+    "fit": "Applica",
+    "supplements": "Integrazione",
+    "supplementsText": "Il cliente la ritrova nell'app, divisa per momento della giornata, e può segnare cosa ha preso.",
+    "supplement": {
+      "add": "Aggiungi un integratore",
+      "name": "Nome",
+      "namePlaceholder": "Creatina monoidrato",
+      "dose": "Quantità",
+      "dosePlaceholder": "3 g",
+      "when": "Momento",
+      "days": "Giorni",
+      "note": "Indicazioni per {name}",
+      "notePlaceholder": "Indicazioni, per esempio: sciogliere in un bicchiere d'acqua",
+      "remove": "Elimina integratore {name}"
+    },
+    "moment": {
+      "wake": "Al risveglio",
+      "breakfast": "A colazione",
+      "meals": "Ai pasti",
+      "before": "Prima dell'allenamento",
+      "during": "Durante l'allenamento",
+      "after": "Dopo l'allenamento",
+      "evening": "Prima di dormire",
+      "any": "Quando preferisce"
+    },
+    "on_days": {
+      "all": "Tutti i giorni",
+      "training": "Giorni di allenamento",
+      "rest": "Giorni di riposo"
+    },
+    "extra": "Acqua, fibre e nota",
+    "water": "Acqua al giorno",
+    "litres": "litri",
+    "fiber": "Fibre al giorno",
+    "lowCarbs": "Carboidrati bassi"
   },
   "paste": {
     "title": "Incolla la scheda",
@@ -678,5 +880,168 @@
     "note": "Nota:",
     "variedReps": "{sets}: {list} ripetizioni",
     "variedSeconds": "{sets}: {list} secondi"
+  },
+  "message": {
+    "title": "Scrivi a {name}",
+    "help": "Ritocca il testo, poi invialo dal tuo WhatsApp o dalla tua email.",
+    "choose": "Messaggio pronto",
+    "text": "Testo",
+    "noPhone": "Aggiungi un numero di telefono per usare WhatsApp.",
+    "email": "Email",
+    "copy": "Copia",
+    "first": {
+      "label": "Prima risposta",
+      "text": "Ciao [nome], sono [coach]. Grazie per avermi scritto. Quando possiamo sentirci dieci minuti, così mi racconti cosa vuoi ottenere?"
+    },
+    "trial": {
+      "label": "Proposta di prova",
+      "text": "Ciao [nome], ti propongo un primo allenamento di prova insieme, così vedi come lavoro. Questa settimana quando sei libero?"
+    },
+    "again": {
+      "label": "Ricontatto",
+      "text": "Ciao [nome], sono [coach]. Ci eravamo sentiti per iniziare ad allenarti: ti interessa ancora? Se hai domande scrivimi pure."
+    },
+    "idle": {
+      "label": "È fermo",
+      "text": "Ciao [nome], non vedo allenamenti da qualche giorno. Tutto bene? Se la scheda non si adatta alla tua settimana la cambiamo insieme."
+    },
+    "well": {
+      "label": "Va bene",
+      "text": "Ciao [nome], ho guardato i tuoi ultimi allenamenti: stai lavorando bene. Continuiamo così."
+    },
+    "check": {
+      "label": "Check da compilare",
+      "text": "Ciao [nome], nell'app trovi il check da compilare: bastano due minuti e mi serve per preparare la prossima scheda."
+    },
+    "renew": {
+      "label": "Rinnovo",
+      "text": "Ciao [nome], il tuo percorso sta per finire. Ti va se ci sentiamo per vedere i risultati e decidere come proseguire?"
+    }
+  },
+  "growth": {
+    "sections": "Sezioni di Crescita",
+    "tab": {
+      "richieste": "Richieste",
+      "pagina": "Pagina pubblica",
+      "marchio": "Marchio",
+      "numeri": "Numeri"
+    },
+    "emptyTitle": "Qui arrivano le persone interessate",
+    "emptyText": "Pubblica la tua pagina e condividi il link: chi compila il modulo compare in questo elenco. Puoi anche aggiungere a mano chi ti contatta di persona.",
+    "toPage": "Prepara la pagina",
+    "add": "Aggiungi richiesta",
+    "addText": "Serve almeno un telefono o un'email.",
+    "filter": "Filtra per stato",
+    "noneHere": "Nessuna richiesta in questo stato.",
+    "state": {
+      "open": "Da seguire",
+      "new": "Nuove",
+      "contacted": "Contattate",
+      "trial": "In prova",
+      "won": "Clienti",
+      "lost": "Perse"
+    },
+    "is": {
+      "new": "Nuova",
+      "contacted": "Contattata",
+      "trial": "In prova",
+      "won": "Cliente",
+      "lost": "Persa"
+    },
+    "from": "da {source}",
+    "arrived": "Arrivata il {date}",
+    "recall": "Da sentire {when}",
+    "write": "Scrivi un messaggio",
+    "openClient": "Apri il cliente",
+    "convert": "Diventa cliente",
+    "field": {
+      "goal": "Obiettivo",
+      "message": "Messaggio",
+      "phone": "Telefono",
+      "email": "Email"
+    },
+    "stateLabel": "Stato",
+    "next": "Prossimo contatto",
+    "nextHelp": "Quel giorno lo trovi in Oggi.",
+    "note": "Note",
+    "delete": "Elimina richiesta",
+    "deleteTitle": "Eliminare questa richiesta?",
+    "deleteText": "Nome, contatti e note vengono cancellati. Se è già un tuo cliente, il cliente resta."
+  },
+  "page": {
+    "isPublic": "Pagina online",
+    "isDraft": "Bozza: la vedi solo tu",
+    "headline": "Titolo",
+    "headlineHelp": "Di' a chi serve il tuo lavoro e cosa ottiene.",
+    "defaultTitle": "Allenati con {name}",
+    "bio": "Chi sei",
+    "bioHint": "Formazione, esperienza, con chi lavori meglio.",
+    "city": "Città o palestra",
+    "online": "Seguo anche online",
+    "onlineWord": "Online",
+    "services": "Cosa offri",
+    "serviceTitle": "Nome del servizio",
+    "serviceTitleHint": "Percorso individuale",
+    "serviceText": "Descrizione",
+    "serviceTextHint": "Scheda personale e un check ogni due settimane",
+    "removeService": "Togli il servizio {n}",
+    "addService": "Aggiungi servizio",
+    "address": "Indirizzo",
+    "addressHelp": "Da 3 a 40 caratteri: lettere, numeri e trattini.",
+    "privacy": "Link alla tua informativa privacy",
+    "privacyHelp": "La pagina raccoglie nomi e contatti a tuo nome: chiedi a un legale quale informativa ti serve.",
+    "privacyError": "Deve iniziare con https://",
+    "brandHint": "Nome, logo, colore e contatti si cambiano in",
+    "publish": "Pubblica la pagina",
+    "saveDraft": "Salva bozza",
+    "update": "Aggiorna la pagina",
+    "hide": "Togli dal web",
+    "savedPublic": "La pagina è online",
+    "savedDraft": "Bozza salvata",
+    "share": "Falla conoscere",
+    "shareText": "Ogni canale ha il suo link: in Numeri vedi quale ti porta richieste.",
+    "channel": "Canale",
+    "qr": "Codice QR della pagina",
+    "saveQr": "Scarica QR",
+    "story": "Immagine per storie",
+    "post": "Immagine per post",
+    "preview": "Anteprima",
+    "open": "Apri",
+    "previewOld": "Salva per vedere le ultime modifiche nell'anteprima."
+  },
+  "numbers": {
+    "clients": "Clienti seguiti",
+    "training": "Nessuno si è allenato nelle ultime due settimane | 1 si è allenato nelle ultime due settimane | {n} si sono allenati nelle ultime due settimane",
+    "kept": "Clienti rimasti",
+    "keptText": "{still} su {of} dopo tre mesi",
+    "keptNone": "Servono almeno tre mesi di dati",
+    "checks": "Check compilati",
+    "checksText": "{answered} su {asked} negli ultimi tre mesi",
+    "checksNone": "Nessun check richiesto negli ultimi tre mesi",
+    "reply": "Le tue risposte",
+    "replyText": "Tempo tipico per rispondere a un check",
+    "hours": "{n} ore",
+    "days": "{n} giorni",
+    "workouts": "Allenamenti di tutti, per settimana",
+    "thisWeek": "questa settimana",
+    "funnel": "Dalla pagina ai clienti, ultimi 90 giorni",
+    "step": {
+      "visits": "Visite alla pagina",
+      "requests": "Richieste",
+      "won": "Diventati clienti"
+    },
+    "months": "Mese per mese",
+    "month": "Mese",
+    "sources": "Da dove arrivano, ultimi 90 giorni",
+    "source": "Canale",
+    "noSources": "Ancora nessuna visita o richiesta.",
+    "col": {
+      "requests": "Richieste",
+      "joined": "Nuovi clienti",
+      "left": "Usciti",
+      "visits": "Visite",
+      "won": "Clienti"
+    },
+    "how": "Le visite si contano senza cookie e senza riconoscere le persone: chi apre la pagina due volte conta due volte. Un cliente è uscito quando lo archivi."
   }
 }

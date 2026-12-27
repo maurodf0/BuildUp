@@ -64,7 +64,7 @@ const timerStatement = (timer: RestTimer | null): Statement => timer
   : { sql: 'DELETE FROM rest_timer WHERE id = 1' }
 
 /** `apiUrl` si salva solo nelle versioni di prova, senza un indirizzo fissato in compilazione. */
-export type MetaKey = 'mode' | 'user' | 'clientId' | 'apiUrl' | 'remote' | 'syncedAt' | 'healthReadAt' | 'healthScope'
+export type MetaKey = 'mode' | 'user' | 'clientId' | 'apiUrl' | 'remote' | 'syncedAt' | 'healthReadAt' | 'healthScope' | 'intake'
 const metaStatement = (key: MetaKey, value: string): Statement => ({ sql: 'INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value', params: [key, value] })
 
 export function createRepository(db: SqlDriver) {
@@ -344,8 +344,8 @@ export function createRepository(db: SqlDriver) {
       }
       statements.push({ sql: 'DELETE FROM remote_check' })
       for (const c of state.checks) statements.push({ sql: 'INSERT INTO remote_check (id, data) VALUES (?, ?)', params: [c.id, JSON.stringify(c)] })
-      const { coach, measurements, activities, nutrition, consents, photosAvailable } = state
-      statements.push(metaStatement('remote', JSON.stringify({ coach, measurements, activities, nutrition, consents, photosAvailable })), metaStatement('syncedAt', String(Date.now())))
+      const { coach, brand, contact, measurements, activities, nutrition, consents, photosAvailable } = state
+      statements.push(metaStatement('remote', JSON.stringify({ coach, brand, contact, measurements, activities, nutrition, consents, photosAvailable })), metaStatement('syncedAt', String(Date.now())))
       await db.transaction(statements)
     },
 

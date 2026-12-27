@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto'
+import { MOMENTS } from '@buildup/shared'
 import { expect, test as base } from '@playwright/test'
 import type { APIRequestContext, Browser, Page, Route } from '@playwright/test'
 
@@ -190,6 +191,24 @@ test('check con consenso, risposta del coach, misura e profilo', async ({ coach,
   await page.getByRole('button', { name: 'Elimina per sempre' }).click()
   await expect(page.getByRole('button', { name: 'Ho un codice' })).toBeVisible()
   expect((await coach.api.get(`/api/v1/clients/${coach.clientId}`)).status()).toBe(404)
+  await context.close()
+})
+
+test('marchio del coach e giorni diversi arrivano nell\'app e restano senza rete', async ({ coach, browser }) => {
+  const logo = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='
+  expect((await coach.api.put('/api/v1/profile', { data: { brand: { name: 'Marta Conti', accent: '#0f766e', logo }, contact: { phone: '333 1234567', email: '', instagram: '', website: '' } } })).status()).toBe(200)
+  const day = (id: string, kcal: number) => ({ id, name: id, kcal, protein: 120, carbs: 200, fat: 70 })
+  expect((await coach.api.put(`/api/v1/clients/${coach.clientId}/nutrition`, { data: { kcal: 2000, protein: 120, carbs: 200, fat: 70, note: '', plan: { mode: 'week', days: [day('alto', 2411)], week: Array(7).fill('alto'), water: 2.5, supplements: [{ id: 'c', name: 'Creatina', dose: '3 g', when: MOMENTS[0], days: 'all', note: '' }] } } })).status()).toBe(200)
+  const { page, context } = await phone(browser)
+  await join(page, coach.code)
+  await expect.poll(() => page.evaluate(() => document.documentElement.style.getPropertyValue('--tone'))).toBe('#0f766e')
+  await context.setOffline(true)
+  await page.getByRole('link', { name: 'Calorie' }).first().click()
+  await expect(page.getByText('2.411').first()).toBeVisible()
+  const taken = page.getByRole('checkbox', { name: /Creatina/ })
+  await taken.click()
+  await expect(taken).toHaveAttribute('aria-checked', 'true')
+  await expect(page.getByText('Creatina').first()).toBeVisible()
   await context.close()
 })
 
