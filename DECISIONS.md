@@ -107,7 +107,7 @@ Scelte minori, prese senza chiedere conferma. Quelle costose da cambiare sono in
 | 2026-12-30 | Il coach può spegnere ciò che è fuori scheda, cliente per cliente; di base è acceso | Chi vuole far seguire solo la scheda può farlo |
 | 2026-12-30 | Chi si allena da solo ha uno spazio suo, con le stesse tabelle e lo stesso isolamento | Nessun percorso speciale da mantenere: sincronizzazione, versioni ed esportazione sono le stesse |
 | 2026-12-30 | L'uso senza coach è gratuito e senza scadenza, finché non c'è un prezzo | Nessun limite nascosto e nessuna schermata finta di acquisto |
-| 2026-12-30 | La bozza di una scheda scritta sul telefono si salva sul telefono; per usarla serve la rete | Le versioni le assegna il server: così non possono esistere due versioni uguali |
+| 2026-12-30 | Una scheda scritta sul telefono si usa subito, anche senza rete, e arriva al server con la stessa coda delle serie | Chi si allena da solo non deve aspettare la connessione per iniziare |
 | 2026-12-30 | I promemoria si programmano sul telefono per quattro settimane e si rinnovano a ogni apertura | Funzionano senza rete e senza servizi esterni; chi non apre l'app per un mese smette di riceverli |
 | 2026-12-30 | Il file Excel si legge nel browser, senza una libreria | Il file del coach non viene caricato: al server arrivano solo le righe confermate |
 | 2026-12-30 | Una recensione si pubblica solo con il consenso del cliente e la scelta del coach; il cliente può ritirarla | Serve l'accordo di entrambi, e ritirarla deve essere facile quanto darla |
