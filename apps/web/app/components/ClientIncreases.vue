@@ -7,7 +7,7 @@ const { attempt } = useErrors()
 const { decimal, relative } = useWhen()
 const toast = useToast()
 const all = ref(false)
-const shown = computed(() => all.value ? props.increases : props.increases.slice(0, 5))
+const shown = computed(() => all.value ? props.increases : props.increases.slice(0, 3))
 const busy = ref<string>()
 async function decide(list: ClientIncrease[], accept: boolean, key: string) {
   busy.value = key

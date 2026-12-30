@@ -170,9 +170,7 @@
     "trained": "Ultimi allenamenti",
     "noneTrained": "Nessun allenamento negli ultimi due giorni.",
     "sets": "{done} di {total}",
-    "checks": "Check da leggere",
     "reply": "Rispondi",
-    "idle": "Fermi da più di 7 giorni",
     "lastWorkout": "Ultimo allenamento {when}",
     "neverTrained": "Nessun allenamento registrato",
     "open": "Apri",
@@ -185,22 +183,29 @@
     "weekTotal": "Nessun allenamento questa settimana | Un allenamento questa settimana | {n} allenamenti questa settimana",
     "compare": "{now} questa settimana, {last} la scorsa",
     "showAll": "Mostra tutti ({n})",
-    "requests": "Richieste da seguire",
     "wrote": "Ti ha scritto {when}",
     "renews": "Termina {when}",
-    "increases": "Carichi da confermare",
     "increaseCount": "Nessun carico | Un carico pronto da aumentare | {n} carichi pronti da aumentare",
     "confirm": "Decidi",
-    "videos": "Video da commentare",
     "watch": "Guarda",
-    "pains": "Fastidi segnalati",
-    "slowing": "Si allena meno del solito",
-    "slowingText": "{recent} a settimana, prima {before}",
+    "slowingText": "Si allena meno del solito: {recent} a settimana, prima {before}",
     "phaseText": "{name}, comincia {when}",
     "prepare": "Prepara",
     "certificateText": "Certificato medico, scade {when}",
     "certificateExpired": "Certificato medico scaduto {when}",
-    "deadlines": "Scadenze"
+    "all": "Tutto",
+    "kind": {
+      "reply": "Da rispondere",
+      "loads": "Carichi",
+      "dates": "Scadenze",
+      "contact": "Da sentire"
+    },
+    "filter": "Mostra solo",
+    "todoTitle": "Da fare",
+    "videoText": "Video di {name}, {when}",
+    "more": "Un'altra | Altre {n}",
+    "moreOf": "Altre {n} di {name}",
+    "checks": "Check da leggere"
   },
   "clients": {
     "add": "Nuovo cliente",
@@ -787,7 +792,8 @@
     "weekly": "Allenamenti per settimana",
     "thisWeek": "questa settimana",
     "pains": "Ha segnalato un fastidio: {area} | Ha segnalato un fastidio: {area} | Ha segnalato {n} fastidi",
-    "certificate": "Il certificato medico è scaduto"
+    "certificate": "Il certificato medico è scaduto",
+    "editProgram": "Modifica la scheda"
   },
   "nutrition": {
     "text": "Il cliente vede questi valori nella sezione Calorie dell'app, anche senza rete.",

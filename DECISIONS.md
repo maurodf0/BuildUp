@@ -93,3 +93,7 @@ Scelte minori, prese senza chiedere conferma. Quelle costose da cambiare sono in
 | 2026-12-30 | Applicare un modello a più clienti riesce per tutti o per nessuno, e conserva i carichi di ognuno | Un errore a metà lascerebbe schede diverse senza saperlo |
 | 2026-12-30 | In Oggi tutto ciò che ha una data sta in un solo elenco | Dodici sezioni da una riga si leggono peggio di una |
 | 2026-12-30 | La durata di un allenamento concluso molto dopo si ferma all'ultima serie | Chi dimentica di concludere vedeva migliaia di minuti |
+| 2026-12-30 | Oggi raggruppa per persona e non per tipo di avviso | Lo stesso cliente compariva fino a otto volte in elenchi diversi |
+| 2026-12-30 | Il quinto colore passa da acciaio a oceano | Era spento accanto agli altri quattro |
+| 2026-12-30 | Le chiavi dei testi si controllano con un test | Un testo mancante si vedeva come codice interno, e nessun altro controllo lo segnalava |
+| 2026-12-30 | Il sito non elenca più le foto dei progressi | Finché non c'è un archivio file la funzione è spenta |

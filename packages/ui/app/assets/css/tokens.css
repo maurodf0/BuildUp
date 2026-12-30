@@ -63,12 +63,12 @@
   --tone-deep: #6b2400;
   --tone-soft: #ffb083;
 }
-/* Acciaio e cielo */
+/* Oceano e acqua: più verde del cobalto, più azzurro del petrolio. */
 [data-tone="4"] {
-  --tone: #3b5278;
-  --tone-glow: #9cc8ff;
-  --tone-deep: #1d2b47;
-  --tone-soft: #a9c3ee;
+  --tone: #0a659e;
+  --tone-glow: #5cf0e4;
+  --tone-deep: #06365c;
+  --tone-soft: #86cbf5;
 }
 
 /* Chiaro: fondo neutro appena tinto, pannelli bianchi. */
@@ -174,7 +174,7 @@
 }
 
 @utility tone-button {
-  background: radial-gradient(46% 170% at 100% 0%, color-mix(in oklab, var(--tone-glow) 42%, transparent), transparent), var(--tone);
+  background: radial-gradient(46% 170% at 100% 0%, color-mix(in oklab, var(--tone-glow) 32%, transparent), transparent), var(--tone);
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -17,7 +17,7 @@ const shown = ref<typeof VIEWS[number]['id']>('oggi')
     <div class="mt-6 overflow-hidden rounded-2xl border border-line">
       <picture v-for="v in VIEWS" v-show="shown === v.id" :key="v.id">
         <source :srcset="`/pannello/${v.id}-scuro.webp`" media="(prefers-color-scheme: dark)">
-        <img :src="`/pannello/${v.id}-chiaro.webp`" width="1440" height="810" loading="lazy" decoding="async" class="block w-full h-auto max-md:w-[46rem] max-md:max-w-none" :alt="`Il pannello di BUILDUP: ${v.title.toLowerCase()}. Dati inventati.`">
+        <img :src="`/pannello/${v.id}-chiaro.webp`" width="1440" height="810" loading="lazy" decoding="async" class="block w-full h-auto max-md:w-[46rem] max-md:max-w-none max-md:-ml-[7rem]" :alt="`Il pannello di BUILDUP: ${v.title.toLowerCase()}. Dati inventati.`">
       </picture>
     </div>
   </div>

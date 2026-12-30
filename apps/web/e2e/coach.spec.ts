@@ -392,7 +392,10 @@ test('pacchetto: sedute, importo con la virgola, saldo e obiettivi giornalieri',
   await expect(page.getByText('Pagato', { exact: true })).toBeVisible()
   expect((await read()).packages).toMatchObject([{ price: '120.5', paid: '120.5', sessions: 2 }])
   await page.goto('/')
-  await expect(page.getByRole('heading', { name: 'Scadenze' })).toBeVisible()
+  // In Oggi ogni persona compare una volta sola, con ciò che la riguarda; il filtro restringe l'elenco.
+  const todo = page.getByRole('region', { name: 'Da fare' })
+  await expect(todo.getByText('2 sedute, terminato')).toBeVisible()
+  await expect(todo.getByRole('link', { name: 'Giulia Ferri', exact: true })).toHaveCount(1)
   await page.goto(`/clienti/${clientId}?vista=abitudini`)
   await page.getByLabel('Passi').fill('8000')
   await page.getByLabel('Sonno').fill('7.5')

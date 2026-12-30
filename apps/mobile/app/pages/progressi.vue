@@ -18,8 +18,15 @@ const lifts = shallowRef<Lift[]>([])
 const times = shallowRef<number[]>([])
 const month = computed(() => times.value.filter(at => at >= Date.now() - 30 * 86_400_000).length)
 const weeks = computed(() => rhythm(times.value, 5))
+type Done = Awaited<ReturnType<Awaited<ReturnType<typeof $database>>['doneSets']>>
+const sessions = shallowRef<Done>([])
+const reading = ref<'best' | 'max'>('best')
 const picked = ref<string>()
-const lift = computed(() => lifts.value.find(l => l.exerciseId === picked.value) ?? lifts.value[0])
+const estimable = computed(() => new Set(sessions.value.flatMap(s => s.sets.map(x => x.exerciseId).filter((id, i, all) => all.indexOf(id) === i && bestEstimate(s.sets.filter(x => x.exerciseId === id)) !== undefined))))
+// Senza una scelta si apre un esercizio che ha davvero qualcosa da mostrare.
+const lift = computed(() => lifts.value.find(l => l.exerciseId === picked.value) ?? (reading.value === 'max' ? lifts.value.find(l => estimable.value.has(l.exerciseId)) : undefined) ?? lifts.value[0])
+const everyRecord = ref(false)
+const FEW = 6
 const chosen = computed({ get: () => lift.value?.exerciseId, set: (v) => { picked.value = v } })
 const sinceFirst = (list: { at: number, value: number }[], unit: string) => {
   const change = Math.round((list.at(-1)!.value - list[0]!.value) * 100) / 100
@@ -27,9 +34,6 @@ const sinceFirst = (list: { at: number, value: number }[], unit: string) => {
   return change ? t('progress.since', { change: `${format.signed(change)} ${unit}`, date: format.shortDay(list[0]!.at) }) : t('progress.sinceSame', { date: format.shortDay(list[0]!.at) })
 }
 const records = computed(() => lifts.value.map(l => ({ id: l.exerciseId, label: l.name, value: `${format.decimal(l.best.weightKg!)} × ${l.best.amount}`, detail: sinceFirst(l.points, 'kg'), values: l.points.map(p => p.value) })))
-type Done = Awaited<ReturnType<Awaited<ReturnType<typeof $database>>['doneSets']>>
-const sessions = shallowRef<Done>([])
-const reading = ref<'best' | 'max'>('best')
 const muscles = computed(() => setsPerMuscle(sessions.value, id => account.extras?.muscles?.[id], 6))
 const estimate = computed(() => sessions.value.flatMap((s) => {
   const value = bestEstimate(s.sets.filter(x => x.exerciseId === lift.value?.exerciseId))
@@ -38,7 +42,9 @@ const estimate = computed(() => sessions.value.flatMap((s) => {
 async function load() {
   const db = await $database()
   sessions.value = await db.doneSets()
-  lifts.value = await db.lifts()
+  // Per primo chi è cresciuto di più: è la prima cosa che si vuole vedere.
+  const growth = (l: Lift) => l.points.length > 1 && l.points[0]!.value > 0 ? l.points.at(-1)!.value / l.points[0]!.value : 0
+  lifts.value = (await db.lifts()).toSorted((a, b) => growth(b) - growth(a))
   times.value = await db.completedAt(Date.now() - 40 * 86_400_000)
 }
 watch(() => sync.syncedAt, load, { immediate: true })
@@ -129,7 +135,8 @@ useTone(() => undefined)
             <p class="mt-2 text-sm text-muted text-pretty">{{ t('progress.estimateText') }}</p>
           </template>
           <h2 class="mt-8 mb-1 text-xl font-semibold text-highlighted">{{ t('progress.records') }}</h2>
-          <TrendPicker v-model="chosen" :items="records" />
+          <TrendPicker v-model="chosen" :items="everyRecord ? records : records.slice(0, FEW)" />
+          <UButton v-if="records.length > FEW && !everyRecord" class="mt-2" size="xl" block variant="soft" :label="t('progress.allRecords', { n: records.length })" @click="everyRecord = true" />
           <template v-if="muscles.length">
             <h2 class="mt-10 mb-2 text-xl font-semibold text-highlighted">{{ t('progress.muscles') }}</h2>
             <MuscleWeeks :rows="muscles" :label="t('progress.muscles')" :this-week="t('progress.week')" :average="t('progress.average')" />

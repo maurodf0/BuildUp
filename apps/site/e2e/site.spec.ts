@@ -119,6 +119,16 @@ for (const [width, height, colorScheme] of [[360, 740, 'light'], [390, 844, 'dar
   })
 }
 
+test('il marchio si prova: nome e colore cambiano l\'app', async ({ page }) => {
+  await page.goto('/')
+  await page.getByLabel('Il nome del tuo studio').fill('Studio Riva')
+  await page.getByRole('radio', { name: 'Magenta' }).check()
+  const phone = page.getByRole('img', { name: 'L\'app con il marchio Studio Riva, colore Magenta' })
+  await expect(phone).toBeVisible()
+  await expect(phone).toHaveAttribute('data-tone', '1')
+  await expect(phone.getByText('Studio Riva')).toBeVisible()
+})
+
 test('le pagine per gli store ci sono', async ({ page }) => {
   await page.goto('/elimina-account')
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Eliminare l\'account')

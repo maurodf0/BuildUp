@@ -288,7 +288,8 @@
     "week": "Settimana",
     "average": "Media",
     "folds": "Pliche",
-    "foldsText": "Somma in millimetri degli stessi punti, misurata dal coach."
+    "foldsText": "Somma in millimetri degli stessi punti, misurata dal coach.",
+    "allRecords": "Mostra tutti i {n} record"
   },
   "measure": {
     "weight": "Peso",

@@ -10,7 +10,7 @@ Strumento di lavoro, non app motivazionale. L'energia sta nel colore, e ogni col
 | 2 | Magenta e arancio |
 | 3 | Petrolio e lime |
 | 4 | Rame e oro |
-| 5 | Acciaio e cielo |
+| 5 | Oceano e acqua |
 
 Dal sesto giorno si ricomincia. Tre colori non cambiano mai: **verde** per fatto e salvato, **giallo** per il recupero, **rosso** solo per errori ed eliminazioni.
 
@@ -28,11 +28,11 @@ Il colore non è mai l'unico segnale: c'è sempre un testo o un'icona.
 
 ## Pannello
 
-Denso e calmo: il colore non riempie, segna. Una fascia (`tone-rail`) e la pila dicono di quale giorno o cliente si parla. Nell'editor ogni giorno ha lo stesso colore che il cliente vedrà nell'app, e lo mantiene di settimana in settimana.
+Denso e calmo: il colore non riempie, segna. In Oggi una persona compare una volta sola, con tutto ciò che la riguarda, dalla cosa più urgente; i filtri servono a chi vuole sbrigare insieme tutte le risposte. Nei modelli ogni giorno si riconosce dalla sua pila. Una fascia (`tone-rail`) e la pila dicono di quale giorno o cliente si parla. Nell'editor ogni giorno ha lo stesso colore che il cliente vedrà nell'app, e lo mantiene di settimana in settimana.
 
 ## Sito promozionale
 
-Bianco e nero, un solo blu. Il colore non decora: segna l'azione principale, la riga che hai appena scritto e le serie arrivate al coach. L'apertura ha un solo testo e due composizioni con schermate vere: da 1024 px il pannello del coach con il telefono davanti, su fondo della pagina; sotto, due telefoni inclinati su fondo scuro con luce blu. L'editor da provare viene subito dopo. Su computer, una sola sezione scura: quella finale. Nessun numero, cliente o giudizio inventato.
+Bianco e nero, un solo blu. Il colore non decora: segna l'azione principale, la riga che hai appena scritto e le serie arrivate al coach. L'apertura ha un solo testo e due composizioni con schermate vere: da 1024 px il pannello del coach con il telefono davanti, su fondo della pagina; sotto, due telefoni inclinati su fondo scuro con luce blu. L'editor da provare viene subito dopo. Le sezioni scure sono due: "palestra di sera", con tre telefoni che escono dal bordo basso e la stessa luce blu dell'apertura, e quella finale. L'unico altro colore lo sceglie chi visita, provando il proprio marchio. Nessun numero, cliente o giudizio inventato.
 
 ## Grafici
 
