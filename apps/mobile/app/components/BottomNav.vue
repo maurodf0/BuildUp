@@ -4,21 +4,28 @@ const { t } = useI18n()
 const open = useState('open-checks', () => 0)
 const account = useAccountStore()
 interface Item { to: string, icon: string, label: string, badge?: number }
-const items = computed<Item[]>(() => account.solo
+const items = computed<Item[]>(() => account.mode === 'coach'
   ? [
-      { to: '/', icon: 'i-lucide-dumbbell', label: t('nav.today') },
-      { to: '/schede', icon: 'i-lucide-notebook-pen', label: t('nav.plans') },
-      { to: '/progressi', icon: 'i-lucide-trending-up', label: t('nav.progress') },
-      { to: '/profilo', icon: 'i-lucide-user-round', label: t('nav.profile') },
+      { to: '/coach', icon: 'i-lucide-sun-medium', label: t('nav.today') },
+      { to: '/coach/clienti', icon: 'i-lucide-users-round', label: t('coach.clients') },
+      { to: '/coach/gruppi', icon: 'i-lucide-calendar-days', label: t('nav.groups') },
+      { to: '/coach/profilo', icon: 'i-lucide-user-round', label: t('nav.profile') },
     ]
-  : [
-      { to: '/', icon: 'i-lucide-dumbbell', label: t('nav.today') },
-      { to: '/calorie', icon: 'i-lucide-flame', label: t('nav.calories') },
-      { to: '/progressi', icon: 'i-lucide-trending-up', label: t('nav.progress') },
-      { to: '/check', icon: 'i-lucide-clipboard-check', label: t('nav.checks'), badge: open.value },
-      { to: '/profilo', icon: 'i-lucide-user-round', label: t('nav.profile') },
-    ])
-const active = (to: string) => to === '/' ? route.path === '/' : route.path.startsWith(to)
+  : account.solo
+    ? [
+        { to: '/', icon: 'i-lucide-dumbbell', label: t('nav.today') },
+        { to: '/schede', icon: 'i-lucide-notebook-pen', label: t('nav.plans') },
+        { to: '/progressi', icon: 'i-lucide-trending-up', label: t('nav.progress') },
+        { to: '/profilo', icon: 'i-lucide-user-round', label: t('nav.profile') },
+      ]
+    : [
+        { to: '/', icon: 'i-lucide-dumbbell', label: t('nav.today') },
+        { to: '/calorie', icon: 'i-lucide-flame', label: t('nav.calories') },
+        { to: '/progressi', icon: 'i-lucide-trending-up', label: t('nav.progress') },
+        { to: '/check', icon: 'i-lucide-clipboard-check', label: t('nav.checks'), badge: open.value },
+        { to: '/profilo', icon: 'i-lucide-user-round', label: t('nav.profile') },
+      ])
+const active = (to: string) => to === '/' || to === '/coach' ? route.path === to : route.path.startsWith(to)
 </script>
 
 <template>

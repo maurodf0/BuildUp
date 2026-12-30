@@ -1,4 +1,4 @@
-import { AREAS, activitySchema, appBrandSchema, foldsSchema, personSchema, phasePlanSchema, setExtraSchema, CONSENT_KINDS, dailySchema, habitGoalsSchema, checkAnswersSchema, checkQuestionsSchema, daySnapshotSchema, decimalSchema, exerciseSchema, maxInputSchema, measurementKindSchema, nutritionTargetSchema, programContentSchema } from '@buildup/shared'
+import { ANSWERS, AREAS, activitySchema, appBrandSchema, foldsSchema, personSchema, phasePlanSchema, setExtraSchema, CONSENT_KINDS, dailySchema, habitGoalsSchema, checkAnswersSchema, checkQuestionsSchema, daySnapshotSchema, decimalSchema, exerciseSchema, maxInputSchema, measurementKindSchema, nutritionTargetSchema, programContentSchema } from '@buildup/shared'
 import { z } from 'zod'
 
 /** Ciò che il server manda al telefono. Una risposta malformata non entra nel database. */
@@ -41,6 +41,8 @@ export const remoteStateSchema = z.object({
   pains: z.array(z.object({ id: z.uuid(), exerciseName: z.string(), area: z.enum(AREAS).catch('other'), level: z.int(), note: z.string(), at: z.number(), handled: z.boolean() })).default([]).catch([]),
   folds: z.array(foldsSchema).default([]).catch([]),
   maxes: z.array(maxInputSchema.extend({ name: z.string(), previous: z.string().nullable() })).default([]).catch([]),
+  /** Incontri dei gruppi di cui fa parte. */
+  events: z.array(z.object({ id: z.uuid(), group: z.string(), title: z.string(), startsAt: z.number(), minutes: z.int(), place: z.string(), answer: z.enum(ANSWERS).nullable().catch(null) })).default([]).catch([]),
   consents: z.array(z.object({ kind: z.enum(CONSENT_KINDS), textVersion: z.string(), grantedAt: z.string() })),
   photosAvailable: z.boolean(),
   /** Chi si allena da solo scrive le proprie schede. */

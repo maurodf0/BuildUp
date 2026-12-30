@@ -162,7 +162,8 @@
     "checks": "Check",
     "profile": "Profilo",
     "calories": "Calorie",
-    "plans": "Schede"
+    "plans": "Schede",
+    "groups": "Gruppi"
   },
   "sync": {
     "title": "Sincronizzazione",
@@ -219,7 +220,8 @@
     "server": "Indirizzo del server (versione di prova)",
     "forgot": "Password dimenticata?",
     "sendLink": "Manda il link",
-    "mailSent": "Se l'indirizzo è registrato, tra poco arriva un'email. Scegli la nuova password dal link, poi torna qui e accedi."
+    "mailSent": "Se l'indirizzo è registrato, tra poco arriva un'email. Scegli la nuova password dal link, poi torna qui e accedi.",
+    "forCoaches": "Alleni altre persone? Entra con lo stesso account del pannello."
   },
   "problem": {
     "network": "Il server non risponde. Controlla la connessione e riprova: quello che hai scritto resta qui.",
@@ -232,7 +234,7 @@
     "invalid_email_or_password": "Email o password non corrette.",
     "user_already_exists_use_another_email": "Esiste già un account con questa email. Accedi.",
     "password_too_short": "La password deve avere almeno 10 caratteri.",
-    "coach_account": "Questo è un account da coach: usa il pannello sul web.",
+    "coach_account": "Questo è un account da coach: accedi senza codice d'invito.",
     "no_invite": "Questo account non è ancora collegato a un coach. Entra con il codice d'invito, oppure continua da solo.",
     "other_account": "Su questo telefono ci sono gli allenamenti di un'altra persona. Prima deve uscire dal suo profilo.",
     "already_client": "Questo account è già collegato a un coach.",
@@ -241,7 +243,15 @@
     "storage_not_configured": "L'archivio delle foto non è ancora attivo.",
     "answers_incomplete": "Mancano alcune risposte.",
     "reset_password_disabled": "Il recupero via email non è ancora attivo su questo server.",
-    "solo_account": "Con questo account ti alleni da solo. Per seguire un coach creane uno con un'altra email."
+    "solo_account": "Con questo account ti alleni da solo. Per seguire un coach creane uno con un'altra email.",
+    "event_started": "L'incontro è già iniziato.",
+    "draft_changed": "Questa scheda è stata modificata altrove. Ricaricala per continuare: le ultime modifiche fatte qui non si salvano.",
+    "subscription_required": "L'abbonamento è scaduto. Si rinnova dal pannello.",
+    "studio_required": "Per modificare serve il piano Studio. Chiedi al titolare.",
+    "owner_only": "Può farlo solo il titolare dello studio.",
+    "not_found": "Non è più disponibile, o non lo segui più.",
+    "already_joined": "Ha già accettato l'invito.",
+    "exercise_unknown": "Un esercizio della scheda non esiste più. Sostituiscilo e riprova."
   },
   "consent": {
     "accept": "Acconsento",
@@ -738,7 +748,9 @@
     "restLine": "recupero {time}",
     "noExercises": "Ancora nessun esercizio",
     "saved": "Bozza salvata sul telefono",
-    "menu": "Altre azioni"
+    "menu": "Altre azioni",
+    "percent": "Percentuale del massimale",
+    "note": "Nota per il cliente"
   },
   "solo": {
     "start": "Mi alleno da solo",
@@ -867,5 +879,155 @@
       "emom": "{n} giro, si riparte ogni {every} | {n} giri, si riparte ogni {every}",
       "amrap": "Più giri possibile in {time}"
     }
+  },
+  "events": {
+    "title": "Incontri",
+    "text": "Gli allenamenti del tuo gruppo. Di' al coach se ci sarai.",
+    "none": "Nessun incontro in programma.",
+    "started": "In corso adesso",
+    "minutes": "{n} minuti",
+    "willYou": "Ci sarai {when}?",
+    "answer": {
+      "yes": "Ci sono",
+      "no": "Non ci sono"
+    },
+    "short": {
+      "yes": "ci sei",
+      "no": "non ci sei",
+      "none": "ci sarai?"
+    },
+    "said": {
+      "yes": "Ha detto che ci sarà",
+      "no": "Ha detto che non ci sarà",
+      "none": "Non ha ancora risposto"
+    },
+    "today": "Incontri di oggi e domani",
+    "answers": "{yes} ci sono, {no} no",
+    "noAnswers": "Nessuna risposta ancora",
+    "rollOf": "Presenza di {name}",
+    "present": "C'era",
+    "absent": "Assente",
+    "allPresent": "Segna presenti gli altri {n}",
+    "people": "{n} persona | {n} persone",
+    "share": "{n}% di presenze",
+    "previous": "Incontro precedente",
+    "next": "Incontro successivo",
+    "workouts": "{n} allenamento in 4 settimane | {n} allenamenti in 4 settimane",
+    "times": "{n} su {total}"
+  },
+  "coach": {
+    "todo": "Niente in sospeso | {n} cosa da fare | {n} cose da fare",
+    "todoTitle": "Da fare",
+    "allDone": "Hai fatto tutto.",
+    "noClients": "Non segui ancora nessuno. Aggiungi il primo cliente.",
+    "trained": "Chi si è allenato",
+    "setsOf": "{done} di {total}",
+    "session": {
+      "active": "In corso",
+      "completed": "Concluso"
+    },
+    "elsewhere": "Un'altra cosa si fa dal pannello sul web. | Altre {n} cose si fanno dal pannello sul web.",
+    "task": {
+      "pain": "{area}: {exercise}, {when}",
+      "check": "{name}, inviato {when}",
+      "test": "Massimale di {name}: {kg} kg da confermare",
+      "increase": "{n} carico da confermare | {n} carichi da confermare",
+      "expiring": "{name} finisce {when}",
+      "phase": "Fase {name} {when}",
+      "idle": "Ultimo allenamento {when}",
+      "never": "Ancora nessun allenamento",
+      "slowing": "{recent} allenamenti a settimana, prima {before}",
+      "waiting": "Non ha ancora accettato l'invito"
+    },
+    "asOf": "Dati delle {when}",
+    "retry": "Riprova",
+    "loading": "Caricamento",
+    "clients": "Clienti",
+    "active": "{n} attivo | {n} attivi",
+    "search": "Cerca un cliente",
+    "noMatch": "Nessun cliente con questo nome.",
+    "notJoined": "Invito da accettare",
+    "lastWorkout": "Ultimo allenamento {when}",
+    "add": "Nuovo cliente",
+    "goal": "Obiettivo, se vuoi",
+    "create": "Aggiungi e invita",
+    "invite": "Invita nell'app",
+    "inviteHelp": "Detta il codice o manda il link. Vale 7 giorni, e solo l'ultimo creato.",
+    "inviteText": "Ti invito su BUILDUP, l'app per i nostri allenamenti: {url}",
+    "shareInvite": "Manda il link",
+    "pains": "Fastidi segnalati",
+    "level": {
+      "1": "leggero",
+      "2": "fa male",
+      "3": "ha dovuto fermarsi"
+    },
+    "seen": "Visto",
+    "seenOf": "Segna come visto: {area}",
+    "reply": "Rispondi a {name}",
+    "sent": "Inviato {when}",
+    "tests": "Massimali da confermare",
+    "testsText": "I carichi in percentuale cambiano dopo la conferma.",
+    "confirm": "Conferma",
+    "confirmOf": "Conferma il massimale di {name}",
+    "discard": "Scarta",
+    "discardOf": "Scarta il massimale di {name}",
+    "increases": "Carichi da aumentare",
+    "increasesText": "Ha completato ciò che chiedeva la tua regola.",
+    "raise": "Aumenta",
+    "raiseOf": "Aumenta {name}",
+    "keep": "Lascia così",
+    "keepOf": "Lascia {name} così",
+    "raiseAll": "Aumenta tutti e {n}",
+    "noPlans": "Nessuna scheda. La prima si crea dal pannello sul web.",
+    "plan": {
+      "draft": "Bozza, non ancora pubblicata",
+      "live": "Pubblicata",
+      "changed": "Modifiche da pubblicare"
+    },
+    "workouts": "Ultimi allenamenti",
+    "more": "Mostra altri allenamenti",
+    "maxes": "Massimali",
+    "note": "Nota privata",
+    "noteText": "Il cliente non la vede.",
+    "saveNote": "Salva la nota",
+    "noCheck": "Questo check non c'è più.",
+    "yourReply": "La tua risposta",
+    "answer": "La tua risposta",
+    "sendReply": "Invia la risposta",
+    "groupsText": "Calendario, presenze e partecipazione.",
+    "noGroups": "I gruppi si creano dal pannello sul web. Qui fai l'appello.",
+    "noEvents": "Nessun incontro in calendario. Si aggiungono dal pannello sul web.",
+    "participation": "Partecipazione",
+    "gone": "Esercizio non più in libreria",
+    "percent": "{n}% del massimale",
+    "last": "Ultima volta {values}",
+    "avoid": "Da non usare con questo cliente",
+    "limit": "Attenzione: {area}",
+    "weeks": "Settimane",
+    "week": "Settimana {n}",
+    "swap": "Sostituisci l'esercizio",
+    "draft": {
+      "saved": "Bozza salvata",
+      "saving": "Salvataggio",
+      "error": "Non salvata"
+    },
+    "live": "{name} vede questa versione.",
+    "neverLive": "{name} non la vede ancora.",
+    "stale": "{name} vede ancora la versione precedente.",
+    "publish": "Pubblica per {name}",
+    "published": "Pubblicata",
+    "reload": "Ricarica la scheda",
+    "retrySave": "Riprova a salvare",
+    "unsavedTitle": "Le ultime modifiche non sono salvate",
+    "stay": "Resta qui",
+    "leaveAnyway": "Esci senza salvare",
+    "panel": "Pannello sul web",
+    "panelText": "Schede nuove, modelli, gruppi, richieste e abbonamento si gestiscono dal computer, con lo stesso account.",
+    "readOnly": "L'abbonamento è scaduto: puoi leggere tutto, ma non modificare.",
+    "memoryOnly": "I dati dei clienti non restano su questo telefono: si leggono dal server ogni volta.",
+    "exportText": "Un file con i dati del tuo account.",
+    "deleteOwner": "Elimina lo studio con tutti i clienti, le schede e gli allenamenti. Non si può annullare.",
+    "deleteMember": "Elimina il tuo account. I clienti che segui restano allo studio.",
+    "look": "Aspetto"
   }
 }

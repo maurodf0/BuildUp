@@ -72,7 +72,7 @@ const timerStatement = (timer: RestTimer | null): Statement => timer
   : { sql: 'DELETE FROM rest_timer WHERE id = 1' }
 
 /** `apiUrl` si salva solo nelle versioni di prova, senza un indirizzo fissato in compilazione. */
-export type MetaKey = 'mode' | 'user' | 'clientId' | 'apiUrl' | 'remote' | 'syncedAt' | 'healthReadAt' | 'healthScope' | 'intake' | 'daily' | 'pushToken' | 'bar' | 'programDraft' | 'reminder' | 'circuit'
+export type MetaKey = 'mode' | 'user' | 'clientId' | 'coach' | 'apiUrl' | 'remote' | 'syncedAt' | 'healthReadAt' | 'healthScope' | 'intake' | 'daily' | 'pushToken' | 'bar' | 'programDraft' | 'reminder' | 'circuit'
 const metaStatement = (key: MetaKey, value: string): Statement => ({ sql: 'INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value', params: [key, value] })
 
 const circuitStatement = (run: CircuitRun | null) => metaStatement('circuit', run ? JSON.stringify(run) : '')

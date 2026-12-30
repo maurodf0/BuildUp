@@ -66,6 +66,10 @@ const tracked = computed(() => account.mode === 'account' ? habits.items.filter(
 onMounted(async () => { await store.loadToday(); await intake.load(); await habits.load() })
 const phase = computed(() => phaseOn(account.extras?.phases, isoDay()))
 const { brand } = useBrand()
+const { t } = useI18n()
+const now = useNow(30_000)
+/** Il prossimo incontro di gruppo, se cade entro una settimana. */
+const meeting = computed(() => account.extras?.events?.find(e => e.startsAt + e.minutes * 60_000 > now.value && e.startsAt < addDays(now.value, 7)))
 </script>
 
 <template>
@@ -73,6 +77,7 @@ const { brand } = useBrand()
     <div v-if="!store.today" class="flex-1 flex flex-col">
       <PageField :title="$t(account.solo ? 'solo.emptyTitle' : 'today.emptyTitle')"><p class="text-lg text-pretty">{{ account.solo ? $t('solo.emptyText') : $t('today.emptyText', { coach: account.extras?.coach ?? '' }) }}</p></PageField>
       <main class="w-full mx-auto max-w-xl px-5 space-y-3">
+        <UButton v-if="meeting" size="xl" block variant="outline" color="neutral" to="/incontri" icon="i-lucide-users-round" :label="t('events.title')" />
         <UButton v-if="account.solo" size="xl" block to="/schede" :label="$t('solo.createPlan')" />
         <UButton v-else size="xl" block variant="soft" :loading="sync.running" :label="$t('today.check')" @click="sync.run(true)" />
         <UButton v-if="store.mayAdd" size="xl" block variant="ghost" color="neutral" icon="i-lucide-shuffle" :label="$t('free.start')" @click="picking = true" />
@@ -96,6 +101,7 @@ const { brand } = useBrand()
       <main class="flex-1 w-full mx-auto max-w-xl px-5 pb-8">
         <NuxtLink v-if="account.mode === 'account' && !account.solo && account.extras && !account.extras.person" to="/partenza" class="mb-7 flex items-center gap-4 min-h-18 px-4 py-2 rounded-3xl bg-(--selected) text-(--selected-text) active:brightness-95"><UIcon name="i-lucide-clipboard-list" class="size-6 shrink-0" /><span class="flex-1"><span class="block text-lg font-semibold">{{ $t('person.prompt') }}</span><span class="block text-sm">{{ $t('person.promptText') }}</span></span><UIcon name="i-lucide-chevron-right" class="size-5 shrink-0" /></NuxtLink>
         <NuxtLink v-if="account.extras?.review && !account.extras.review.sent" to="/recensione" class="mb-7 flex items-center gap-4 min-h-18 px-4 py-2 rounded-3xl bg-(--selected) text-(--selected-text) active:brightness-95"><UIcon name="i-lucide-quote" class="size-6 shrink-0" /><span class="flex-1"><span class="block text-lg font-semibold">{{ $t('review.ask', { coach: account.extras.coach }) }}</span><span class="block text-sm">{{ $t('review.askText') }}</span></span><UIcon name="i-lucide-chevron-right" class="size-5 shrink-0" /></NuxtLink>
+        <NuxtLink v-if="meeting" to="/incontri" class="mb-7 flex items-center gap-4 min-h-18 px-4 py-2 rounded-3xl bg-(--selected) text-(--selected-text) active:brightness-95"><UIcon name="i-lucide-users-round" class="size-6 shrink-0" /><span class="flex-1 min-w-0"><span class="num block text-lg font-semibold leading-snug first-letter:uppercase">{{ format.when(meeting.startsAt) }}</span><span class="block">{{ meeting.title || meeting.group }}, {{ t(`events.short.${meeting.answer ?? 'none'}`) }}</span></span><UIcon name="i-lucide-chevron-right" class="size-5 shrink-0" /></NuxtLink>
         <section class="mb-7" aria-labelledby="week">
           <div class="mb-2.5 flex items-baseline justify-between gap-3"><h2 id="week" class="font-semibold text-highlighted">{{ $t('today.thisWeek') }}</h2><p class="text-muted">{{ $t('today.workouts', { n: trained }, trained) }}</p></div>
           <ol class="grid grid-cols-7 gap-1.5" aria-hidden="true">

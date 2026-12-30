@@ -49,6 +49,7 @@ const check = () => attempt(async () => {
 })
 async function enter(withoutCoach = false) {
   await account.connect(invite.value && code.value, withoutCoach)
+  if (account.mode === 'coach') return navigateTo('/coach', { replace: true })
   await sync.run(true)
   await store.loadToday()
   if (store.today?.active) await store.resume(store.today.active.id)
@@ -97,6 +98,7 @@ const input = 'w-full h-14 rounded-2xl bg-muted px-4 text-lg text-highlighted fo
         <UButton size="xl" block variant="soft" :label="t('solo.start')" @click="go('solo')" />
         <UButton size="xl" block variant="outline" color="neutral" :label="t('access.haveAccount')" @click="go('signin')" />
         <UButton size="xl" block variant="ghost" color="neutral" :loading="busy" :label="t('access.demo')" @click="demo" />
+        <p class="text-center text-sm text-toned text-pretty">{{ t('access.forCoaches') }}</p>
       </div>
 
       <form v-else-if="step === 'code'" class="flex-1 flex flex-col gap-4" @submit.prevent="check">

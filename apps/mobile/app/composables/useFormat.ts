@@ -30,5 +30,8 @@ export function useFormat() {
   }
   const shortDay = (at: number) => new Intl.DateTimeFormat(language.value, { day: 'numeric', month: 'short', ...(new Date(at).getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' }) }).format(at)
   const moment = (at: number) => new Intl.DateTimeFormat(language.value, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(at)
-  return { amount, extras, habit, number, signed, weekday, shortDay, moment, decimal, setValues, target, day, daysAgo }
+  const time = (at: number) => new Intl.DateTimeFormat(language.value, { hour: '2-digit', minute: '2-digit' }).format(at)
+  /** "venerdì 1 gennaio, 18:30" */
+  const when = (at: number) => `${day(at)}, ${time(at)}`
+  return { time, when, amount, extras, habit, number, signed, weekday, shortDay, moment, decimal, setValues, target, day, daysAgo }
 }

@@ -19,6 +19,7 @@ async function open() {
     await sync.load()
     await useHabitsStore().load()
     if (account.mode === 'none' && route.path !== '/accesso') await router.replace('/accesso')
+    if (account.mode === 'coach') await router.replace(account.expired ? '/accesso' : route.path.startsWith('/coach') ? route.fullPath : '/coach')
     // Un allenamento aperto si riprende da dove era, senza passaggi intermedi.
     if (store.today?.active) {
       await store.resume(store.today.active.id)
@@ -42,7 +43,7 @@ onMounted(async () => {
   // Link d'invito: buildup://invito/CODICE
   const follow = (url?: string) => {
     const code = url && /^buildup:\/\/invito\/([A-Za-z0-9-]{10,12})$/.exec(url)?.[1]
-    if (code && account.mode !== 'account') void router.push({ path: '/accesso', query: { codice: code } })
+    if (code && account.mode !== 'account' && account.mode !== 'coach') void router.push({ path: '/accesso', query: { codice: code } })
   }
   await App.addListener('appUrlOpen', ({ url }) => follow(url))
   void App.getLaunchUrl().then(launch => follow(launch?.url))
@@ -51,7 +52,7 @@ onMounted(async () => {
     // Il tasto Indietro chiude prima il pannello aperto, poi la schermata, infine l'app.
     const dialog = document.querySelector('[role="dialog"][data-state="open"]')
     if (dialog) dialog.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
-    else if (route.path !== '/') void router.push('/')
+    else if (route.path !== (account.mode === 'coach' ? '/coach' : '/')) void router.push(account.mode === 'coach' ? '/coach' : '/')
     else void App.minimizeApp()
   })
 })

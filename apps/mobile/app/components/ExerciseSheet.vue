@@ -4,10 +4,12 @@ import type { Exercise } from '@buildup/shared'
 
 /** Si scelgono uno o più esercizi, nell'ordine in cui si toccano. Se manca, si crea lì. */
 const open = defineModel<boolean>('open', { required: true })
-defineProps<{ confirm: (n: number) => string, busy?: boolean }>()
+const props = defineProps<{ confirm: (n: number) => string, busy?: boolean, /** Libreria del coach, al posto di quella del telefono. */ source?: Exercise[], /** Uno solo: il tocco successivo sostituisce. */ single?: boolean }>()
 const emit = defineEmits<{ pick: [exercises: Exercise[]] }>()
 const { t } = useI18n()
-const { all, recent, load, add } = useLibrary()
+const { all: own, recent: ownRecent, load, add } = useLibrary()
+const all = computed(() => props.source ?? own.value)
+const recent = computed(() => props.source ? [] : ownRecent.value)
 const query = ref('')
 const muscle = ref<string>()
 const chosen = shallowRef<Exercise[]>([])
@@ -20,7 +22,7 @@ watch(open, (v) => {
   muscle.value = undefined
   chosen.value = []
   creating.value = false
-  void load()
+  if (!props.source) void load()
 }, { immediate: true })
 
 const capital = (v: string) => v.charAt(0).toUpperCase() + v.slice(1)
@@ -29,9 +31,9 @@ const groups = computed(() => {
   if (query.value.trim() || muscle.value) return [{ title: '', items: found.value }]
   return [{ title: t('library.recent'), items: recent.value }, ...MUSCLES.map(m => ({ title: capital(m), items: all.value.filter(e => e.muscle === m) }))].filter(g => g.items.length)
 })
-const missing = computed(() => query.value.trim().length > 1 && !all.value.some(e => e.name.toLowerCase() === query.value.trim().toLowerCase()))
+const missing = computed(() => !props.source && query.value.trim().length > 1 && !all.value.some(e => e.name.toLowerCase() === query.value.trim().toLowerCase()))
 const place = (e: Exercise) => chosen.value.findIndex(x => x.id === e.id)
-const toggle = (e: Exercise) => { chosen.value = place(e) < 0 ? [...chosen.value, e] : chosen.value.filter(x => x.id !== e.id) }
+const toggle = (e: Exercise) => { chosen.value = place(e) < 0 ? props.single ? [e] : [...chosen.value, e] : chosen.value.filter(x => x.id !== e.id) }
 function create() {
   form.name = capital(query.value.trim())
   form.muscle = muscle.value ?? MUSCLES[0]!
@@ -75,7 +77,7 @@ function saveNew() {
             <li v-for="e in g.items" :key="e.id" class="border-t border-default first:border-0">
               <button type="button" class="flex w-full min-h-14 items-center gap-4 py-2 text-left active:bg-muted" :aria-pressed="place(e) >= 0" @click="toggle(e)">
                 <span class="flex-1 text-lg leading-snug font-medium text-highlighted">{{ e.name }}</span>
-                <span class="num grid size-8 shrink-0 place-items-center rounded-full font-bold" :class="place(e) >= 0 ? 'bg-(--tone) text-white' : 'ring-2 ring-inset ring-(--ui-border-accented)'">{{ place(e) >= 0 ? place(e) + 1 : '' }}</span>
+                <span class="num grid size-8 shrink-0 place-items-center rounded-full font-bold" :class="place(e) >= 0 ? 'bg-(--tone) text-white' : 'ring-2 ring-inset ring-(--ui-border-accented)'">{{ place(e) >= 0 ? single ? '✓' : place(e) + 1 : '' }}</span>
               </button>
             </li>
           </ul>
