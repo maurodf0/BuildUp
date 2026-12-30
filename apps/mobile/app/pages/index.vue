@@ -18,6 +18,7 @@ const day = computed<Day>(() => today.value.day)
 const doneCount = computed(() => Object.values(active.value?.done ?? {}).reduce((a, b) => a + b, 0))
 const total = computed(() => day.value.blocks.flatMap(b => b.slots).reduce((n, s) => n + s.sets, 0))
 const count = computed(() => day.value.blocks.flatMap(b => b.slots).length)
+const places = computed(() => new Map(day.value.blocks.flatMap(b => b.slots).map((s, i) => [s.id, i + 1])))
 const exercise = (id: string) => today.value.content.exercises.find(e => e.id === id)!
 
 useTone(() => store.today?.day.id)
@@ -57,15 +58,16 @@ const { brand } = useBrand()
 
 <template>
   <div v-if="!store.today" class="flex-1 flex flex-col">
-    <PageField :title="$t('today.emptyTitle')" :done="{}"><p class="text-pretty">{{ $t('today.emptyText', { coach: account.extras?.coach ?? '' }) }}</p></PageField>
+    <PageField :title="$t('today.emptyTitle')"><p class="text-pretty">{{ $t('today.emptyText', { coach: account.extras?.coach ?? '' }) }}</p></PageField>
     <main class="w-full mx-auto max-w-xl px-5"><UButton size="xl" block variant="soft" :loading="sync.running" :label="$t('today.check')" @click="sync.run(true)" /></main>
   </div>
   <div v-else class="flex-1 flex flex-col">
-    <PageField :title="day.name" :day="day" :done="active?.done ?? {}" :brand="brand">
+    <PageField :title="day.name" :brand="brand">
       <p class="num">
         <template v-if="active">{{ $t('today.progress', { done: doneCount, total }) }}</template>
         <template v-else>{{ $t('today.summary', { exercises: count, sets: total, minutes: day.estimatedMinutes }) }}</template>
       </p>
+      <MeterBar v-if="active" class="mt-2 mb-3" :value="doneCount" :total="total" />
       <p class="mt-1 flex items-center gap-1.5 text-sm"><UIcon :name="saveState.state === 'error' ? 'i-lucide-triangle-alert' : saveState.state === 'saving' ? 'i-lucide-loader-circle' : 'i-lucide-check'" class="size-4" />{{ account.mode === 'demo' ? $t('today.demo') : saveState.label }}</p>
       <p v-if="weeks > 1" class="num mt-4 font-semibold">{{ $t('today.week', { n: day.week, total: weeks }) }}</p>
       <p v-if="phase" class="num font-semibold" :class="{ 'mt-4': weeks < 2 }">{{ $t('phase.now', { name: $t(`phase.${phase.phase.kind}`), n: phase.week, total: phase.phase.weeks }) }}</p>
@@ -90,7 +92,7 @@ const { brand } = useBrand()
             <UIcon name="i-lucide-repeat" class="size-4" />{{ $t('superset') }}
           </p>
           <div v-for="slot in block.slots" :key="slot.id" class="flex items-center gap-4 not-first:mt-4">
-            <SetPile :sets="slot.sets" :done="active?.done[slot.id] ?? 0" />
+            <SetMark :place="places.get(slot.id)!" :sets="slot.sets" :done="active?.done[slot.id] ?? 0" />
             <span class="flex-1 min-w-0">
               <span class="block text-lg leading-snug font-semibold text-highlighted">{{ exercise(slot.exerciseId).name }}</span>
               <span v-if="today.bests[slot.exerciseId]" class="num block text-muted">{{ $t('today.best', { values: format.setValues(today.bests[slot.exerciseId]!, exercise(slot.exerciseId)) }) }}</span>

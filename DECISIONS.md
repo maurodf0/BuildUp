@@ -102,3 +102,4 @@ Scelte minori, prese senza chiedere conferma. Quelle costose da cambiare sono in
 | 2026-12-30 | Un carico vuoto ha il bordo tratteggiato | Il suggerimento in grigio sembrava un valore già scritto |
 | 2026-12-30 | L'editor dice quando il cliente vede ancora la versione precedente | "Salvato" faceva pensare che le modifiche fossero già arrivate |
 | 2026-12-30 | Nella striscia dei giorni: numero, esercizi e durata al posto della pila di barre | In piccolo la pila sembrava un'icona senza significato |
+| 2026-12-30 | La pila di barre è tolta da pannello, app, sito e inserzioni | Non si capiva cosa rappresentasse; al suo posto cifre, nomi degli esercizi e schermate vere |

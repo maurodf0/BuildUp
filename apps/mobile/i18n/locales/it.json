@@ -32,7 +32,8 @@
     "week": "Settimana {n} di {total}",
     "thisWeek": "Questa settimana",
     "workouts": "Nessun allenamento | Un allenamento | {n} allenamenti",
-    "sets": "Una serie | {n} serie"
+    "sets": "Una serie | {n} serie",
+    "exerciseDone": "Completato"
   },
   "workout": {
     "back": "Torna a oggi",

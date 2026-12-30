@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import type { Brand, Day } from '@buildup/shared'
+import type { Brand } from '@buildup/shared'
 
-/** Testata nel colore del giorno, con la pila di serie come copertina. */
-defineProps<{ title: string, day?: Day, done: Record<string, number>, brand?: Brand | null }>()
+/** Testata nel colore del giorno. */
+defineProps<{ title: string, brand?: Brand | null }>()
 
 useLightBars()
 </script>
@@ -13,7 +13,6 @@ useLightBars()
       <p v-if="brand" class="mb-5 flex items-center gap-3 text-lg font-semibold"><img v-if="brand.logo" :src="brand.logo" alt="" class="h-11 max-w-36 object-contain rounded-xl bg-white p-1.5">{{ brand.name }}</p>
       <h1 class="text-5xl font-bold tracking-tight mb-2">{{ title }}</h1>
       <slot />
-      <WorkoutStack v-if="day" class="mt-6" :day="day" :done="done" />
     </div>
   </header>
 </template>

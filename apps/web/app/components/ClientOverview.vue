@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { checkTrends, lastChange, packageState, splitOddWeights, trainingBetween, weekly, workoutMinutes } from '@buildup/shared'
+import { bestSet, checkTrends, daySlots, lastChange, packageState, splitOddWeights, trainingBetween, weekly, workoutMinutes } from '@buildup/shared'
 
 const props = defineProps<{ data: ClientDetail, lifts: ClientLift[] }>()
 defineEmits<{ program: [] }>()
 const { t } = useI18n()
-const { relative, date, shortDate, decimal, number, signed } = useWhen()
+const { relative, date, set, shortDate, decimal, number, signed } = useWhen()
 const DAY = 86_400_000
 const now = Date.now()
 const month = computed(() => trainingBetween(props.data.sessions, now - 28 * DAY, now))
@@ -20,7 +20,9 @@ const target = computed(() => props.data.nutrition.find(n => n.until === null))
 const bars = computed(() => weekly(props.data.sessions.filter(s => s.status === 'completed').map(s => ({ at: s.startedAt, value: 1 })), 12))
 const current = computed(() => props.data.programs[0])
 const last = computed(() => props.data.sessions[0])
-const done = computed(() => last.value ? Object.fromEntries(last.value.snapshot.day.blocks.flatMap(b => b.slots).map(x => [x.id, last.value!.sets.filter(s => s.slotId === x.id).length])) : {})
+const planned = computed(() => last.value ? daySlots(last.value.snapshot.day).reduce((n, x) => n + x.sets, 0) : 0)
+/** La serie migliore di ogni esercizio, nell'ordine in cui è stato fatto. */
+const lifted = computed(() => [...Map.groupBy([...last.value?.sets ?? []].sort((a, b) => a.performedAt - b.performedAt), x => x.exerciseId)].map(([id, sets]) => ({ id, name: last.value!.snapshot.exercises.find(e => e.id === id)?.name ?? '', best: bestSet(sets)! })))
 
 /** Ciò che merita uno sguardo, ricavato dai dati. Sono segnali, non giudizi: decide il coach. */
 const signals = computed(() => {
@@ -97,7 +99,12 @@ const stat = 'num text-3xl font-bold tracking-tight text-highlighted'
           <span class="mt-1 block text-2xl font-bold tracking-tight">{{ last.snapshot.day.name }}</span>
           <span class="num block">{{ relative(last.startedAt) }}<template v-if="last.endedAt">, {{ t('client.minutes', { n: workoutMinutes(last) }) }}</template></span>
         </span>
-        <WorkoutStack :day="last.snapshot.day" :done="done" class="w-full" />
+        <span class="block">
+          <span v-for="x in lifted.slice(0, 4)" :key="x.id" class="flex justify-between gap-4 py-1"><span class="truncate">{{ x.name }}</span><span class="num shrink-0 font-semibold">{{ set(x.best) }}</span></span>
+          <span v-if="lifted.length > 4" class="num block py-1">{{ t('overview.others', { n: lifted.length - 4 }, lifted.length - 4) }}</span>
+          <MeterBar class="mt-3" :value="last.sets.length" :total="planned" />
+          <span class="num mt-2 block font-medium">{{ t('today.sets', { done: last.sets.length, total: planned }) }} {{ t('overview.sets') }}</span>
+        </span>
       </NuxtLink>
       <p v-else class="text-muted">{{ t(data.joined ? 'today.neverTrained' : 'client.notJoined') }}</p>
     </div>

@@ -5,7 +5,6 @@ const name = ref('')
 const tone = ref(2)
 const shown = computed(() => name.value.trim() || 'Il tuo studio')
 const initial = computed(() => shown.value[0]!.toUpperCase())
-const BARS = [[3, 62], [3, 62], [3, 78], [3, 78], [3, 100], [2, 58]] as const
 const ROWS = [['Squat con bilanciere', '4 × 6'], ['Panca piana con bilanciere', '4 × 8'], ['Rematore con bilanciere', '3 × 10']] as const
 </script>
 
@@ -32,7 +31,6 @@ const ROWS = [['Squat con bilanciere', '4 × 6'], ['Panca piana con bilanciere',
           <p class="flex items-center gap-3 text-lg font-semibold"><span class="grid size-11 shrink-0 place-items-center rounded-xl bg-white text-2xl font-extrabold text-(--tone-deep)">{{ initial }}</span><span class="truncate">{{ shown }}</span></p>
           <p class="mt-6 text-4xl font-bold tracking-tight">Corpo intero A</p>
           <p class="mt-1">6 esercizi, 17 serie, circa 45 min</p>
-          <div class="mt-6 space-y-1.5"><div v-for="([n, w], r) in BARS" :key="r" class="flex gap-1" :style="{ width: `${w}%` }"><span v-for="x in n" :key="x" class="h-2.5 flex-1 rounded-full bg-white" :class="{ 'opacity-30': r > 1 }" /></div></div>
         </div>
         <div class="-mt-4 flex-1 px-6"><p v-for="[exercise, target] in ROWS" :key="exercise" class="flex justify-between gap-4 border-b border-(--ui-border) py-3 font-semibold text-(--ui-text-highlighted)"><span>{{ exercise }}</span><span class="shrink-0">{{ target }}</span></p></div>
         <p class="tone-button mx-5 mb-6 grid h-14 place-items-center rounded-full text-lg font-semibold text-white">Inizia allenamento</p>

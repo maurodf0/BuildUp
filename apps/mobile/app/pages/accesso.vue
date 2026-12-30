@@ -71,7 +71,7 @@ const input = 'w-full h-14 rounded-2xl bg-muted px-4 text-lg text-highlighted fo
     <header class="tone-field text-white">
       <div class="mx-auto max-w-xl px-5 pt-[calc(var(--inset-top)+1rem)] pb-16" :class="{ 'pt-[calc(var(--inset-top)+3.5rem)] pb-24': step === 'start' }">
         <button v-if="step === 'forgot' || (step !== 'start' && !account.expired)" type="button" class="-ml-3 size-12 grid place-items-center rounded-full active:bg-white/15 focus-visible:outline-white" :aria-label="t('access.back')" @click="back"><UIcon name="i-lucide-arrow-left" class="size-6" /></button>
-        <WorkoutStack v-if="step === 'start'" class="mb-8 max-w-72" :day="accessDay" :done="{ 0: 4, 1: 4, 2: 1 }" />
+        <BrandMark v-if="step === 'start'" class="mb-12 text-xl" />
         <h1 class="mt-2 text-4xl font-bold tracking-tight text-balance">{{ step === 'signup' && invite ? t('access.invitedBy', { coach: invite.coach }) : t(account.expired && step === 'signin' ? 'access.again' : `access.title.${step}`) }}</h1>
         <p class="mt-2 text-lg text-pretty">{{ t(account.expired && step === 'signin' ? 'access.againText' : `access.text.${step}`) }}</p>
       </div>

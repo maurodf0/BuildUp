@@ -36,8 +36,6 @@ function describe(exercise: Exercise, done: LoggedSet[], before: LoggedSet[]) {
   const unit = change.kind === 'weight' ? 'weight' : exercise.measure
   return t(`recap.${change.direction}.${unit}`, { n: format.decimal(change.difference) })
 }
-const done = computed(() => Object.fromEntries(daySlots(session.value?.snapshot.day ?? { id: '', name: '', week: 1, estimatedMinutes: 1, blocks: [] })
-  .map(s => [s.id, session.value!.sets.filter(d => d.slotId === s.id).length])))
 useTone(() => session.value?.dayId)
 const volume = computed(() => Math.round(session.value?.sets.reduce((n, x) => n + [x, ...x.extra ?? []].reduce((v, y) => v + Number(y.weightKg ?? 0) * y.amount, 0), 0) ?? 0))
 const minutes = computed(() => (session.value && workoutMinutes(session.value)) ?? 1)
@@ -45,7 +43,7 @@ const minutes = computed(() => (session.value && workoutMinutes(session.value)) 
 
 <template>
   <div class="min-h-dvh flex flex-col">
-    <PageField :title="session?.snapshot.day.name ?? $t('recap.missing')" :day="session?.snapshot.day" :done="done">
+    <PageField :title="session?.snapshot.day.name ?? $t('recap.missing')">
       <template v-if="session">
         <p class="first-letter:uppercase">{{ format.day(session.startedAt) }}</p>
         <p class="num">{{ $t('recap.sets', { n: session.sets.length }, session.sets.length) }} {{ $t('recap.minutes', { n: minutes }, minutes) }}</p>

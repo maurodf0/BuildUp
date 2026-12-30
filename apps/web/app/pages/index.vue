@@ -23,8 +23,7 @@ interface Today {
   expiring: { id: string, clientId: string, name: string, title: string, endsOn: string }[]
 }
 const { t } = useI18n()
-const { date, decimal, language, longDate, number, relative, time } = useWhen()
-const weekday = (at: number) => new Intl.DateTimeFormat(language.value, { weekday: 'narrow' }).format(at)
+const { date, decimal, longDate, number, relative, time } = useWhen()
 const { data, error, status, refresh } = useFetch<Today>('/api/v1/today', { key: 'today' })
 const todays = computed(() => data.value?.trained.filter(s => isoDay(new Date(s.startedAt)) === isoDay()) ?? [])
 /** Due settimane di tutti, prima chi si è allenato di meno: è da lì che conviene guardare. */
@@ -70,8 +69,6 @@ const groups = computed(() => [...Map.groupBy(tasks.value.filter(x => !kind.valu
 const SHORT = 4
 const open = ref(new Set<string>())
 const isPerson = (id: string) => !data.value?.requests.some(r => r.id === id)
-/** Gli ultimi sette giorni di tutti, una barra per allenamento: anche il lunedì mattina dice qualcosa. */
-const week = computed(() => rhythm((data.value?.rhythm ?? []).flatMap(p => p.times), 2).flat().filter(d => d.state !== 'future').slice(-7))
 const total = (s: Today['trained'][number]) => s.day.blocks.flatMap(b => b.slots).reduce((n, x) => n + x.sets, 0)
 const count = (s: Today['trained'][number]) => Object.values(s.done).reduce((n, x) => n + x, 0)
 const row = 'group flex items-center gap-3 min-h-11 py-1.5 -mx-3 px-3 rounded-xl hover:bg-muted transition-colors duration-100'
@@ -88,15 +85,6 @@ const row = 'group flex items-center gap-3 min-h-11 py-1.5 -mx-3 px-3 rounded-xl
             <template v-else>{{ t('nav.today') }}</template>
           </h1>
           <p v-if="data && (data.clients > 0 || data.requests.length)" class="mt-1 text-lg">{{ t('today.todo', { n: tasks.length }, tasks.length) }}</p>
-        </div>
-        <div v-if="people.length" class="max-md:hidden">
-          <ol class="flex items-end gap-2" aria-hidden="true">
-            <li v-for="d in week" :key="d.at" class="w-11">
-              <span class="flex flex-col-reverse gap-1 min-h-12"><span v-for="i in Math.min(d.count, 6)" :key="i" class="h-2 rounded-full bg-white" /><span v-if="!d.count" class="h-2 rounded-full bg-white opacity-30" /></span>
-              <span class="mt-1.5 block text-center text-sm uppercase" :class="d.state === 'today' ? 'font-bold underline underline-offset-4' : 'font-medium'">{{ weekday(d.at) }}</span>
-            </li>
-          </ol>
-          <p class="sr-only">{{ t('today.weekTotal', { n: weekTotal }, weekTotal) }}</p>
         </div>
       </div>
     </header>
@@ -161,7 +149,7 @@ const row = 'group flex items-center gap-3 min-h-11 py-1.5 -mx-3 px-3 rounded-xl
                         <span class="block font-medium text-highlighted truncate">{{ s.name }}</span>
                         <span class="block text-sm text-muted truncate">{{ s.day.name }}, {{ relative(s.startedAt) }} {{ time(s.startedAt) }}</span>
                       </span>
-                      <WorkoutStack :day="s.day" :done="s.done" small :data-tone="toneOf(s.clientId)" class="w-20 shrink-0 text-(--ui-primary)" />
+                      <MeterBar :value="count(s)" :total="total(s)" :data-tone="toneOf(s.clientId)" class="w-20 shrink-0 text-(--ui-primary)" />
                       <span class="num text-sm text-right w-20 shrink-0">
                         <span class="block font-semibold text-highlighted">{{ t('today.sets', { done: count(s), total: total(s) }) }}</span>
                         <span class="block" :class="s.status === 'active' ? 'text-(--selected-text) font-medium' : 'text-muted'">{{ t(`session.${s.status}`) }}</span>

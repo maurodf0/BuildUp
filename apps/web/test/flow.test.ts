@@ -92,6 +92,15 @@ describe('coach', () => {
     expect((await team.coach.call('POST', `/api/v1/programs/${id}/publish`)).status).toBe(422)
   })
 
+  it('l\'elenco dei modelli dice quali esercizi contiene ogni giorno', async () => {
+    const templates = await team.coach.ok('GET', '/api/v1/programs')
+    const three = templates.find((p: any) => p.name.startsWith('Tre'))
+    expect(three.outline).toHaveLength(3)
+    expect(three.outline[0].exercises).toHaveLength(3)
+    expect(three.outline[0].exercises[0]).toBe('Squat con bilanciere')
+    expect(three.outline[0].more).toBe(3)
+  })
+
   it('un invito vale una volta sola e scade', async () => {
     const other = await Person.create('Terzo')
     expect((await other.call('POST', '/api/v1/invites/accept', { code: team.code })).status).toBe(404)
