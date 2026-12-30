@@ -30,6 +30,8 @@ test('primi passi: si spuntano da soli fino alla scheda pubblicata, poi sparisco
   await page.getByLabel('Nome', { exact: true }).fill('Davide Sala')
   await page.getByRole('button', { name: 'Aggiungi', exact: true }).click()
   await expect(page).toHaveURL(/clienti\/[0-9a-f-]{36}/)
+  // Aggiungere un cliente prepara subito il suo invito: il passo è fatto quando il codice c'è davvero.
+  await expect(page.getByRole('dialog').getByRole('img', { name: /QR/ })).toBeVisible()
   const [person] = await (await api.get('/api/v1/clients')).json()
   await page.goto('/')
   await expect(page.getByText('2 di 4')).toBeVisible()
