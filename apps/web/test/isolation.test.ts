@@ -14,7 +14,7 @@ let a: Team
 let b: Team
 let ids: Record<string, string>
 
-const TABLES = ['client', 'invite', 'program', 'program_version', 'workout_session', 'set_log', 'set_log_revision', 'sync_op', 'check_template', 'check', 'measurement', 'activity', 'nutrition_target', 'lead', 'page_visit', 'profile', 'photo', 'consent', 'client_package', 'daily_log', 'progression_decision', 'form_video', 'device', 'exercise', 'organization']
+const TABLES = ['client', 'invite', 'program', 'program_version', 'workout_session', 'set_log', 'set_log_revision', 'sync_op', 'check_template', 'check', 'measurement', 'activity', 'nutrition_target', 'lead', 'page_visit', 'profile', 'photo', 'consent', 'client_package', 'daily_log', 'progression_decision', 'form_video', 'device', 'pain_report', 'skinfold', 'exercise', 'organization']
 const orgOf = async (team: Team) => (await db.execute<{ id: string }>(sql`select organization_id as id from client where id = ${team.clientId}`)).rows[0]!.id
 /** Fotografia di tutti i dati di un'organizzazione, per provare che nessuna richiesta li ha cambiati. */
 async function fingerprint(team: Team) {
@@ -45,7 +45,12 @@ beforeAll(async () => {
   const video = newId()
   await db.execute(sql`insert into form_video (id, organization_id, client_id, storage_key, exercise_id, exercise_name, uploaded_at) values (${video}, ${org}, ${a.clientId}, 'segreto', 'x', 'Segreto', now())`)
   await db.execute(sql`insert into device (token, organization_id, client_id, platform) values ('telefono-segreto-di-anna', ${org}, ${a.clientId}, 'android')`)
-  ids = { 'packages': pack.id, 'form-videos': video, 'client/videos': video, 'leads': lead.id, 'clients': a.clientId, 'programs': a.programId, 'check-templates': template.id, 'checks': check.id, 'client/checks': check.id, 'client/photos': newId(), 'exercises': exercise.id, 'videos': exercise.id }
+  const report = newId()
+  await db.execute(sql`insert into pain_report (id, organization_id, client_id, exercise_name, area, level, note, at) values (${report}, ${org}, ${a.clientId}, 'Segreto', 'knee', 2, 'segreto', now())`)
+  await a.coach.ok('PUT', `/api/v1/clients/${a.clientId}/folds`, { measuredOn: '2026-12-01', values: { chest: 71.5 } })
+  await a.coach.ok('PATCH', `/api/v1/clients/${a.clientId}`, { limits: { areas: [{ area: 'knee', note: 'segreto' }], avoid: [] } })
+  const { folds: [fold] } = await a.coach.ok('GET', `/api/v1/clients/${a.clientId}`)
+  ids = { 'pains': report, 'folds': fold.id, 'packages': pack.id, 'form-videos': video, 'client/videos': video, 'leads': lead.id, 'clients': a.clientId, 'programs': a.programId, 'check-templates': template.id, 'checks': check.id, 'client/checks': check.id, 'client/photos': newId(), 'exercises': exercise.id, 'videos': exercise.id }
 })
 
 /** Le rotte con un id si leggono dai file: una rotta nuova entra da sola nel test. */
@@ -63,6 +68,9 @@ const bodies: Record<string, () => unknown> = {
   'POST clients/[id]/increases': () => ({ accept: [], dismiss: [] }),
   'PUT packages/[id]': () => ({ title: 'Rubato', sessions: 1, price: null, startsOn: '2027-01-01', endsOn: null }),
   'POST packages/[id]/uses': () => ({ day: '2027-01-01' }),
+  'PUT clients/[id]/folds': () => ({ measuredOn: '2026-12-01', values: { chest: 5 } }),
+  'PATCH pains/[id]': () => ({ handled: true }),
+  'POST programs/[id]/apply': () => ({ clientIds: [b.clientId], publish: false }),
   'POST form-videos/[id]/reply': () => ({ reply: 'Rubato' }),
   'PUT programs/[id]/draft': () => ({ baseRev: 2, draft: { name: 'Rubata', days: [] }, endsOn: null }),
   'PUT check-templates/[id]': () => ({ name: 'Rubato', questions: [{ id: 'q', label: 'x', kind: 'text', required: false }] }),
@@ -72,7 +80,7 @@ const bodies: Record<string, () => unknown> = {
 }
 
 describe('accettazione 7: un coach non raggiunge i dati di un altro', () => {
-  it('trova tutte le rotte con un id', () => expect(routes.length).toBeGreaterThanOrEqual(28))
+  it('trova tutte le rotte con un id', () => expect(routes.length).toBeGreaterThanOrEqual(33))
 
   it.each(routes)('$method $path', async ({ path, method }) => {
     const prefix = path.split('/[id]')[0]!

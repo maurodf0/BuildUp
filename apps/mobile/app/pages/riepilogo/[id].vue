@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { compareBest, daySlots } from '@buildup/shared'
+import { compareBest, daySlots, workoutMinutes } from '@buildup/shared'
 import type { Exercise, LoggedSet } from '@buildup/shared'
 import type { SessionDetail } from '~/db/repository'
 
@@ -39,8 +39,8 @@ function describe(exercise: Exercise, done: LoggedSet[], before: LoggedSet[]) {
 const done = computed(() => Object.fromEntries(daySlots(session.value?.snapshot.day ?? { id: '', name: '', week: 1, estimatedMinutes: 1, blocks: [] })
   .map(s => [s.id, session.value!.sets.filter(d => d.slotId === s.id).length])))
 useTone(() => session.value?.dayId)
-const volume = computed(() => Math.round(session.value?.sets.reduce((n, x) => n + Number(x.weightKg ?? 0) * x.amount, 0) ?? 0))
-const minutes = computed(() => Math.max(1, Math.round(((session.value?.endedAt ?? 0) - (session.value?.startedAt ?? 0)) / 60_000)))
+const volume = computed(() => Math.round(session.value?.sets.reduce((n, x) => n + [x, ...x.extra ?? []].reduce((v, y) => v + Number(y.weightKg ?? 0) * y.amount, 0), 0) ?? 0))
+const minutes = computed(() => (session.value && workoutMinutes(session.value)) ?? 1)
 </script>
 
 <template>
@@ -61,7 +61,7 @@ const minutes = computed(() => Math.max(1, Math.round(((session.value?.endedAt ?
             <span v-if="line.change" class="num shrink-0 font-semibold text-(--selected-text)">{{ line.change }}</span>
           </div>
           <ul v-if="line.sets.length" class="num mt-2 flex flex-wrap gap-2">
-            <li v-for="s in line.sets" :key="s.id" class="rounded-xl bg-muted px-3 py-1.5 font-medium text-highlighted">{{ format.setValues(s, line.exercise) }}</li>
+            <li v-for="s in line.sets" :key="s.id" class="rounded-xl bg-muted px-3 py-1.5 font-medium text-highlighted">{{ format.setValues(s, line.exercise) }} {{ format.extras(s, line.exercise) }}</li>
           </ul>
           <p v-else class="mt-1 text-muted">{{ $t('recap.skipped') }}</p>
         </li>

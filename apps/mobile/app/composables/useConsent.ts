@@ -1,7 +1,7 @@
 import { CONSENT_VERSIONS } from '@buildup/shared'
 import type { ConsentKind } from '@buildup/shared'
 
-export function useConsent(kind: ConsentKind) {
+export function useConsent(kind: ConsentKind, since = CONSENT_VERSIONS[kind]) {
   const account = useAccountStore()
   const sync = useSyncStore()
   const problem = useProblem()
@@ -9,7 +9,7 @@ export function useConsent(kind: ConsentKind) {
   const error = ref('')
   const granted = computed(() => !!account.extras?.consents.some(c => c.kind === kind))
   /** Il testo più recente: serve per i dati aggiunti dopo il primo consenso. */
-  const current = computed(() => !!account.extras?.consents.some(c => c.kind === kind && c.textVersion >= CONSENT_VERSIONS[kind]))
+  const current = computed(() => !!account.extras?.consents.some(c => c.kind === kind && c.textVersion >= since))
   async function set(value: boolean): Promise<boolean> {
     busy.value = true
     error.value = ''

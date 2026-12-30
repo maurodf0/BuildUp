@@ -1,7 +1,7 @@
 import {
-  adjustTimer, blockOf, buildSteps, daySlots, formatDecimal, newId, nextSetIndex, nextStep, parseDecimal, stepDecimal, stepKey, suggestSet,
+  adjustTimer, blockOf, buildSteps, daySlots, formatDecimal, newId, extraRounds, nextSetIndex, nextStep, parseDecimal, stepDecimal, stepKey, suggestExtra, suggestSet, techniqueAt,
 } from '@buildup/shared'
-import type { DecimalError, Exercise, LoggedSet, RestTimer, Slot } from '@buildup/shared'
+import type { Area, DecimalError, Exercise, LoggedSet, RestTimer, SetExtra, Slot, Technique } from '@buildup/shared'
 import type { Draft, PastPerformance, Repository, SessionDetail, Today } from '~/db/repository'
 
 export type FieldError = DecimalError | 'amount'
@@ -17,6 +17,8 @@ export const useWorkoutStore = defineStore('workout', () => {
   const past = shallowRef<Record<string, PastPerformance[]>>({})
   const saving = ref<'saved' | 'saving' | 'error'>('saved')
   const editing = shallowRef<LoggedSet | null>(null)
+  /** Serie a cui si è scelto di non aggiungere altre mini-serie. */
+  const enough = ref<string>()
   const input = ref<Draft>({ weight: '', amount: '' })
   const errors = ref<{ weight?: FieldError, amount?: FieldError }>({})
 
@@ -37,6 +39,28 @@ export const useWorkoutStore = defineStore('workout', () => {
   const upcoming = computed(() => nextStep(steps.value, session.value?.sets ?? [], slot.value && { slotId: slot.value.id, setIndex: slot.value.sets - 1 }))
   const remaining = computed(() => steps.value.filter(s => !session.value!.sets.some(d => d.slotId === s.slotId && d.setIndex === s.setIndex)).length)
 
+  const slotById = (id: string) => slots.value.find(s => s.id === id)
+  /** L'ultima serie registrata: è quella di cui si chiede lo sforzo. */
+  const last = computed(() => (session.value?.sets ?? []).reduce<LoggedSet | undefined>((a, b) => !a || b.performedAt >= a.performedAt ? b : a, undefined))
+  /** Mini-serie ancora da fare. Si ricava dai dati salvati: se l'app si chiude, si riprende da qui. */
+  const mini = computed<{ set: LoggedSet, technique: Technique, round: number, rounds: number } | undefined>(() => {
+    const set = last.value
+    const place = set && slotById(set.slotId)
+    if (!set || !place || place.id !== slot.value?.id || enough.value === set.id || set.exerciseId !== exercise.value?.id) return undefined
+    const technique = techniqueAt(place, set.setIndex)
+    const rounds = extraRounds(technique)
+    const round = set.extra?.length ?? 0
+    return technique && round < rounds ? { set, technique, round, rounds } : undefined
+  })
+  /** Dove si va dopo una serie, e quanto si recupera. */
+  function after(here: { slotId: string, setIndex: number }, sets: { slotId: string, setIndex: number }[], now: number): { slotId: string, timer: RestTimer | null } {
+    const next = nextStep(steps.value, sets, here)
+    const rest = steps.value.find(s => s.slotId === here.slotId && s.setIndex === here.setIndex)!.restSeconds
+    return { slotId: next?.slotId ?? here.slotId, timer: next && rest > 0 ? { sessionId: session.value!.id, endsAt: now + rest * 1000, durationSeconds: rest } : null }
+  }
+  /** Rest-pause e cluster hanno pause di pochi secondi, il drop set nessuna. */
+  const shortRest = (technique: Technique, now: number): RestTimer | null => technique.kind === 'drop' ? null : { sessionId: session.value!.id, endsAt: now + technique.seconds * 1000, durationSeconds: technique.seconds }
+
   /** Ogni scrittura passa da qui: si rilegge dal database e lo stato mostrato è sempre quello vero. */
   async function write(job: (repo: Repository) => Promise<unknown>): Promise<boolean> {
     saving.value = 'saving'
@@ -44,6 +68,7 @@ export const useWorkoutStore = defineStore('workout', () => {
       const db = await repo()
       await job(db)
       if (session.value) session.value = await db.session(session.value.id)
+      if (editing.value) editing.value = session.value?.sets.find(s => s.id === editing.value!.id) ?? null
       saving.value = 'saved'
       sync.request()
       return true
@@ -59,6 +84,11 @@ export const useWorkoutStore = defineStore('workout', () => {
     if (!slot.value) return
     if (editing.value) {
       input.value = { weight: show(editing.value.weightKg), amount: String(editing.value.amount) }
+      return
+    }
+    if (mini.value) {
+      const proposed = suggestExtra(mini.value.technique, mini.value.set, mini.value.set.extra ?? [], exercise.value!.step)
+      input.value = { weight: show(proposed.weightKg), amount: String(proposed.amount) }
       return
     }
     if (openIndex.value === undefined) return
@@ -96,6 +126,7 @@ export const useWorkoutStore = defineStore('workout', () => {
       [e.id, await db.history(e.id, loaded.startedAt, 6)] as const)))
     session.value = loaded
     editing.value = null
+    enough.value = undefined
     fillInput()
     // Se l'app è stata chiusa tra il salvataggio e la notifica, questa viene ricreata.
     if (loaded.timer && loaded.timer.endsAt > Date.now()) void alert.schedule(loaded.timer.endsAt).catch(() => undefined)
@@ -128,21 +159,52 @@ export const useWorkoutStore = defineStore('workout', () => {
     const { id: sessionId, sets } = session.value
     const here = { slotId: slot.value.id, setIndex: openIndex.value }
     const set = { id: newId(), ...here, exerciseId: exercise.value!.id, ...values, performedAt: now }
-    const next = nextStep(steps.value, [...sets, here], here)
-    const rest = steps.value.find(s => s.slotId === here.slotId && s.setIndex === here.setIndex)!.restSeconds
-    const timer: RestTimer | null = next && rest > 0 ? { sessionId, endsAt: now + rest * 1000, durationSeconds: rest } : null
+    const technique = techniqueAt(slot.value, here.setIndex)
+    // Con le mini-serie il recupero vero parte dopo l'ultima.
+    const next = extraRounds(technique) ? { slotId: here.slotId, timer: shortRest(technique!, now) } : after(here, [...sets, here], now)
 
     const ok = await write(async (db) => {
       // Dopo una risposta persa la serie può essere già sul disco: in quel caso si tiene quella.
       if ((await db.session(sessionId))?.sets.some(s => s.slotId === here.slotId && s.setIndex === here.setIndex)) return
-      await db.logSet(sessionId, set, { slotId: next?.slotId ?? here.slotId, timer })
+      await db.logSet(sessionId, set, next)
     })
     if (!ok) return false
-    fillInput()
-    const saved = session.value.timer
-    void (saved ? alert.schedule(saved.endsAt) : alert.cancel()).catch(() => undefined)
+    settle()
     return true
   }
+  function settle() {
+    fillInput()
+    const saved = session.value?.timer
+    void (saved ? alert.schedule(saved.endsAt) : alert.cancel()).catch(() => undefined)
+  }
+
+  async function registerMini(): Promise<boolean> {
+    const current = mini.value
+    if (saving.value === 'saving' || !session.value || !current) return false
+    const values = readInput()
+    if (!values) return false
+    const now = Date.now()
+    const { set, technique, round, rounds } = current
+    const extra = [...set.extra ?? [], values]
+    const next = round + 1 < rounds ? { slotId: set.slotId, timer: shortRest(technique, now) } : after(set, session.value.sets, now)
+    if (!await write(db => db.saveDetail(session.value!.id, set, { rir: set.rir ?? null, extra }, now, next))) return false
+    settle()
+    return true
+  }
+  /** Basta mini-serie: da adesso si recupera. */
+  async function stopMini() {
+    const current = mini.value
+    if (!current || !session.value) return
+    if (!await write(db => db.moveOn(session.value!.id, after(current.set, session.value!.sets, Date.now())))) return
+    enough.value = current.set.id
+    settle()
+  }
+  const rate = (set: LoggedSet, rir: number | null) => write(db => db.saveDetail(session.value!.id, set, { rir, extra: set.extra ?? [] }, Date.now()))
+  const dropExtra = async (set: LoggedSet, index: number) => {
+    if (!await write(db => db.saveDetail(session.value!.id, set, { rir: set.rir ?? null, extra: (set.extra ?? []).filter((_: SetExtra, i) => i !== index) }, Date.now()))) return
+    enough.value = set.id
+  }
+  const reportPain = (pain: { area: Area, level: number, note: string }) => write(db => db.reportPain({ ...pain, sessionId: session.value!.id, exerciseId: exercise.value!.id, exerciseName: exercise.value!.name, at: Date.now() }))
 
   function edit(set: LoggedSet | null) {
     editing.value = set
@@ -165,7 +227,7 @@ export const useWorkoutStore = defineStore('workout', () => {
   async function type(field: keyof Draft, value: string) {
     input.value = { ...input.value, [field]: value }
     errors.value = { ...errors.value, [field]: undefined }
-    if (editing.value || !slot.value || openIndex.value === undefined) return
+    if (editing.value || mini.value || !slot.value || openIndex.value === undefined) return
     const [sessionId, slotId, index, draft] = [session.value!.id, slot.value.id, openIndex.value, { ...input.value }]
     try {
       await (await repo()).saveDraft(sessionId, slotId, index, draft)
@@ -217,7 +279,8 @@ export const useWorkoutStore = defineStore('workout', () => {
   }
 
   return {
-    today, session, past, saving, editing, input, errors, steps, slots, slot, block, exercise, previousSets, openIndex, upcoming, remaining,
+    today, session, past, saving, editing, input, errors, steps, slots, slot, block, exercise, previousSets, openIndex, upcoming, remaining, last, mini,
+    registerMini, stopMini, rate, dropExtra, reportPain, slotById,
     setsOf, exerciseOf, exerciseById, loadToday, refresh, resume, start, register, edit, saveEdit, removeEdited, type, step, goTo,
     adjustRest, skipRest, saveNote, substitute, finish,
   }

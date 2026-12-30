@@ -1,10 +1,11 @@
-import { activitySchema, appBrandSchema, CONSENT_KINDS, dailySchema, habitGoalsSchema, checkAnswersSchema, checkQuestionsSchema, daySnapshotSchema, decimalSchema, measurementKindSchema, nutritionTargetSchema, programContentSchema } from '@buildup/shared'
+import { AREAS, activitySchema, appBrandSchema, foldsSchema, personSchema, phasePlanSchema, setExtraSchema, CONSENT_KINDS, dailySchema, habitGoalsSchema, checkAnswersSchema, checkQuestionsSchema, daySnapshotSchema, decimalSchema, measurementKindSchema, nutritionTargetSchema, programContentSchema } from '@buildup/shared'
 import { z } from 'zod'
 
 /** Ciò che il server manda al telefono. Una risposta malformata non entra nel database. */
 const setSchema = z.object({
   id: z.uuid(), slotId: z.string(), exerciseId: z.string(), setIndex: z.int(), weightKg: decimalSchema.nullable(),
   amount: z.int(), performedAt: z.number(), rev: z.int(),
+  rir: z.int().nullable().default(null).catch(null), extra: z.array(setExtraSchema).default([]).catch([]),
 })
 export const remoteCheckSchema = z.object({
   id: z.uuid(), name: z.string(), questions: checkQuestionsSchema, dueOn: z.string(), answers: checkAnswersSchema.nullable(),
@@ -34,8 +35,12 @@ export const remoteStateSchema = z.object({
   notify: z.boolean().default(true),
   pushAvailable: z.boolean().default(false),
   noticesAvailable: z.boolean().default(false),
+  person: personSchema.nullable().default(null).catch(null),
+  phases: phasePlanSchema.nullable().default(null).catch(null),
+  pains: z.array(z.object({ id: z.uuid(), exerciseName: z.string(), area: z.enum(AREAS).catch('other'), level: z.int(), note: z.string(), at: z.number(), handled: z.boolean() })).default([]).catch([]),
+  folds: z.array(foldsSchema).default([]).catch([]),
   consents: z.array(z.object({ kind: z.enum(CONSENT_KINDS), textVersion: z.string(), grantedAt: z.string() })),
   photosAvailable: z.boolean(),
 })
 export type RemoteState = z.infer<typeof remoteStateSchema>
-export type RemoteExtras = Pick<RemoteState, 'coach' | 'brand' | 'contact' | 'measurements' | 'activities' | 'nutrition' | 'consents' | 'photosAvailable' | 'habits' | 'daily' | 'muscles' | 'pack' | 'notify' | 'pushAvailable' | 'noticesAvailable'>
+export type RemoteExtras = Pick<RemoteState, 'coach' | 'brand' | 'contact' | 'measurements' | 'activities' | 'nutrition' | 'consents' | 'photosAvailable' | 'habits' | 'daily' | 'muscles' | 'pack' | 'notify' | 'pushAvailable' | 'noticesAvailable' | 'person' | 'phases' | 'pains' | 'folds'>

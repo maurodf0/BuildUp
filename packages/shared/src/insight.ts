@@ -1,4 +1,6 @@
+import { workoutMinutes } from './history.ts'
 import type { CheckAnswers, CheckQuestion } from './checks.ts'
+import type { SetExtra } from './session.ts'
 
 const DAY = 86_400_000
 
@@ -42,7 +44,7 @@ export function splitOddWeights<T extends TrendPoint>(points: T[]): { points: T[
   return { points: points.filter(p => !odd.includes(p)), odd }
 }
 
-export interface TrainingRecord { startedAt: number, endedAt: number | null, status: string, sets: { weightKg: string | null, amount: number }[] }
+export interface TrainingRecord { startedAt: number, endedAt: number | null, status: string, sets: { weightKg: string | null, amount: number, performedAt?: number, extra?: SetExtra[] }[] }
 export interface TrainingTotals { workouts: number, sets: number, volume: number, minutes: number }
 /** Allenamenti conclusi in un periodo: `from` escluso, `to` incluso. Il volume conta solo le serie con un carico. */
 export function trainingBetween(sessions: TrainingRecord[], from: number, to: number): TrainingTotals {
@@ -51,8 +53,8 @@ export function trainingBetween(sessions: TrainingRecord[], from: number, to: nu
     if (s.status !== 'completed' || s.startedAt <= from || s.startedAt > to) continue
     total.workouts++
     total.sets += s.sets.length
-    total.volume += s.sets.reduce((n, x) => n + Number(x.weightKg ?? 0) * x.amount, 0)
-    total.minutes += s.endedAt ? (s.endedAt - s.startedAt) / 60_000 : 0
+    total.volume += s.sets.flatMap(x => [x, ...x.extra ?? []]).reduce((n, x) => n + Number(x.weightKg ?? 0) * x.amount, 0)
+    total.minutes += workoutMinutes(s) ?? 0
   }
   return { ...total, volume: Math.round(total.volume), minutes: Math.round(total.minutes) }
 }

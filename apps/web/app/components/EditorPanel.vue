@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { parseDecimal, setsByMuscle } from '@buildup/shared'
-import type { Days, Progression, Slot, SlotPatch } from '@buildup/shared'
+import { parseDecimal, setsByMuscle, TECHNIQUES, techniqueSchema } from '@buildup/shared'
+import type { Days, Progression, Slot, SlotPatch, Technique } from '@buildup/shared'
 
 /** Accanto alla scheda: tutto sull'esercizio attivo, e il volume della settimana. */
-const props = defineProps<{ slotData?: Slot, exercises: LibraryExercise[], byId: Map<string, LibraryExercise>, last?: LastResult, hasClient: boolean, days: Days }>()
+const props = defineProps<{ slotData?: Slot, exercises: LibraryExercise[], byId: Map<string, LibraryExercise>, last?: LastResult, hasClient: boolean, days: Days, flag?: (e: LibraryExercise) => string | undefined }>()
 const emit = defineEmits<{ patch: [patch: SlotPatch], ruleAll: [when: Progression['when'] | undefined] }>()
 const { t } = useI18n()
 const { relative, set, decimal } = useWhen()
@@ -19,6 +19,9 @@ function setStep(text: string) {
   stepWrong.value = !parsed.ok || Number(parsed.value) <= 0 || Number(parsed.value) > 50
   if (parsed.ok && !stepWrong.value && rule.value) emit('patch', { progression: { ...rule.value, step: parsed.value } })
 }
+const technique = computed(() => props.slotData?.technique)
+const setKind = (kind: string) => emit('patch', { technique: kind === 'off' ? undefined : techniqueSchema.parse({ rounds: kind === 'cluster' ? 4 : 2, ...technique.value, kind }) })
+const setTechnique = (patch: Partial<Technique>) => emit('patch', { technique: { ...technique.value!, ...patch } })
 watch(() => props.slotData?.id, () => { adding.value = false })
 </script>
 
@@ -27,6 +30,7 @@ watch(() => props.slotData?.id, () => { adding.value = false })
     <section v-if="slotData && exercise">
       <h2 class="text-lg font-semibold text-highlighted leading-snug">{{ exercise.name }}</h2>
       <p class="text-sm text-muted">{{ exercise.muscle }}, {{ exercise.equipment }}<template v-if="exercise.loadNote"> · {{ t('editor.each') }}</template></p>
+      <p v-if="flag?.(exercise)" class="mt-2 flex items-start gap-1.5 font-medium text-highlighted"><UIcon name="i-lucide-triangle-alert" class="mt-1 size-4 shrink-0" />{{ flag(exercise) }}</p>
       <template v-if="hasClient">
         <h3 class="mt-5 text-sm font-medium text-muted">{{ t('editor.lastResults') }}<template v-if="last">, {{ relative(last.startedAt) }}</template></h3>
         <ol v-if="last" class="mt-1"><li v-for="(s, i) in last.sets" :key="i" class="num flex gap-4 py-0.5"><span class="text-muted w-4">{{ i + 1 }}</span><span class="font-medium text-highlighted">{{ set(s) }}</span></li></ol>
@@ -40,6 +44,20 @@ watch(() => props.slotData?.id, () => { adding.value = false })
           <UInput v-if="rule" :key="slotData.id + rule.step" :model-value="decimal(rule.step)" inputmode="decimal" :aria-label="t('editor.rule.step')" :aria-invalid="stepWrong || undefined" :color="stepWrong ? 'error' : 'primary'" class="num w-full" @change="setStep(($event.target as HTMLInputElement).value)"><template #leading><span class="text-muted">+</span></template><template #trailing><span class="text-muted">kg</span></template></UInput>
         </div>
         <UButton size="sm" variant="ghost" class="mt-1 -ml-2" @click="emit('ruleAll', rule?.when)">{{ t(rule ? 'editor.rule.all' : 'editor.rule.none') }}</UButton>
+      </div>
+      <div class="mt-6">
+        <h3 class="font-medium text-highlighted">{{ t('technique.title') }}</h3>
+        <div class="mt-2 grid grid-cols-2 gap-2">
+          <USelect :model-value="technique?.kind ?? 'off'" :items="['off', ...TECHNIQUES].map(v => ({ value: v, label: t(`technique.kind.${v}`) }))" :aria-label="t('technique.title')" class="col-span-2 w-full" @update:model-value="v => setKind(String(v))" />
+          <template v-if="technique">
+            <USelect :model-value="technique.sets" :items="(['last', 'all'] as const).map(v => ({ value: v, label: t(`technique.on.${v}`) }))" :aria-label="t('technique.which')" class="w-full" :class="{ 'col-span-2': technique.kind === 'amrap' }" @update:model-value="v => setTechnique({ sets: v })" />
+            <template v-if="technique.kind !== 'amrap'">
+              <USelect :model-value="technique.rounds" :items="[1, 2, 3, 4, 5, 6].map(n => ({ value: n, label: t('technique.rounds', { n }, n) }))" :aria-label="t('technique.howMany')" class="num w-full" @update:model-value="v => setTechnique({ rounds: v })" />
+              <USelect v-if="technique.kind === 'drop'" :model-value="technique.percent" :items="[10, 15, 20, 25, 30, 40, 50].map(n => ({ value: n, label: t('technique.percent', { n }) }))" :aria-label="t('technique.howMuch')" class="num col-span-2 w-full" @update:model-value="v => setTechnique({ percent: v })" />
+              <USelect v-else :model-value="technique.seconds" :items="[5, 10, 15, 20, 30, 45, 60].map(n => ({ value: n, label: t('technique.seconds', { n }) }))" :aria-label="t('technique.pause')" class="num col-span-2 w-full" @update:model-value="v => setTechnique({ seconds: v })" />
+            </template>
+          </template>
+        </div>
       </div>
       <UFormField class="mt-5" :label="t('editor.note')"><UTextarea :key="slotData.id" :model-value="slotData.note ?? ''" :rows="2" autoresize maxlength="1000" class="w-full" :placeholder="t('editor.noteHint')" @change="emit('patch', { note: ($event.target as HTMLTextAreaElement).value.trim() || undefined })" /></UFormField>
       <h3 class="mt-5 font-medium text-highlighted">{{ t('editor.alternatives') }}</h3>

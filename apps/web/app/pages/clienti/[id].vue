@@ -2,7 +2,7 @@
 import { bestEstimate, bestSet, setsPerMuscle, slugify, sourceName } from '@buildup/shared'
 import { useDebounceFn } from '@vueuse/core'
 
-const VIEWS = ['panoramica', 'schede', 'storico', 'progressi', 'abitudini', 'calorie', 'check', 'note'] as const
+const VIEWS = ['panoramica', 'partenza', 'schede', 'storico', 'progressi', 'abitudini', 'calorie', 'check', 'note'] as const
 type View = typeof VIEWS[number]
 
 const { t } = useI18n()
@@ -108,6 +108,7 @@ const menu = computed(() => [[
   { label: t('client.edit'), icon: 'i-lucide-pencil', onSelect: () => navigateTo({ query: { vista: 'note' } }) },
   { label: t(data.value?.archivedAt ? 'client.restore' : 'client.archive'), icon: 'i-lucide-archive', onSelect: () => patch({ archived: !data.value?.archivedAt }) },
 ], [{ label: t('client.delete'), icon: 'i-lucide-trash-2', color: 'error' as const, onSelect: () => { deleting.value = true } }]])
+const openPains = computed(() => data.value?.pains.filter(p => !p.handled).length ?? 0)
 const pendingChecks = computed(() => data.value?.checks.filter(c => c.submittedAt && !c.repliedAt).length ?? 0)
 const report = (days: number) => attempt(() => downloadPdf(`/api/v1/clients/${id}/report?days=${days}`, `progressi-${slugify(data.value!.name)}`))
 </script>
@@ -138,6 +139,7 @@ const report = (days: number) => attempt(() => downloadPdf(`/api/v1/clients/${id
               <li v-for="v in VIEWS" :key="v" class="relative">
                 <NuxtLink :to="{ query: v === 'panoramica' ? {} : { vista: v } }" replace :aria-current="v === view ? 'page' : undefined" class="flex items-center gap-1.5 min-h-11 font-medium border-b-2 -outline-offset-2" :class="v === view ? 'border-primary text-highlighted' : 'border-transparent text-muted hover:text-highlighted'">
                   {{ t(`client.view.${v}`) }}
+                  <span v-if="v === 'partenza' && openPains" class="num tone-button text-white text-xs font-semibold rounded-full min-w-5 h-5 px-1.5 grid place-items-center">{{ openPains }}<span class="sr-only"> {{ t('start.openPains') }}</span></span>
                   <span v-if="v === 'check' && pendingChecks" class="num tone-button text-white text-xs font-semibold rounded-full min-w-5 h-5 px-1.5 grid place-items-center">{{ pendingChecks }}<span class="sr-only"> {{ t('today.checks') }}</span></span>
                 </NuxtLink>
               </li>
@@ -149,19 +151,25 @@ const report = (days: number) => attempt(() => downloadPdf(`/api/v1/clients/${id
             <ClientOverview :data="data" :lifts="lifts" @program="programming = true" />
           </div>
 
-          <div v-else-if="view === 'schede'">
-            <EmptyState v-if="!data.programs.length" :title="t('client.noProgram')" :text="t('client.noProgramText')"><UButton icon="i-lucide-plus" @click="programming = true">{{ t('client.newProgram') }}</UButton></EmptyState>
-            <NuxtLink v-for="p in data.programs" :key="p.id" :to="`/schede/${p.id}`" class="flex flex-wrap items-center gap-x-4 border-b border-default py-3 hover:bg-muted transition-colors duration-100">
-              <span class="font-semibold text-highlighted flex-1 min-w-48">{{ p.name }}</span>
-              <span class="text-sm text-muted">{{ t(p.publishedRev === null ? 'program.draft' : p.publishedRev === p.draftRev ? 'program.published' : 'program.changed') }}</span>
-              <span class="text-sm text-muted">{{ t('templates.updated', { when: relative(p.updatedAt) }) }}</span>
-            </NuxtLink>
+          <ClientStart v-else-if="view === 'partenza'" :data="data" @save="patch" @changed="refresh()" />
+
+          <div v-else-if="view === 'schede'" class="space-y-10">
+            <ClientPhases :plan="data.phases" @save="phases => patch({ phases })" />
+            <div>
+              <h2 class="text-lg font-semibold text-highlighted mb-1">{{ t('client.programs') }}</h2>
+              <EmptyState v-if="!data.programs.length" :title="t('client.noProgram')" :text="t('client.noProgramText')"><UButton icon="i-lucide-plus" @click="programming = true">{{ t('client.newProgram') }}</UButton></EmptyState>
+              <NuxtLink v-for="p in data.programs" :key="p.id" :to="`/schede/${p.id}`" class="flex flex-wrap items-center gap-x-4 border-b border-default py-3 hover:bg-muted transition-colors duration-100">
+                <span class="font-semibold text-highlighted flex-1 min-w-48">{{ p.name }}</span>
+                <span class="text-sm text-muted">{{ t(p.publishedRev === null ? 'program.draft' : p.publishedRev === p.draftRev ? 'program.published' : 'program.changed') }}</span>
+                <span class="text-sm text-muted">{{ t('templates.updated', { when: relative(p.updatedAt) }) }}</span>
+              </NuxtLink>
+            </div>
           </div>
 
           <ClientHistory v-else-if="view === 'storico'" :data="data" />
 
           <div v-else-if="view === 'progressi'" class="space-y-12">
-            <EmptyState v-if="!lift && !measures.length && !photos.length && !data.activities.length" :title="t('client.noProgress')" :text="t('client.noProgressText')" />
+            <EmptyState v-if="!lift && !measures.length && !photos.length && !data.activities.length && !data.folds.length" :title="t('client.noProgress')" :text="t('client.noProgressText')" />
             <section v-if="lift" class="grid gap-8 lg:grid-cols-[minmax(0,17rem)_minmax(0,1fr)]">
               <div>
                 <h2 class="text-lg font-semibold text-highlighted mb-2">{{ t('client.records') }}</h2>
@@ -194,6 +202,7 @@ const report = (days: number) => attempt(() => downloadPdf(`/api/v1/clients/${id
               <h2 class="text-lg font-semibold text-highlighted mb-4">{{ t('client.measures') }}</h2>
               <div class="grid gap-10 lg:grid-cols-2"><LineChart v-for="m in measures" :key="m.kind" :date="date" :decimal="decimal" :points="m.points" :odd="m.kind === 'weight' ? values => t('measure.odd', { values }) : undefined" :label="t(`measure.${m.kind}`)" :unit="m.kind === 'weight' ? 'kg' : 'cm'" /></div>
             </section>
+            <ClientFolds :data="data" @changed="refresh()" />
             <section v-if="data.activities.length" class="max-w-3xl">
               <h2 class="text-lg font-semibold text-highlighted">{{ t('client.activities') }}</h2>
               <p class="mb-2 text-sm text-muted">{{ t('client.activitiesText') }}</p>
@@ -203,6 +212,7 @@ const report = (days: number) => attempt(() => downloadPdf(`/api/v1/clients/${id
             <section v-if="photos.length || photosError">
               <h2 class="text-lg font-semibold text-highlighted mb-3">{{ t('client.photos') }}</h2>
               <p v-if="photosError" role="alert" class="text-error">{{ t('client.photosError') }}</p>
+              <PhotoCompare class="max-w-2xl mb-8" :photos="photos" :date="d => date(`${d}T12:00`)" :pose="p => t(`pose.${p}`)" :labels="{ before: t('client.photoBefore'), after: t('client.photoAfter'), title: t('client.photoCompare') }" />
               <ul class="flex gap-3 overflow-x-auto pb-2">
                 <li v-for="p in photos" :key="p.id" class="shrink-0"><img :src="p.url" :alt="t('client.photoAlt', { pose: t(`pose.${p.pose}`), date: date(p.takenOn) })" class="h-72 rounded-xl object-cover" loading="lazy"><p class="mt-1 text-sm text-muted">{{ t(`pose.${p.pose}`) }}, {{ date(p.takenOn) }}</p></li>
               </ul>

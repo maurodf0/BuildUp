@@ -29,7 +29,7 @@ export async function sessionsOf(tx: Tx, organizationId: string, clientId: strin
     startedAt: s.startedAt.getTime(), endedAt: s.endedAt?.getTime() ?? null,
     sets: (bySession.get(s.id) ?? []).map(l => ({
       id: l.id, slotId: l.slotId, exerciseId: l.exerciseId, setIndex: l.setIndex, weightKg: l.weightKg === null ? null : String(Number(l.weightKg)),
-      amount: l.amount, performedAt: l.performedAt.getTime(), rev: l.rev,
+      amount: l.amount, performedAt: l.performedAt.getTime(), rev: l.rev, rir: l.rir, extra: l.extra,
     })),
   }))
 }

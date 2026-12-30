@@ -11,10 +11,11 @@ async function fakeHealth(page: Page, status: Record<string, unknown>) {
   await page.addInitScript(({ status, DAY }) => {
     const now = Date.now()
     const w = window as any
-    w.health = { status, reads: [] as number[] }
+    w.health = { status, reads: [] as number[], asked: 0 }
     // Lo stesso canale con cui Android espone un ponte nativo alla pagina.
     const methods: Record<string, (options: any) => Promise<unknown>> = {
       status: async () => {
+        w.health.asked++
         if (w.health.broken) throw new Error('health_connect')
         return w.health.status
       },
@@ -75,6 +76,9 @@ test('Health Connect: consenso, storico, niente doppioni, il coach lo vede, si e
   await page.evaluate(() => { (window as any).health.broken = true })
   await page.getByRole('button', { name: 'Acconsento' }).click()
   await expect(page.getByRole('alert')).toHaveText('Health Connect non risponde. Riprova tra poco.')
+  // Il pannello e la sincronizzazione appena conclusa chiedono entrambi: se la seconda riuscisse, l'errore sparirebbe da solo.
+  await expect.poll(() => page.evaluate(() => (window as any).health.asked)).toBeGreaterThanOrEqual(2)
+  await expect(page.getByRole('button', { name: 'Riprova' })).toBeVisible()
   await page.evaluate(() => { (window as any).health.broken = false })
   await page.getByRole('button', { name: 'Riprova' }).click()
   await page.getByRole('button', { name: 'Collega Health Connect' }).click()

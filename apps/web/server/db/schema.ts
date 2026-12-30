@@ -4,7 +4,7 @@ import {
 } from 'drizzle-orm/pg-core'
 import type { AnyPgColumn } from 'drizzle-orm/pg-core'
 import { LEAD_STATES, PAY_METHODS } from '@buildup/shared'
-import type { ActivityKind, CheckAnswers, CheckQuestion, Contact, DailyKind, DaySnapshot, HabitGoals, NutritionPlan, ProgramContent, PublicPage, SyncOutcome } from '@buildup/shared'
+import type { Folds, Limits, Pain, Person, PhasePlan, SetExtra, ActivityKind, CheckAnswers, CheckQuestion, Contact, DailyKind, DaySnapshot, HabitGoals, NutritionPlan, ProgramContent, PublicPage, SyncOutcome } from '@buildup/shared'
 
 const at = (name: string) => timestamp(name, { withTimezone: true, mode: 'date' })
 const createdAt = () => at('created_at').notNull().defaultNow()
@@ -89,6 +89,10 @@ export const client = pgTable('client', {
   renewsOn: date('renews_on', { mode: 'string' }),
   /** Obiettivi giornalieri scelti dal coach. */
   habits: jsonb('habits').$type<HabitGoals>(),
+  /** Esperienza, attrezzatura, infortuni e scadenza del certificato. La compila il cliente o il coach. */
+  person: jsonb('person').$type<Person>(),
+  limits: jsonb('limits').$type<Limits>(),
+  phases: jsonb('phases').$type<PhasePlan>(),
   /** Avvisi su telefono ed email. Li spegne il cliente dal profilo. */
   notify: boolean('notify').notNull().default(true),
   archivedAt: at('archived_at'),
@@ -131,6 +135,8 @@ export const program = pgTable('program', {
   organizationId: org(),
   /** Vuoto per i modelli. */
   clientId: uuid('client_id'),
+  /** Modello da cui nasce: serve ad aggiornare più clienti insieme. Senza vincolo: la scheda sopravvive al modello. */
+  templateId: uuid('template_id'),
   name: text('name').notNull(),
   draft: jsonb('draft').$type<ProgramContent>().notNull(),
   draftRev: integer('draft_rev').notNull().default(1),
@@ -181,6 +187,9 @@ export const setLog = pgTable('set_log', {
   performedAt: at('performed_at').notNull(),
   receivedAt: at('received_at').notNull().defaultNow(),
   rev: integer('rev').notNull().default(1),
+  /** Ripetizioni che restavano, dette dal cliente. */
+  rir: integer('rir'),
+  extra: jsonb('extra').$type<SetExtra[]>().notNull().default([]),
   deletedAt: at('deleted_at'),
 }, t => [
   foreignKey({ columns: [t.organizationId, t.clientId, t.sessionId], foreignColumns: [workoutSession.organizationId, workoutSession.clientId, workoutSession.id] }).onDelete('cascade'),
@@ -198,6 +207,8 @@ export const setLogRevision = pgTable('set_log_revision', {
   weightKg: numeric('weight_kg', { precision: 6, scale: 2 }),
   amount: integer('amount'),
   deleted: boolean('deleted').notNull().default(false),
+  /** Solo per le modifiche a sforzo e mini-serie. */
+  detail: jsonb('detail').$type<{ rir: number | null, extra: SetExtra[] }>(),
   receivedAt: at('received_at').notNull().defaultNow(),
 }, t => [clientKey(t), index().on(t.setId)])
 
@@ -302,6 +313,29 @@ export const progressionDecision = pgTable('progression_decision', {
   accepted: boolean('accepted').notNull(),
   createdAt: createdAt(),
 }, t => [primaryKey({ columns: [t.sessionId, t.slotId] }), clientKey(t)])
+
+/** Fastidi segnalati durante l'allenamento, anche senza rete. */
+export const painReport = pgTable('pain_report', {
+  id: uuid('id').primaryKey(),
+  ...clientColumns(),
+  sessionId: uuid('session_id'),
+  exerciseId: text('exercise_id'),
+  exerciseName: text('exercise_name').notNull(),
+  area: text('area').$type<Pain['area']>().notNull(),
+  level: integer('level').notNull(),
+  note: text('note').notNull().default(''),
+  at: at('at').notNull(),
+  /** Il coach l'ha letto e ha deciso cosa fare. */
+  handledAt: at('handled_at'),
+}, t => [clientKey(t), index().on(t.clientId, t.at)])
+
+/** Pliche in millimetri, una riga per rilevazione. Fuori da `measurement`: le app già installate non conoscono questi tipi. */
+export const skinfold = pgTable('skinfold', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  ...clientColumns(),
+  measuredOn: date('measured_on', { mode: 'string' }).notNull(),
+  values: jsonb('values').$type<Folds['values']>().notNull(),
+}, t => [clientKey(t), unique().on(t.clientId, t.measuredOn)])
 
 /** Video di tecnica girati dal cliente, con il commento del coach. */
 export const formVideo = pgTable('form_video', {

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { rhythm } from '@buildup/shared'
-import type { Day } from '@buildup/shared'
+import type { Area, Day, PhaseKind } from '@buildup/shared'
 
 interface Person { id: string, name: string }
 interface Today {
@@ -15,10 +15,14 @@ interface Today {
   increases: (Person & { count: number })[]
   videos: { id: string, clientId: string, name: string, exercise: string, createdAt: string }[]
   packages: { id: string, clientId: string, name: string, title: string, left: number | null, due: string, state: 'ending' | 'finished' }[]
+  pains: (Person & { clientId: string, exercise: string, area: Area, level: number, at: string })[]
+  certificates: (Person & { on: string, expired: boolean })[]
+  phases: (Person & { kind: PhaseKind, startsOn: string })[]
+  slowing: (Person & { recent: number, before: number })[]
   expiring: { id: string, clientId: string, name: string, title: string, endsOn: string }[]
 }
 const { t } = useI18n()
-const { date, decimal, longDate, relative, time } = useWhen()
+const { date, decimal, longDate, number, relative, time } = useWhen()
 const { data, error, status, refresh } = useFetch<Today>('/api/v1/today', { key: 'today' })
 const todays = computed(() => data.value?.trained.filter(s => isoDay(new Date(s.startedAt)) === isoDay()) ?? [])
 /** Due settimane di tutti, prima chi si è allenato di meno: è da lì che conviene guardare. */
@@ -29,7 +33,21 @@ const people = computed(() => (data.value?.rhythm ?? []).map((p) => {
 }).sort((a, b) => a.now + a.last - b.now - b.last))
 const weekTotal = computed(() => people.value.reduce((n, p) => n + p.now, 0))
 const allPeople = ref(false)
-const todo = computed(() => data.value ? data.value.checks.length + data.value.idle.length + data.value.expiring.length + data.value.waiting.length + data.value.renewals.length + data.value.requests.length + data.value.increases.length + data.value.videos.length + data.value.packages.length : 0)
+const todo = computed(() => data.value ? data.value.checks.length + data.value.idle.length + data.value.waiting.length + data.value.requests.length + data.value.increases.length + data.value.videos.length + first.value.length + slowing.value.length + deadlines.value.length : 0)
+const first = computed(() => (data.value?.pains ?? []).map(p => ({ key: p.id, clientId: p.clientId, name: p.name, text: `${t(`area.${p.area}`)}, ${t(`start.level.${p.level}`)}: ${p.exercise}, ${relative(p.at)}` })))
+const slowing = computed(() => (data.value?.slowing ?? []).map(p => ({ ...p, text: t('today.slowingText', { recent: number(p.recent), before: number(p.before) }) })))
+/** Tutto ciò che ha una data, in un solo elenco: prima quello che scade prima. */
+const deadlines = computed(() => {
+  const d = data.value
+  if (!d) return []
+  return [
+    ...d.phases.map(p => ({ key: `fase-${p.id}`, clientId: p.id, name: p.name, on: p.startsOn, text: t('today.phaseText', { name: t(`phase.${p.kind}`), when: relative(p.startsOn) }), to: `/clienti/${p.id}?vista=schede`, action: 'prepare' })),
+    ...d.certificates.map(p => ({ key: `cert-${p.id}`, clientId: p.id, name: p.name, on: p.on, text: t(p.expired ? 'today.certificateExpired' : 'today.certificateText', { when: relative(p.on) }), to: `/clienti/${p.id}?vista=partenza`, action: 'open' })),
+    ...d.expiring.map(p => ({ key: p.id, clientId: p.clientId, name: p.name, on: p.endsOn, text: `${p.title}, ${t('today.ends', { when: relative(p.endsOn) })}`, to: `/schede/${p.id}`, action: 'renew' })),
+    ...d.packages.map(x => ({ key: x.id, clientId: x.clientId, name: x.name, on: isoDay(), text: `${x.title}, ${t(`packages.state.${x.state}`).toLowerCase()}${x.due === '0' ? '' : `, ${t('packages.due', { n: decimal(x.due) })}`}`, to: `/clienti/${x.clientId}?vista=note`, action: 'open' })),
+    ...d.renewals.map(p => ({ key: `fine-${p.id}`, clientId: p.id, name: p.name, on: p.renewsOn, text: t('today.renews', { when: relative(p.renewsOn) }), to: `/clienti/${p.id}?vista=note`, action: 'open' })),
+  ].sort((x, y) => x.on.localeCompare(y.on))
+})
 const total = (s: Today['trained'][number]) => s.day.blocks.flatMap(b => b.slots).reduce((n, x) => n + x.sets, 0)
 const count = (s: Today['trained'][number]) => Object.values(s.done).reduce((n, x) => n + x, 0)
 const row = 'group flex items-center gap-3 min-h-14 py-2 -mx-3 px-3 rounded-xl hover:bg-muted transition-colors duration-100'
@@ -92,6 +110,14 @@ const row = 'group flex items-center gap-3 min-h-14 py-2 -mx-3 px-3 rounded-xl h
 
             <div class="space-y-9">
               <p v-if="!todo" class="flex items-center gap-2 font-medium text-highlighted"><UIcon name="i-lucide-circle-check" class="size-5 text-(--done)" />{{ t('today.allDone') }}</p>
+              <section v-if="first.length" aria-labelledby="pains">
+                <h2 id="pains" class="text-lg font-semibold text-highlighted mb-1">{{ t('today.pains') }}</h2>
+                <NuxtLink v-for="p in first" :key="p.key" :to="`/clienti/${p.clientId}?vista=partenza`" :class="row">
+                  <PersonBadge :id="p.clientId" :name="p.name" />
+                  <span class="min-w-0 flex-1"><span class="block font-medium text-highlighted truncate">{{ p.name }}</span><span class="block text-sm text-muted">{{ p.text }}</span></span>
+                  <span class="text-sm font-semibold text-(--selected-text) group-hover:underline underline-offset-4">{{ t('today.open') }}</span>
+                </NuxtLink>
+              </section>
               <section v-if="data.requests.length" aria-labelledby="requests">
                 <h2 id="requests" class="text-lg font-semibold text-highlighted mb-1">{{ t('today.requests') }}</h2>
                 <NuxtLink v-for="r in data.requests" :key="r.id" :to="`/crescita?richiesta=${r.id}`" :class="row">
@@ -132,28 +158,20 @@ const row = 'group flex items-center gap-3 min-h-14 py-2 -mx-3 px-3 rounded-xl h
                   <span class="text-sm font-semibold text-(--selected-text) group-hover:underline underline-offset-4">{{ t('today.open') }}</span>
                 </NuxtLink>
               </section>
-              <section v-if="data.expiring.length" aria-labelledby="expiring">
-                <h2 id="expiring" class="text-lg font-semibold text-highlighted mb-1">{{ t('today.expiring') }}</h2>
-                <NuxtLink v-for="p in data.expiring" :key="p.id" :to="`/schede/${p.id}`" :class="row">
-                  <PersonBadge :id="p.clientId" :name="p.name" />
-                  <span class="min-w-0 flex-1"><span class="block font-medium text-highlighted truncate">{{ p.name }}</span><span class="block text-sm text-muted truncate">{{ p.title }}, {{ t('today.ends', { when: relative(p.endsOn) }) }}</span></span>
-                  <span class="text-sm font-semibold text-(--selected-text) group-hover:underline underline-offset-4">{{ t('today.renew') }}</span>
-                </NuxtLink>
-              </section>
-              <section v-if="data.packages.length" aria-labelledby="packages">
-                <h2 id="packages" class="text-lg font-semibold text-highlighted mb-1">{{ t('today.packages') }}</h2>
-                <NuxtLink v-for="x in data.packages" :key="x.id" :to="`/clienti/${x.clientId}?vista=note`" :class="row">
-                  <PersonBadge :id="x.clientId" :name="x.name" />
-                  <span class="min-w-0 flex-1"><span class="block font-medium text-highlighted truncate">{{ x.name }}</span><span class="block text-sm text-muted truncate">{{ x.title }}, {{ t(`packages.state.${x.state}`).toLowerCase() }}<template v-if="x.due !== '0'">, {{ t('packages.due', { n: decimal(x.due) }) }}</template></span></span>
-                  <span class="text-sm font-semibold text-(--selected-text) group-hover:underline underline-offset-4">{{ t('today.open') }}</span>
-                </NuxtLink>
-              </section>
-              <section v-if="data.renewals.length" aria-labelledby="renewals">
-                <h2 id="renewals" class="text-lg font-semibold text-highlighted mb-1">{{ t('today.renewals') }}</h2>
-                <NuxtLink v-for="p in data.renewals" :key="p.id" :to="`/clienti/${p.id}?vista=note`" :class="row">
+              <section v-if="slowing.length" aria-labelledby="slowing">
+                <h2 id="slowing" class="text-lg font-semibold text-highlighted mb-1">{{ t('today.slowing') }}</h2>
+                <NuxtLink v-for="p in slowing" :key="p.id" :to="`/clienti/${p.id}`" :class="row">
                   <PersonBadge :id="p.id" :name="p.name" />
-                  <span class="min-w-0 flex-1"><span class="block font-medium text-highlighted truncate">{{ p.name }}</span><span class="block text-sm text-muted">{{ t('today.renews', { when: relative(p.renewsOn) }) }}</span></span>
+                  <span class="min-w-0 flex-1"><span class="block font-medium text-highlighted truncate">{{ p.name }}</span><span class="num block text-sm text-muted">{{ p.text }}</span></span>
                   <span class="text-sm font-semibold text-(--selected-text) group-hover:underline underline-offset-4">{{ t('today.open') }}</span>
+                </NuxtLink>
+              </section>
+              <section v-if="deadlines.length" aria-labelledby="deadlines">
+                <h2 id="deadlines" class="text-lg font-semibold text-highlighted mb-1">{{ t('today.deadlines') }}</h2>
+                <NuxtLink v-for="p in deadlines" :key="p.key" :to="p.to" :class="row">
+                  <PersonBadge :id="p.clientId" :name="p.name" />
+                  <span class="min-w-0 flex-1"><span class="block font-medium text-highlighted truncate">{{ p.name }}</span><span class="num block text-sm text-muted">{{ p.text }}</span></span>
+                  <span class="text-sm font-semibold text-(--selected-text) group-hover:underline underline-offset-4">{{ t(`today.${p.action}`) }}</span>
                 </NuxtLink>
               </section>
               <section v-if="data.waiting.length" aria-labelledby="waiting">

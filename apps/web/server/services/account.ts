@@ -6,13 +6,14 @@ import { dailyOf } from './daily.ts'
 import { formVideosOf } from './form-videos.ts'
 import { activitiesOf, sessionsOf } from './history.ts'
 import { nutritionOf } from './nutrition.ts'
+import { foldsOf, painsOf } from './person.ts'
 import { packagesOf } from './packages.ts'
 import { hasStorage, useStorageBucket } from './storage.ts'
 
 /** Tutto ciò che riguarda un cliente, tranne le note private del coach (vedi PLAN.md, punti da verificare). */
 export async function exportClient(tx: Tx, organizationId: string, clientId: string) {
   const mine = <T extends { organizationId: AnyPgColumn, clientId: AnyPgColumn }>(t: T) => and(eq(t.organizationId, organizationId), eq(t.clientId, clientId))
-  const [profile] = await tx.select({ name: client.name, goal: client.goal, phone: client.phone, renewsOn: client.renewsOn, habits: client.habits, createdAt: client.createdAt }).from(client).where(and(eq(client.organizationId, organizationId), eq(client.id, clientId)))
+  const [profile] = await tx.select({ name: client.name, goal: client.goal, phone: client.phone, renewsOn: client.renewsOn, habits: client.habits, person: client.person, limits: client.limits, phases: client.phases, createdAt: client.createdAt }).from(client).where(and(eq(client.organizationId, organizationId), eq(client.id, clientId)))
   const photos = await tx.select().from(photo).where(mine(photo))
   return {
     exportedAt: new Date(),
@@ -24,6 +25,8 @@ export async function exportClient(tx: Tx, organizationId: string, clientId: str
     activities: await activitiesOf(tx, organizationId, clientId, 100_000),
     daily: await dailyOf(tx, organizationId, clientId, 3650),
     packages: await packagesOf(tx, organizationId, clientId),
+    pains: await painsOf(tx, organizationId, clientId, 10_000),
+    skinfolds: await foldsOf(tx, organizationId, clientId),
     techniqueVideos: hasStorage() ? await formVideosOf(tx, organizationId, clientId) : [],
     nutrition: await nutritionOf(tx, organizationId, clientId),
     consents: await tx.select({ kind: consent.kind, textVersion: consent.textVersion, grantedAt: consent.grantedAt, revokedAt: consent.revokedAt }).from(consent).where(mine(consent)),

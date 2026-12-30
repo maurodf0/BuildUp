@@ -6,6 +6,7 @@ import { dailyOf } from '../../../services/daily.ts'
 import { nutritionOf } from '../../../services/nutrition.ts'
 import { appBrandOf } from '../../../services/profile.ts'
 import { packagesOf } from '../../../services/packages.ts'
+import { foldsOf, painsOf } from '../../../services/person.ts'
 import { hasMail } from '../../../services/mail.ts'
 import { hasPush } from '../../../services/push.ts'
 import { hasStorage } from '../../../services/storage.ts'
@@ -16,7 +17,7 @@ export default clientHandler({}, async ({ tx, organizationId, clientId }) => {
   const [coach] = await tx.select({ name: organization.name }).from(organization).where(eq(organization.id, organizationId))
   const [version] = await tx.select().from(programVersion).where(mine(programVersion)).orderBy(desc(programVersion.publishedAt)).limit(1)
   const [target] = await nutritionOf(tx, organizationId, clientId)
-  const [person] = await tx.select({ habits: client.habits, notify: client.notify }).from(client).where(and(eq(client.organizationId, organizationId), eq(client.id, clientId)))
+  const [person] = await tx.select({ habits: client.habits, notify: client.notify, person: client.person, phases: client.phases }).from(client).where(and(eq(client.organizationId, organizationId), eq(client.id, clientId)))
   const sessions = await sessionsOf(tx, organizationId, clientId, 90)
   const used = [...new Set(sessions.flatMap(s => s.sets.map(x => x.exerciseId)))]
   const muscles = used.length ? await tx.select({ id: exercise.id, muscle: exercise.muscle }).from(exercise).where(inArray(exercise.id, used)) : []
@@ -28,6 +29,11 @@ export default clientHandler({}, async ({ tx, organizationId, clientId }) => {
     sessions,
     muscles: Object.fromEntries(muscles.map(m => [m.id, m.muscle])),
     habits: person!.habits,
+    person: person!.person,
+    phases: person!.phases,
+    /** Il cliente rivede ciò che ha segnalato. Le limitazioni decise dal coach restano nel pannello. */
+    pains: await painsOf(tx, organizationId, clientId, 30),
+    folds: await foldsOf(tx, organizationId, clientId),
     daily: await dailyOf(tx, organizationId, clientId),
     /** Solo sedute e scadenza: i pagamenti restano tra il coach e il suo registro. */
     pack: current ? { title: current.title, sessions: current.sessions, uses: current.uses, endsOn: current.endsOn } : null,

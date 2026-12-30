@@ -39,7 +39,7 @@ const rows = computed(() => Array.from({ length: props.count }, (_, index) => ({
         :aria-current="row.index === activeIndex && !row.set ? 'step' : undefined"
       >
         <th scope="row" class="h-13 rounded-l-2xl pl-3 font-medium">{{ row.index + 1 }}</th>
-        <td class="text-muted">{{ row.before ? format.setValues(row.before, exercise) : $t('sets.none') }}</td>
+        <td class="text-muted">{{ row.before ? format.setValues(row.before, exercise) : $t('sets.none') }}<span v-if="row.before?.extra?.length" class="block text-sm">{{ format.extras(row.before, exercise) }}</span></td>
         <td v-if="row.set" colspan="2" class="rounded-r-2xl p-0">
           <button
             type="button" class="flex w-full min-h-13 items-center justify-between rounded-2xl text-left font-semibold text-highlighted active:bg-muted transition-colors duration-100"
@@ -47,6 +47,8 @@ const rows = computed(() => Array.from({ length: props.count }, (_, index) => ({
           >
             <span>
               {{ format.setValues(row.set, exercise) }}
+              <span v-if="row.set.extra?.length" class="block text-base font-medium">{{ format.extras(row.set, exercise) }}</span>
+              <span v-if="typeof row.set.rir === 'number'" class="block text-sm font-normal text-muted">{{ $t('effort.left', { n: row.set.rir === 4 ? '4+' : row.set.rir }, row.set.rir) }}</span>
               <span v-if="row.set.exerciseId !== exercise.id" class="block text-sm font-normal text-muted">{{ exerciseName(row.set.exerciseId) }}</span>
             </span>
             <span class="w-12 grid place-items-center"><UIcon name="i-lucide-check" class="size-6 text-(--done)" /></span>

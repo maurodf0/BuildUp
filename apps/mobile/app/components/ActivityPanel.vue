@@ -30,7 +30,8 @@ async function forget() {
 // I permessi si cambiano anche fuori dall'app: al ritorno si ricontrolla.
 const recheck = () => void (document.visibilityState === 'visible' && health.pull())
 onMounted(() => {
-  void health.load().then(() => health.pull())
+  // Dopo un errore ci si ferma: una seconda lettura immediata lo farebbe solo lampeggiare.
+  void health.load().then(() => { if (!health.error) void health.pull() })
   document.addEventListener('visibilitychange', recheck)
 })
 onBeforeUnmount(() => document.removeEventListener('visibilitychange', recheck))

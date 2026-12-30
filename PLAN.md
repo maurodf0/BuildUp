@@ -111,7 +111,7 @@ il database stesso rifiuta un riferimento tra organizzazioni diverse.
 |---|---|
 | `organization`, `member` | ruolo; prevede già più coach |
 | `user`, `session`, `account` | gestite da Better Auth |
-| `client` | `user_id` (vuoto fino all'invito accettato), `coach_id`, stato |
+| `client` | `user_id` (vuoto fino all'invito accettato), `coach_id`, stato; punto di partenza, limitazioni e fasi in JSONB |
 | `client_note` | note private; mai restituite da API lato cliente |
 | `invite` | hash del token, scadenza, usato il |
 | `exercise` | `organization_id` vuoto = libreria di base; muscoli, attrezzo, video |
@@ -120,6 +120,8 @@ il database stesso rifiuta un riferimento tra organizzazioni diverse.
 | `workout_session` | UUID del telefono, `program_version_id`, copia del giorno, inizio, fine, stato |
 | `set_log` | UUID del telefono, sessione, `slot_id`, `exercise_id`, indice, `weight_kg numeric(6,2)`, `reps`, `rpe numeric(3,1)`, `rir`, `performed_at`, `received_at`, `rev`, `deleted_at` |
 | `set_log_revision` | ogni valore mai ricevuto per una serie; solo aggiunte |
+| `pain_report` | fastidio segnalato in allenamento: zona, intensità, nota, visto dal coach il |
+| `skinfold` | pliche in millimetri, una riga per data |
 | `sync_op` | `op_id` unico per cliente, esito salvato |
 | `check_template`, `check_assignment`, `check_response` | domande versionate, risposta del coach |
 | `measurement`, `photo` | valore numeric; chiave S3 privata |
@@ -135,6 +137,7 @@ Il costo: le ricerche dentro le schede sono meno comode. I risultati restano in 
 - `program_version`: schede scaricate.
 - `workout_session`: include la copia del giorno e la posizione corrente.
 - `set_log`: pesi come testo decimale (`"12.5"`), mai in virgola mobile.
+- `pain_report`: fastidi segnalati, anche senza rete.
 - `input_draft`: valori digitati ma non ancora registrati.
 - `rest_timer`: `ends_at` e id della notifica.
 - `outbox`: operazioni da inviare.
@@ -178,6 +181,7 @@ Limite noto: se l'utente cambia a mano l'ora del telefono, il timer ne risente.
 | Più correzioni offline di una serie contesa | La serie esce dalla coda finché il cliente non sceglie: una correzione successiva non può scavalcare la scelta |
 | Stessa serie registrata da due telefoni nella stessa sessione | Il server le conserva entrambe; ogni telefono mostra la propria |
 | Eliminata su un telefono, corretta sull'altro | Conflitto: vale la regola del cliente che sceglie |
+| Sforzo e mini-serie di una serie | Vale l'ultimo invio, senza cambiare la revisione della serie; ogni valore resta in `set_log_revision.detail` |
 | Il coach pubblica una nuova versione | La sessione in corso usa la propria copia; la nuova vale dal prossimo allenamento |
 | Il coach vuole correggere una serie | Non può, nella prima versione. Può commentare |
 
@@ -281,6 +285,10 @@ Nulla in questo piano equivale a una dichiarazione di conformità.
 15. **Registro dei pagamenti:** non è un documento fiscale. Il coach deve sapere che ricevute e fatture restano a suo carico.
 16. **Notifiche:** passano da Google Firebase, che riceve un identificativo del telefono. Va aggiunto tra i fornitori, con i trasferimenti fuori dall'UE.
 17. **Progressione automatica:** è una proposta calcolata, confermata da una persona. Va descritta così nei termini.
+18. **Fastidi, infortuni e limitazioni:** sono dati sulla salute. Vanno verificati base giuridica, conservazione, chi può leggerli e cosa deve fare il coach quando riceve una segnalazione. BUILDUP non valuta e non dà indicazioni mediche.
+19. **Certificato medico:** si salva solo la scadenza. Va chiarito chi deve verificarlo e conservarlo, e quando è obbligatorio.
+20. **Pliche:** misura fatta dal coach sul corpo del cliente. Va verificato se rientra tra le attività di un personal trainer e se serve un consenso scritto.
+21. **Promemoria sugli esercizi:** le zone impegnate si ricavano dal nome dell'esercizio. Va detto nei termini che è un aiuto e non una valutazione, e che la scelta resta al coach.
 
 ## 10. Decisioni aperte
 

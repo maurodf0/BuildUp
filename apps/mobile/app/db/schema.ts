@@ -44,6 +44,12 @@ const migrations: string[][] = [
     'CREATE TABLE remote_check (id TEXT PRIMARY KEY, data TEXT NOT NULL)',
     'CREATE TABLE check_draft (check_id TEXT PRIMARY KEY, answers TEXT NOT NULL)',
   ],
+  [
+    // Sforzo percepito e mini-serie dopo la principale. Non cambiano la revisione della serie.
+    'ALTER TABLE set_log ADD COLUMN rir INTEGER',
+    `ALTER TABLE set_log ADD COLUMN extra TEXT NOT NULL DEFAULT '[]'`,
+    'CREATE TABLE pain_report (id TEXT PRIMARY KEY, session_id TEXT, data TEXT NOT NULL)',
+  ],
 ]
 
 export async function migrate(driver: SqlDriver): Promise<void> {

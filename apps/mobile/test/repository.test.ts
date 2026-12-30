@@ -35,7 +35,7 @@ describe('database locale', () => {
   it('migrazioni e dati di esempio si applicano una sola volta', async () => {
     await migrate(driver)
     await seedSample(driver, NOW)
-    expect(await driver.query('SELECT version FROM schema_migration')).toEqual([{ version: 1 }, { version: 2 }])
+    expect(await driver.query('SELECT version FROM schema_migration')).toEqual([{ version: 1 }, { version: 2 }, { version: 3 }])
     expect(await driver.query('SELECT count(*) AS n FROM workout_session')).toEqual([{ n: 6 }])
   })
 

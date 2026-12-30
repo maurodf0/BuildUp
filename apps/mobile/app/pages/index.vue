@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { rhythm, weekStart } from '@buildup/shared'
+import { phaseOn, rhythm, weekStart } from '@buildup/shared'
 import type { Day } from '@buildup/shared'
 
 const store = useWorkoutStore()
@@ -51,6 +51,7 @@ const trained = computed(() => times.value.length)
 const habits = useHabitsStore()
 const tracked = computed(() => account.mode === 'account' ? habits.items.filter(i => i.goal || i.value !== null) : [])
 onMounted(async () => { await store.loadToday(); await intake.load(); await habits.load() })
+const phase = computed(() => phaseOn(account.extras?.phases, isoDay()))
 const { brand } = useBrand()
 </script>
 
@@ -67,11 +68,14 @@ const { brand } = useBrand()
       </p>
       <p class="mt-1 flex items-center gap-1.5 text-sm"><UIcon :name="saveState.state === 'error' ? 'i-lucide-triangle-alert' : saveState.state === 'saving' ? 'i-lucide-loader-circle' : 'i-lucide-check'" class="size-4" />{{ account.mode === 'demo' ? $t('today.demo') : saveState.label }}</p>
       <p v-if="weeks > 1" class="num mt-4 font-semibold">{{ $t('today.week', { n: day.week, total: weeks }) }}</p>
+      <p v-if="phase" class="num font-semibold" :class="{ 'mt-4': weeks < 2 }">{{ $t('phase.now', { name: $t(`phase.${phase.phase.kind}`), n: phase.week, total: phase.phase.weeks }) }}</p>
+      <p v-if="phase?.phase.note" class="text-pretty">{{ phase.phase.note }}</p>
       <ol class="flex flex-wrap gap-x-5 gap-y-1" :class="weeks > 1 ? 'mt-1' : 'mt-5'" :aria-label="$t('today.sequence')">
         <li v-for="d in week" :key="d.id" :aria-current="d.id === day.id ? 'step' : undefined" class="flex items-center gap-2" :class="d.id === day.id ? 'font-bold' : 'opacity-90'"><span v-if="d.id === day.id" class="size-2 rounded-full bg-white" aria-hidden="true" />{{ d.name }}</li>
       </ol>
     </PageField>
     <main class="flex-1 w-full mx-auto max-w-xl px-5 pb-8">
+      <NuxtLink v-if="account.mode === 'account' && account.extras && !account.extras.person" to="/partenza" class="mb-7 flex items-center gap-4 min-h-18 px-4 py-2 rounded-3xl bg-(--selected) text-(--selected-text) active:brightness-95"><UIcon name="i-lucide-clipboard-list" class="size-6 shrink-0" /><span class="flex-1"><span class="block text-lg font-semibold">{{ $t('person.prompt') }}</span><span class="block text-sm">{{ $t('person.promptText') }}</span></span><UIcon name="i-lucide-chevron-right" class="size-5 shrink-0" /></NuxtLink>
       <section class="mb-7" aria-labelledby="week">
         <div class="mb-2.5 flex items-baseline justify-between gap-3"><h2 id="week" class="font-semibold text-highlighted">{{ $t('today.thisWeek') }}</h2><p class="text-muted">{{ $t('today.workouts', { n: trained }, trained) }}</p></div>
         <ol class="grid grid-cols-7 gap-1.5" aria-hidden="true">

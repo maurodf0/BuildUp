@@ -88,6 +88,8 @@ const row = 'flex items-center justify-between gap-4 min-h-16 py-2 border-t bord
 
       <section v-if="pack" aria-labelledby="pack"><h2 id="pack" class="text-xl font-semibold text-highlighted">{{ pack.title }}</h2><p class="num mt-1 text-lg text-toned">{{ pack.text }}</p></section>
 
+      <NuxtLink v-if="account.mode === 'account'" to="/partenza" class="flex items-center gap-4 min-h-18 px-4 py-2 rounded-3xl bg-muted active:brightness-95"><UIcon name="i-lucide-clipboard-list" class="size-6 shrink-0 text-(--selected-text)" /><span class="flex-1"><span class="block text-lg font-semibold text-highlighted">{{ t('person.link') }}</span><span class="block text-sm text-toned">{{ t('person.linkText') }}</span></span><UIcon name="i-lucide-chevron-right" class="size-5 shrink-0 text-muted" /></NuxtLink>
+
       <CoachContacts />
 
       <section aria-labelledby="look">

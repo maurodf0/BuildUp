@@ -1,6 +1,15 @@
 import { bestSet } from './session.ts'
 import type { LoggedSet } from './session.ts'
 
+/** Minuti di allenamento. Se ci si dimentica di concludere, conta l'ultima serie e non il momento in cui si è premuto il pulsante. */
+export function workoutMinutes(s: { startedAt: number, endedAt: number | null, sets: { performedAt?: number }[] }): number | undefined {
+  if (!s.endedAt) return undefined
+  const times = s.sets.flatMap(x => x.performedAt ?? [])
+  const last = Math.max(...times)
+  const end = times.length && s.endedAt - last > 30 * 60_000 ? last : s.endedAt
+  return Math.max(1, Math.round((end - s.startedAt) / 60_000))
+}
+
 type Done = Pick<LoggedSet, 'weightKg' | 'amount'>
 /** Serie vicine con lo stesso carico raccolte insieme: "50 kg, 4 serie da 6" si legge meglio di quattro numeri identici. */
 export function setGroups(sets: Done[]): { weightKg: string | null, amounts: number[] }[] {

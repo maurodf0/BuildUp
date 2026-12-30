@@ -1,8 +1,8 @@
-import { syncOperationSchema } from '@buildup/shared'
+import { CONSENT_VERSIONS, syncOperationSchema } from '@buildup/shared'
 import type { SyncOperation, SyncOutcome } from '@buildup/shared'
-import { and, eq, sql } from 'drizzle-orm'
+import { and, eq, gte, isNull, sql } from 'drizzle-orm'
 import type { Tx } from '../db/client.ts'
-import { programVersion, setLog, setLogRevision, syncOp, workoutSession } from '../db/schema.ts'
+import { consent, painReport, programVersion, setLog, setLogRevision, syncOp, workoutSession } from '../db/schema.ts'
 
 export interface SyncScope { tx: Tx, organizationId: string, clientId: string }
 const reject = (reason: Extract<SyncOutcome, { status: 'rejected' }>['reason']): SyncOutcome => ({ status: 'rejected', reason })
@@ -46,6 +46,25 @@ async function apply(scope: SyncScope, op: SyncOperation): Promise<SyncOutcome> 
       snapshot: op.payload.snapshot, startedAt: new Date(op.payload.startedAt),
     }).onConflictDoNothing()
     return await findSession(op.entityId) ? { status: 'applied' } : reject('invalid')
+  }
+
+  if (op.kind === 'pain.put') {
+    const [allowed] = await tx.select({ id: consent.id }).from(consent).where(and(eq(consent.organizationId, organizationId), eq(consent.clientId, clientId), eq(consent.kind, 'health'), gte(consent.textVersion, CONSENT_VERSIONS.health), isNull(consent.revokedAt)))
+    if (!allowed) return reject('invalid')
+    const { at, sessionId, ...pain } = op.payload
+    const created = await tx.insert(painReport).values({ ...own, ...pain, id: op.entityId, at: new Date(at), sessionId: sessionId && await findSession(sessionId) ? sessionId : null }).onConflictDoNothing().returning({ id: painReport.id })
+    return created.length ? { status: 'applied' } : reject('invalid')
+  }
+
+  if (op.kind === 'set.detail') {
+    if (!await findSession(op.payload.sessionId)) return reject('unknown_session')
+    const [current] = await tx.select().from(setLog).where(and(
+      eq(setLog.organizationId, organizationId), eq(setLog.clientId, clientId), eq(setLog.sessionId, op.payload.sessionId), eq(setLog.id, op.entityId))).for('update')
+    if (!current) return reject('unknown_set')
+    const { rir, extra } = op.payload
+    await tx.insert(setLogRevision).values({ ...own, opId: op.opId, setId: current.id, baseRev: current.rev, outcome: 'applied', weightKg: current.weightKg, amount: current.amount, deleted: current.deletedAt !== null, detail: { rir, extra } })
+    await tx.update(setLog).set({ rir, extra }).where(eq(setLog.id, current.id))
+    return { status: 'applied' }
   }
 
   if (op.kind === 'set.put' || op.kind === 'set.delete') {

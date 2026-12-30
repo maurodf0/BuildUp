@@ -3,7 +3,7 @@ import { client, program } from '../../../../db/schema.ts'
 import { sessionsOf } from '../../../../services/history.ts'
 
 export default coachHandler({ params: idParams }, async ({ tx, organizationId }, { params }) => {
-  const [found] = await tx.select({ program, clientName: client.name }).from(program)
+  const [found] = await tx.select({ program, clientName: client.name, person: client.person, limits: client.limits }).from(program)
     .leftJoin(client, and(eq(client.organizationId, organizationId), eq(client.id, program.clientId)))
     .where(and(eq(program.organizationId, organizationId), eq(program.id, params.id)))
   if (!found) throw notFound()
@@ -15,5 +15,5 @@ export default coachHandler({ params: idParams }, async ({ tx, organizationId },
     }
   }
   const { organizationId: _, ...rest } = found.program
-  return { ...rest, clientName: found.clientName, last }
+  return { ...rest, clientName: found.clientName, person: found.person, limits: found.limits, last }
 })

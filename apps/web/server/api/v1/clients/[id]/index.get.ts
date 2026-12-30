@@ -5,6 +5,7 @@ import { activitiesOf, sessionsOf } from '../../../../services/history.ts'
 import { dailyOf } from '../../../../services/daily.ts'
 import { increasesOf } from '../../../../services/increases.ts'
 import { packagesOf } from '../../../../services/packages.ts'
+import { foldsOf, painsOf } from '../../../../services/person.ts'
 import { nutritionOf } from '../../../../services/nutrition.ts'
 
 export default coachHandler({ params: idParams }, async (context, { params }) => {
@@ -20,6 +21,8 @@ export default coachHandler({ params: idParams }, async (context, { params }) =>
     activities: await activitiesOf(tx, organizationId, params.id),
     daily: await dailyOf(tx, organizationId, params.id),
     packages: await packagesOf(tx, organizationId, params.id),
+    pains: await painsOf(tx, organizationId, params.id),
+    folds: await foldsOf(tx, organizationId, params.id),
     increases: await increasesOf(tx, organizationId, params.id),
     nutrition: await nutritionOf(tx, organizationId, params.id),
     checks: await tx.select().from(check).where(and(eq(check.organizationId, organizationId), eq(check.clientId, params.id))).orderBy(desc(check.dueOn)).limit(50),

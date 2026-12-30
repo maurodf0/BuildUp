@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { checkTrends, lastChange, packageState, splitOddWeights, trainingBetween, weekly } from '@buildup/shared'
+import { checkTrends, lastChange, packageState, splitOddWeights, trainingBetween, weekly, workoutMinutes } from '@buildup/shared'
 
 const props = defineProps<{ data: ClientDetail, lifts: ClientLift[] }>()
 defineEmits<{ program: [] }>()
@@ -26,6 +26,10 @@ const done = computed(() => last.value ? Object.fromEntries(last.value.snapshot.
 const signals = computed(() => {
   const found: { id: string, icon: string, text: string, to: Record<string, string> }[] = []
   const unread = props.data.checks.filter(c => c.submittedAt && !c.repliedAt)
+  const pains = props.data.pains.filter(p => !p.handled)
+  if (pains.length) found.push({ id: 'pains', icon: 'i-lucide-bandage', text: t('overview.pains', { n: pains.length, area: t(`area.${pains[0]!.area}`).toLowerCase() }, pains.length), to: { vista: 'partenza' } })
+  const certificate = props.data.person?.certificateOn
+  if (certificate && certificate < isoDay()) found.push({ id: 'certificate', icon: 'i-lucide-file-warning', text: t('overview.certificate'), to: { vista: 'partenza' } })
   if (unread.length) found.push({ id: 'unread', icon: 'i-lucide-clipboard-check', text: t('overview.unread', { n: unread.length }, unread.length), to: { vista: 'check' } })
   for (const trend of checkTrends(props.data.checks)) {
     const change = lastChange(trend.points)
@@ -86,7 +90,7 @@ const stat = 'num text-3xl font-bold tracking-tight text-highlighted'
           <h2 class="text-lg font-semibold text-highlighted mb-2">{{ t('client.lastWorkout') }}</h2>
           <NuxtLink v-if="last" :to="{ query: { vista: 'storico', sessione: last.id } }" class="block rounded-3xl tone-button text-white p-5 hover:brightness-110 transition-[filter] duration-100">
             <p class="text-lg font-bold">{{ last.snapshot.day.name }}</p>
-            <p class="mb-4">{{ relative(last.startedAt) }}<template v-if="last.endedAt">, {{ t('client.minutes', { n: Math.max(1, Math.round((last.endedAt - last.startedAt) / 60_000)) }) }}</template></p>
+            <p class="mb-4">{{ relative(last.startedAt) }}<template v-if="last.endedAt">, {{ t('client.minutes', { n: workoutMinutes(last) }) }}</template></p>
             <WorkoutStack :day="last.snapshot.day" :done="done" />
           </NuxtLink>
           <p v-else class="text-muted">{{ t(data.joined ? 'today.neverTrained' : 'client.notJoined') }}</p>

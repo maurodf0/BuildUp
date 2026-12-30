@@ -239,9 +239,9 @@
     "on": "Consenso dato",
     "off": "Consenso non dato",
     "health": {
-      "short": "Misure, abitudini e check",
-      "title": "Misure, abitudini e check",
-      "text": "Peso, misure, passi, sonno, acqua e risposte ai check possono dire qualcosa sulla tua salute. Li vede solo chi ti allena, per adattare il lavoro."
+      "short": "Misure, check e fastidi",
+      "title": "Misure, check e fastidi",
+      "text": "Peso, misure, passi, sonno, acqua, risposte ai check, fastidi durante gli esercizi e vecchi infortuni possono dire qualcosa sulla tua salute. Li vede solo chi ti allena, per adattare il lavoro."
     },
     "photos": {
       "short": "Foto dei progressi",
@@ -286,7 +286,9 @@
     "estimateText": "È un calcolo dalle tue serie migliori. Guarda se cresce, non provarlo da solo.",
     "muscles": "Serie per muscolo",
     "week": "Settimana",
-    "average": "Media"
+    "average": "Media",
+    "folds": "Pliche",
+    "foldsText": "Somma in millimetri degli stessi punti, misurata dal coach."
   },
   "measure": {
     "weight": "Peso",
@@ -307,7 +309,10 @@
     "alt": "{pose}, {date}",
     "none": "Nessuna foto.",
     "delete": "Elimina foto",
-    "unavailable": "Le foto non sono ancora disponibili."
+    "unavailable": "Le foto non sono ancora disponibili.",
+    "compare": "Confronta",
+    "before": "Prima",
+    "after": "Dopo"
   },
   "checks": {
     "summary": "Nessun check da compilare | Un check da compilare | {n} check da compilare",
@@ -529,5 +534,114 @@
   "pack": {
     "left": "Sedute terminate | Una seduta rimasta su {of} | {n} sedute rimaste su {of}",
     "until": "fino al {date}"
+  },
+  "effort": {
+    "ask": "Quante ripetizioni ti restavano?",
+    "of": "{name}, serie {n}",
+    "left": "Nessuna di riserva | Una di riserva | {n} di riserva"
+  },
+  "intensity": {
+    "drop": "{sets}, drop set: togli circa il {percent}% e continua | {sets}, drop set: togli circa il {percent}% e continua, {n} volte",
+    "restpause": "{sets}, rest-pause: {seconds} s di pausa e riprendi | {sets}, rest-pause: {seconds} s di pausa e riprendi, {n} volte",
+    "cluster": "{sets}, cluster: altra mini-serie dopo {seconds} s | {sets}, cluster: altre {n} mini-serie ogni {seconds} s",
+    "amrap": "{sets}, più ripetizioni che riesci",
+    "sets": {
+      "last": "Ultima serie",
+      "all": "Ogni serie"
+    }
+  },
+  "mini": {
+    "drop": "Drop {n} di {total}",
+    "restpause": "Rest-pause {n} di {total}",
+    "cluster": "Mini-serie {n} di {total}",
+    "register": "Registra mini-serie {n}",
+    "enough": "Basta così",
+    "remove": "Togli la mini-serie {values}"
+  },
+  "load": {
+    "action": "Riscaldamento",
+    "title": "Dischi e riscaldamento",
+    "warmup": "Riscaldamento",
+    "warmupText": "Prima delle serie della scheda. Queste non si registrano.",
+    "for": "Per {weight} kg",
+    "none": "Scrivi il peso della prima serie: da lì si calcola tutto.",
+    "bar": "Bilanciere",
+    "side": "{plates} per lato",
+    "sideShort": "{plates} per lato",
+    "empty": "Solo il bilanciere",
+    "barOnly": "solo bilanciere",
+    "missing": "Mancano {n} kg: con i dischi comuni non si arriva preciso.",
+    "light": "Il carico è più leggero del bilanciere."
+  },
+  "pain": {
+    "action": "Fastidio",
+    "title": "Segnala un fastidio",
+    "where": "Dove?",
+    "how": "Quanto?",
+    "level": {
+      "1": "Leggero, riesco a continuare",
+      "2": "Fa male, ho ridotto",
+      "3": "Ho dovuto fermarmi"
+    },
+    "note": "Vuoi aggiungere altro?",
+    "missing": "Scegli dove e quanto.",
+    "stop": "Se il dolore è forte o non passa, fermati e senti un medico.",
+    "send": "Avvisa il coach",
+    "sent": "{area} segnalato su {exercise}",
+    "mine": "Fastidi segnalati",
+    "handled": "Visto dal coach",
+    "open": "In attesa del coach",
+    "levelShort": {
+      "1": "leggero",
+      "2": "fa male",
+      "3": "fermo"
+    }
+  },
+  "area": {
+    "neck": "Collo",
+    "shoulder": "Spalla",
+    "elbow": "Gomito",
+    "wrist": "Polso",
+    "upperback": "Schiena alta",
+    "lowerback": "Schiena bassa",
+    "hip": "Anca",
+    "knee": "Ginocchio",
+    "ankle": "Caviglia",
+    "other": "Altro"
+  },
+  "phase": {
+    "base": "Base",
+    "volume": "Accumulo",
+    "intensity": "Intensificazione",
+    "deload": "Scarico",
+    "test": "Test",
+    "now": "Fase: {name}, settimana {n} di {total}"
+  },
+  "person": {
+    "title": "Da dove parti",
+    "text": "Serve al coach per scrivere una scheda adatta a te. Puoi aggiornarla quando vuoi.",
+    "link": "Da dove parti",
+    "linkText": "Esperienza, attrezzatura, infortuni e certificato",
+    "prompt": "Racconta al coach da dove parti",
+    "promptText": "Due minuti, per una scheda su misura.",
+    "back": "Torna al profilo",
+    "level": "Esperienza in palestra",
+    "levels": {
+      "new": "Inizio ora",
+      "some": "Mi alleno già",
+      "advanced": "Esperienza lunga"
+    },
+    "days": "Giorni a settimana",
+    "minutes": "Minuti per allenamento",
+    "equipment": "Attrezzatura",
+    "full": "Palestra completa",
+    "partial": "Solo alcuni attrezzi",
+    "sports": "Altri sport o attività",
+    "injuries": "Infortuni o limiti da conoscere",
+    "injuriesHint": "Solo ciò che serve per allenarti in sicurezza.",
+    "certificate": "Scadenza del certificato medico",
+    "certificateHint": "Salviamo solo la data. Il documento consegnalo al coach.",
+    "save": "Salva",
+    "saved": "Salvato"
   }
 }

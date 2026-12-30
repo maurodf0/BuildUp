@@ -8,6 +8,7 @@ const { data, error, status, refresh } = useFetch<Template[]>('/api/v1/programs'
 const creating = ref(false)
 watch(() => route.query.nuovo, (v) => { if (v) { creating.value = true; void navigateTo({ query: {} }, { replace: true }) } }, { immediate: true })
 const assigning = ref<Template>()
+const applying = ref<Template>()
 const deleting = ref<Template>()
 const remove = (id: string) => attempt(async () => { await $fetch(`/api/v1/programs/${id}` as string, { method: 'DELETE' }); await refresh() })
 </script>
@@ -25,6 +26,7 @@ const remove = (id: string) => attempt(async () => { await $fetch(`/api/v1/progr
             <span class="block font-semibold text-highlighted truncate">{{ p.name }}</span>
             <span class="block text-sm text-muted num">{{ t('templates.days', { n: p.days }, p.days) }} · {{ t('templates.updated', { when: relative(p.updatedAt) }) }}</span>
           </NuxtLink>
+          <UButton variant="ghost" color="neutral" icon="i-lucide-users" class="relative z-10" :aria-label="t('apply.open', { name: p.name })" @click="applying = p"><span class="max-sm:hidden">{{ t('apply.short') }}</span></UButton>
           <UButton variant="soft" class="relative z-10" @click="assigning = p">{{ t('templates.assignAction') }}</UButton>
           <UButton variant="ghost" color="neutral" icon="i-lucide-trash-2" class="relative z-10" :aria-label="t('templates.delete', { name: p.name })" @click="deleting = p" />
         </li>
@@ -32,6 +34,7 @@ const remove = (id: string) => attempt(async () => { await $fetch(`/api/v1/progr
     </PageState>
     <NewProgramDialog v-model:open="creating" />
     <NewProgramDialog v-if="assigning" :key="assigning.id" :open="true" :source="assigning" @update:open="assigning = undefined" />
+    <ApplyDialog v-if="applying" :key="applying.id" :open="true" :source="applying" @update:open="applying = undefined" />
     <ConfirmDialog v-if="deleting" :open="true" :title="t('templates.deleteTitle', { name: deleting.name })" :text="t('templates.deleteText')" :action="t('templates.deleteAction')" @confirm="remove(deleting.id)" @update:open="deleting = undefined" />
   </div>
 </template>

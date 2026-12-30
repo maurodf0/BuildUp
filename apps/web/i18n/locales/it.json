@@ -175,7 +175,6 @@
     "lastWorkout": "Ultimo allenamento {when}",
     "neverTrained": "Nessun allenamento registrato",
     "open": "Apri",
-    "expiring": "Schede in scadenza",
     "ends": "finisce {when}",
     "renew": "Rinnova",
     "waiting": "Non ancora nell'app",
@@ -187,14 +186,20 @@
     "showAll": "Mostra tutti ({n})",
     "requests": "Richieste da seguire",
     "wrote": "Ti ha scritto {when}",
-    "renewals": "Percorsi in scadenza",
     "renews": "Termina {when}",
     "increases": "Carichi da confermare",
     "increaseCount": "Nessun carico | Un carico pronto da aumentare | {n} carichi pronti da aumentare",
     "confirm": "Decidi",
     "videos": "Video da commentare",
     "watch": "Guarda",
-    "packages": "Pacchetti in scadenza"
+    "pains": "Fastidi segnalati",
+    "slowing": "Si allena meno del solito",
+    "slowingText": "{recent} a settimana, prima {before}",
+    "phaseText": "{name}, comincia {when}",
+    "prepare": "Prepara",
+    "certificateText": "Certificato medico, scade {when}",
+    "certificateExpired": "Certificato medico scaduto {when}",
+    "deadlines": "Scadenze"
   },
   "clients": {
     "add": "Nuovo cliente",
@@ -254,7 +259,8 @@
       "check": "Check e video",
       "note": "Accordi e note",
       "calorie": "Calorie",
-      "abitudini": "Abitudini"
+      "abitudini": "Abitudini",
+      "partenza": "Punto di partenza"
     },
     "newProgram": "Nuova scheda",
     "program": "Scheda",
@@ -309,7 +315,11 @@
     "muscles": "Serie per muscolo",
     "musclesText": "Serie registrate ogni settimana, nelle ultime otto.",
     "thisWeek": "Questa sett.",
-    "weekAverage": "Media prima"
+    "weekAverage": "Media prima",
+    "programs": "Schede",
+    "photoBefore": "Prima",
+    "photoAfter": "Dopo",
+    "photoCompare": "Confronta le foto"
   },
   "pose": {
     "front": "Fronte",
@@ -700,7 +710,14 @@
       "all": "Usa questa regola in tutta la scheda",
       "none": "Togli la regola da tutta la scheda"
     },
-    "pdf": "Scarica in PDF"
+    "pdf": "Scarica in PDF",
+    "lightWeek": "Duplica la settimana {n} come scarico",
+    "onlyOwned": "Solo con i suoi attrezzi",
+    "flag": {
+      "avoid": "Da non usare",
+      "area": "Attenzione: {areas}",
+      "equipment": "Non ha: {name}"
+    }
   },
   "invalid": {
     "sets": "Da 1 a 20",
@@ -767,7 +784,9 @@
     "jump": "{label} Da {from} a {to} su 10",
     "stalled": "{name}: fermo a {weight} kg da 4 allenamenti",
     "weekly": "Allenamenti per settimana",
-    "thisWeek": "questa settimana"
+    "thisWeek": "questa settimana",
+    "pains": "Ha segnalato un fastidio: {area} | Ha segnalato un fastidio: {area} | Ha segnalato {n} fastidi",
+    "certificate": "Il certificato medico è scaduto"
   },
   "nutrition": {
     "text": "Il cliente vede questi valori nella sezione Calorie dell'app, anche senza rete.",
@@ -914,7 +933,10 @@
     "since": "rispetto al {date}",
     "note": "Nota:",
     "variedReps": "{sets}: {list} ripetizioni",
-    "variedSeconds": "{sets}: {list} secondi"
+    "variedSeconds": "{sets}: {list} secondi",
+    "extra": "Dopo la serie {n}: {sets}",
+    "effort": "Ripetizioni di riserva: {list}",
+    "pain": "Fastidio: {area}, {level}"
   },
   "message": {
     "title": "Scrivi a {name}",
@@ -1167,14 +1189,31 @@
     }
   },
   "technique": {
-    "title": "Video di tecnica",
-    "video": "Video di {name}",
-    "sent": "Inviato {when}",
-    "yours": "Il tuo commento",
-    "comment": "Commento su {name}",
-    "placeholder": "Cosa va bene e cosa correggere",
-    "send": "Invia commento",
-    "error": "I video non si caricano. Riprova tra poco."
+    "title": "Tecnica",
+    "which": "Su quali serie",
+    "howMany": "Quante volte",
+    "howMuch": "Quanto togliere",
+    "pause": "Pausa",
+    "kind": {
+      "off": "Serie normali",
+      "drop": "Drop set",
+      "restpause": "Rest-pause",
+      "cluster": "Cluster",
+      "amrap": "Più ripetizioni possibile"
+    },
+    "on": {
+      "last": "Ultima serie",
+      "all": "Ogni serie"
+    },
+    "rounds": "{n} volte | Una volta | {n} volte",
+    "percent": "Togli il {n}%",
+    "seconds": "{n} s di pausa",
+    "told": {
+      "drop": "{sets}: drop set, -{percent}% | {sets}: drop set, -{percent}% | {sets}: drop set, {n} volte, -{percent}%",
+      "restpause": "{sets}: rest-pause, {seconds} s | {sets}: rest-pause, {seconds} s | {sets}: rest-pause, {n} volte, {seconds} s",
+      "cluster": "{sets}: cluster, {seconds} s | {sets}: cluster, {seconds} s | {sets}: cluster, {n} volte, {seconds} s",
+      "amrap": "{sets}: più ripetizioni possibile"
+    }
   },
   "report": {
     "menu": "Report in PDF",
@@ -1183,5 +1222,123 @@
       "84": "Ultimi 3 mesi",
       "182": "Ultimi 6 mesi"
     }
+  },
+  "area": {
+    "neck": "Collo",
+    "shoulder": "Spalla",
+    "elbow": "Gomito",
+    "wrist": "Polso",
+    "upperback": "Schiena alta",
+    "lowerback": "Schiena bassa",
+    "hip": "Anca",
+    "knee": "Ginocchio",
+    "ankle": "Caviglia",
+    "other": "Altro"
+  },
+  "phase": {
+    "base": "Base",
+    "volume": "Accumulo",
+    "intensity": "Intensificazione",
+    "deload": "Scarico",
+    "test": "Test"
+  },
+  "start": {
+    "pains": "Un fastidio da guardare | {n} fastidi da guardare",
+    "openPains": "fastidi da guardare",
+    "level": {
+      "1": "leggero",
+      "2": "fa male",
+      "3": "ha dovuto fermarsi"
+    },
+    "avoidThis": "Evita l'esercizio",
+    "addArea": "Aggiungi ai limiti",
+    "handled": "Segna come visto",
+    "limits": "Limiti da rispettare",
+    "limitsText": "Mentre scrivi la scheda, BUILDUP segnala gli esercizi che di solito impegnano queste zone. È un promemoria: decidi tu. Il cliente non vede questa parte.",
+    "limitHint": "Per esempio: solo metà escursione",
+    "avoid": "Esercizi da non usare",
+    "addAvoid": "Aggiungi un esercizio",
+    "allow": "Togli {name} dagli esercizi da non usare",
+    "title": "Punto di partenza",
+    "text": "Lo può compilare anche il cliente dall'app.",
+    "empty": "Il cliente può compilarlo dall'app, oppure lo scrivi tu durante il primo incontro.",
+    "unknown": "Da chiedere",
+    "levelLabel": "Esperienza",
+    "levels": {
+      "new": "Inizia ora",
+      "some": "Si allena già",
+      "advanced": "Esperienza lunga"
+    },
+    "days": "Giorni a settimana",
+    "minutes": "Minuti per allenamento",
+    "equipment": "Attrezzatura disponibile",
+    "equipmentHelp": "Nessuna scelta vale palestra completa.",
+    "injuries": "Infortuni e limiti",
+    "sports": "Altri sport",
+    "certificate": "Scadenza del certificato medico",
+    "certificateHelp": "Salviamo solo la data. Ti avvisiamo un mese prima.",
+    "expired": "Il certificato è scaduto.",
+    "past": "Fastidi già visti"
+  },
+  "phases": {
+    "title": "Fasi del percorso",
+    "edit": "Modifica fasi",
+    "close": "Chiudi",
+    "empty": "Metti in fila accumulo, intensificazione, scarico e test. Ti avvisiamo una settimana prima di ogni cambio, e il cliente vede la fase in corso.",
+    "preset": "Parti da {n} settimane",
+    "now": "{name}, settimana {n} di {total}",
+    "soon": "Comincia il {date}",
+    "over": "Percorso concluso",
+    "item": "{name}: una settimana, dal {from} al {to} | {name}: una settimana, dal {from} al {to} | {name}: {n} settimane, dal {from} al {to}",
+    "startsOn": "Inizio",
+    "kind": "Tipo della fase {n}",
+    "length": "Durata della fase {n}",
+    "weeks": "{n} settimane | Una settimana | {n} settimane",
+    "note": "Obiettivo, lo legge anche il cliente",
+    "noteFor": "Obiettivo della fase {n}",
+    "remove": "Togli la fase {n}",
+    "add": "Aggiungi una fase",
+    "tooLong": "Il percorso può durare al massimo 52 settimane."
+  },
+  "folds": {
+    "title": "Pliche",
+    "text": "Somma dei punti misurati, in millimetri.",
+    "sum": "Somma delle pliche",
+    "add": "Aggiungi misura",
+    "help": "Compila solo i punti che usi. Per confrontare le date servono sempre gli stessi.",
+    "when": "Data",
+    "save": "Salva",
+    "site": {
+      "chest": "Petto",
+      "axilla": "Ascella",
+      "triceps": "Tricipite",
+      "subscapular": "Sottoscapolare",
+      "abdomen": "Addome",
+      "suprailiac": "Soprailiaca",
+      "thigh": "Coscia"
+    },
+    "wrong": "{site}: scrivi un valore tra 2 e 100, al mezzo millimetro.",
+    "nothing": "Scrivi almeno un punto.",
+    "change": "{change} mm dal {date}",
+    "remove": "Elimina la misura del {date}"
+  },
+  "apply": {
+    "short": "Applica a più clienti",
+    "open": "Applica {name} a più clienti",
+    "title": "Applica {name}",
+    "text": "Chi ha già questa scheda riceve la versione aggiornata. Gli altri ne ricevono una nuova.",
+    "all": "Scegli tutti",
+    "none": "Togli tutti",
+    "new": "Riceverà una scheda nuova",
+    "has": "Ha già questa scheda, aggiornata {when}",
+    "pending": "Ha modifiche non pubblicate, di {when}",
+    "keepLoads": "Tieni i carichi di ognuno",
+    "keepLoadsText": "Per gli esercizi che restano nella scheda.",
+    "publish": "Pubblica subito",
+    "publishText": "Altrimenti resta una bozza da rivedere.",
+    "warning": "Le modifiche non pubblicate di {names} verranno sostituite.",
+    "action": "Applica | Applica a un cliente | Applica a {n} clienti",
+    "done": "Scheda aggiornata | Scheda pronta per un cliente | Schede pronte per {n} clienti",
+    "published": "Scheda pubblicata | Scheda pubblicata per un cliente | Schede pubblicate per {n} clienti"
   }
 }

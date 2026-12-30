@@ -57,6 +57,13 @@
       "when": 1798620855814,
       "tag": "0007_risultati",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798639240699,
+      "tag": "0008_allenatore",
+      "breakpoints": true
     }
   ]
 }

@@ -1,4 +1,4 @@
-import type { Days } from '@buildup/shared'
+import type { Days, Limits, Person } from '@buildup/shared'
 
 export interface EditorState { name: string, endsOn: string | null, days: Days }
 export interface LastResult { startedAt: number, sets: { weightKg: string | null, amount: number }[] }
@@ -12,6 +12,8 @@ export interface ProgramData {
   publishedRev: number | null
   endsOn: string | null
   last: Record<string, LastResult>
+  person: Person | null
+  limits: Limits | null
 }
 export type SaveState = 'saved' | 'saving' | 'offline' | 'error' | 'conflict'
 const HISTORY = 200

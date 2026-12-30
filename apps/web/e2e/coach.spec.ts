@@ -392,7 +392,7 @@ test('pacchetto: sedute, importo con la virgola, saldo e obiettivi giornalieri',
   await expect(page.getByText('Pagato', { exact: true })).toBeVisible()
   expect((await read()).packages).toMatchObject([{ price: '120.5', paid: '120.5', sessions: 2 }])
   await page.goto('/')
-  await expect(page.getByRole('heading', { name: 'Pacchetti in scadenza' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Scadenze' })).toBeVisible()
   await page.goto(`/clienti/${clientId}?vista=abitudini`)
   await page.getByLabel('Passi').fill('8000')
   await page.getByLabel('Sonno').fill('7.5')

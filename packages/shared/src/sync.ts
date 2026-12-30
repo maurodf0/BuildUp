@@ -1,8 +1,11 @@
 import { z } from 'zod'
+import { painSchema } from './person.ts'
 import { daySnapshotSchema, decimalSchema } from './program.ts'
 
 const uuid = z.uuid()
 const instant = z.int().positive()
+
+export const setExtraSchema = z.object({ weightKg: decimalSchema.nullable(), amount: z.int().min(1).max(9999) })
 
 /** Operazioni accodate sul telefono. `opId` è la chiave di idempotenza dell'invio (fase 5). */
 export const syncOperationSchema = z.discriminatedUnion('kind', [
@@ -35,6 +38,12 @@ export const syncOperationSchema = z.discriminatedUnion('kind', [
     kind: z.literal('set.delete'), opId: uuid, entityId: uuid, createdAt: instant,
     baseRev: z.int().min(1), payload: z.object({ sessionId: uuid }),
   }),
+  /** Sforzo e mini-serie. Non toccano peso e ripetizioni, quindi non possono creare un conflitto: vale l'ultimo invio. */
+  z.object({
+    kind: z.literal('set.detail'), opId: uuid, entityId: uuid, createdAt: instant,
+    payload: z.object({ sessionId: uuid, rir: z.int().min(0).max(10).nullable(), extra: z.array(setExtraSchema).max(6) }),
+  }),
+  z.object({ kind: z.literal('pain.put'), opId: uuid, entityId: uuid, createdAt: instant, payload: painSchema }),
 ])
 export type SyncOperation = z.infer<typeof syncOperationSchema>
 

@@ -80,3 +80,16 @@ Scelte minori, prese senza chiedere conferma. Quelle costose da cambiare sono in
 | 2026-12-30 | L'email parte solo se nessun telefono ha ricevuto l'avviso | Un avviso solo, non due |
 | 2026-12-30 | PDF creati dal server, con il carattere e il marchio del coach | Stesso risultato da ogni browser, e un file vero da inviare |
 | 2026-12-30 | Quando torna la rete o si riapre l'app, l'attesa tra i tentativi riparte da 2 secondi | I tentativi falliti senza rete facevano aspettare fino a 15 minuti anche a rete tornata |
+| 2026-12-30 | Lo sforzo si chiede dopo la serie, con un tocco, e si può ignorare | La serie è già salvata: la domanda non deve mai rallentare chi si allena |
+| 2026-12-30 | Con sforzo riferito più alto del previsto la progressione non propone l'aumento | Le ripetizioni da sole non dicono quanto margine c'era |
+| 2026-12-30 | Le mini-serie di drop set, rest-pause e cluster stanno dentro la serie principale | Il conteggio delle serie e i confronti con la volta prima restano corretti; il volume le comprende |
+| 2026-12-30 | Con le mini-serie il recupero parte dopo l'ultima; rest-pause e cluster hanno la loro pausa breve | È così che si eseguono |
+| 2026-12-30 | Le zone impegnate da un esercizio si ricavano dal nome; l'editor avvisa e non blocca | Vale anche per gli esercizi del coach, senza compilare altro; decide il coach |
+| 2026-12-30 | Il cliente non vede le limitazioni scritte dal coach, ma le trova nell'esportazione | Sono appunti di lavoro, ma restano dati suoi |
+| 2026-12-30 | Fasi una dopo l'altra, con una sola data di inizio | Allungarne una sposta le altre da sola |
+| 2026-12-30 | Settimana di scarico: circa 60% delle serie e 90% dei carichi, modificabile | Un punto di partenza sensato, pronto in un tocco |
+| 2026-12-30 | Delle pliche si mostra la somma, non la percentuale di grasso | La formula chiederebbe età e sesso e darebbe una precisione che non ha |
+| 2026-12-30 | "Si allena meno del solito" confronta ciascuno con le sue ultime sei settimane | Due allenamenti sono pochi per qualcuno e giusti per un altro |
+| 2026-12-30 | Applicare un modello a più clienti riesce per tutti o per nessuno, e conserva i carichi di ognuno | Un errore a metà lascerebbe schede diverse senza saperlo |
+| 2026-12-30 | In Oggi tutto ciò che ha una data sta in un solo elenco | Dodici sezioni da una riga si leggono peggio di una |
+| 2026-12-30 | La durata di un allenamento concluso molto dopo si ferma all'ultima serie | Chi dimentica di concludere vedeva migliaia di minuti |

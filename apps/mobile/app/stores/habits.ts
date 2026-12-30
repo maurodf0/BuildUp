@@ -1,4 +1,4 @@
-import { CONSENT_VERSIONS, HABITS, lastDays } from '@buildup/shared'
+import { HABITS, HABITS_CONSENT, lastDays } from '@buildup/shared'
 import type { Daily, Habit } from '@buildup/shared'
 
 type Pending = Record<string, number>
@@ -22,7 +22,7 @@ export const useHabitsStore = defineStore('habits', () => {
   const valueOf = (h: Habit) => daily.value.find(d => d.day === today.value && d.kind === h)?.value ?? null
   const days = (h: Habit, n = 14) => lastDays(daily.value, h, n, today.value)
   const items = computed(() => HABITS.map(h => ({ habit: h, value: valueOf(h), goal: goals.value[h] })))
-  const consented = computed(() => !!account.extras?.consents.some(c => c.kind === 'health' && c.textVersion >= CONSENT_VERSIONS.health))
+  const consented = computed(() => !!account.extras?.consents.some(c => c.kind === 'health' && c.textVersion >= HABITS_CONSENT))
 
   const store = async () => (await nuxt.$database()).setMeta({ daily: JSON.stringify(pending.value) })
   async function load() {

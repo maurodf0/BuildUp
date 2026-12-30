@@ -17,6 +17,7 @@ export function useFormat() {
     if (set.weightKg !== null) return `${decimal(set.weightKg)}\u00A0×\u00A0${amount.replaceAll(' ', '\u00A0')}`
     return exercise.measure === 'seconds' ? amount : t('set.reps', { n: set.amount }, set.amount)
   }
+  const extras = (set: Pick<LoggedSet, 'extra'>, exercise: Exercise) => (set.extra ?? []).map(x => `+\u00A0${setValues(x, exercise)}`).join(' ')
   const target = (slot: Slot, exercise: Exercise) => {
     const range = slot.target.min === slot.target.max ? `${slot.target.max}` : `${slot.target.min}-${slot.target.max}`
     return `${slot.sets} × ${exercise.measure === 'seconds' ? t('set.seconds', { n: range }) : range}`
@@ -29,5 +30,5 @@ export function useFormat() {
   }
   const shortDay = (at: number) => new Intl.DateTimeFormat(language.value, { day: 'numeric', month: 'short', ...(new Date(at).getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' }) }).format(at)
   const moment = (at: number) => new Intl.DateTimeFormat(language.value, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(at)
-  return { habit, number, signed, weekday, shortDay, moment, decimal, setValues, target, day, daysAgo }
+  return { extras, habit, number, signed, weekday, shortDay, moment, decimal, setValues, target, day, daysAgo }
 }

@@ -41,6 +41,8 @@ export function proposeLoads(session: DoneSession, days: Day[]): LoadProposal[] 
     if (!rule || sets.length < slot.sets || sets.some(s => s.exerciseId !== slot.exerciseId || s.weightKg === null)) return []
     const wanted = rule.when === 'top' ? slot.target.max : slot.target.min
     if (sets.some(s => s.amount < wanted)) return []
+    // Arrivato all'obiettivo ma con meno margine del previsto: il peso è già quello giusto.
+    if (slot.rir !== undefined && sets.some(s => s.rir != null && s.rir < slot.rir!)) return []
     const from = Math.min(...sets.map(s => toHundredths(s.weightKg!)))
     if (from <= 0 || (slot.load !== undefined && from < toHundredths(slot.load))) return []
     const target = nextPlace(days, slot.id)
@@ -77,7 +79,8 @@ export function setsPerMuscle(sessions: Pick<DoneSession, 'startedAt' | 'status'
   return [...found].map(([muscle, list]) => ({ muscle, weeks: list, total: list.reduce((a, b) => a + b, 0) })).sort((a, b) => b.total - a.total || a.muscle.localeCompare(b.muscle))
 }
 /** Volume di una seduta: carico per ripetizioni, solo dove c'è un carico. */
-export const volumeOf = (sets: Pick<LoggedSet, 'weightKg' | 'amount'>[]): number => Math.round(sets.reduce((n, s) => n + Number(s.weightKg ?? 0) * s.amount, 0))
+export const volumeOf = (sets: Pick<LoggedSet, 'weightKg' | 'amount' | 'extra'>[]): number =>
+  Math.round(sets.flatMap(s => [s, ...s.extra ?? []]).reduce((n, s) => n + Number(s.weightKg ?? 0) * s.amount, 0))
 
 export const habitGoalsSchema = z.object({
   steps: z.int().min(500).max(60_000).nullable().default(null),

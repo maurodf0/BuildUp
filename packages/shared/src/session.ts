@@ -1,6 +1,8 @@
 import { toHundredths } from './decimal.ts'
 import type { Block, Day, ProgramContent, Slot } from './program.ts'
 
+/** Mini-serie fatta subito dopo quella principale: drop, rest-pause o cluster. */
+export interface SetExtra { weightKg: string | null, amount: number }
 export interface LoggedSet {
   id: string
   slotId: string
@@ -11,6 +13,9 @@ export interface LoggedSet {
   amount: number
   performedAt: number
   rev: number
+  /** Ripetizioni che restavano, dette da chi si allena. */
+  rir?: number | null
+  extra?: SetExtra[]
 }
 
 export interface Step {

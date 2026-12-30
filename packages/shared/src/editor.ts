@@ -228,3 +228,19 @@ export function setsByMuscle(days: Days, muscleOf: (exerciseId: string) => strin
 }
 export const describeSet = (set: { weightKg: string | null, amount: number }, locale: string): string =>
   set.weightKg === null ? String(set.amount) : `${formatDecimal(set.weightKg, locale)} × ${set.amount}`
+
+/** Il modello aggiornato con i carichi che il cliente aveva già: prima quelli dello stesso giorno, poi quelli dello stesso esercizio altrove. */
+export function mergeTemplate(template: Days, current: Days): Days {
+  const loads = (days: Days) => new Map(days.flatMap(d => d.blocks).flatMap(b => b.slots).filter(s => s.load !== undefined).map(s => [s.exerciseId, s.load!]))
+  const anywhere = loads(current)
+  return edit(template, (days) => {
+    for (const [i, day] of days.entries()) {
+      const same = current.find(d => d.id === day.id) ?? current[i]
+      const here = same ? loads([same]) : anywhere
+      for (const slot of day.blocks.flatMap(b => b.slots)) {
+        const load = here.get(slot.exerciseId) ?? anywhere.get(slot.exerciseId)
+        if (load !== undefined) slot.load = load
+      }
+    }
+  })
+}

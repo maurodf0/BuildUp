@@ -51,7 +51,7 @@ async function go(slotId: string) {
         <li v-for="p in past" :key="p.sessionId" class="border-t border-default py-3 first:border-0">
           <p class="text-toned first-letter:uppercase">{{ format.day(p.startedAt) }}</p>
           <p class="num mt-1 flex flex-wrap gap-x-5 gap-y-1 text-lg font-medium text-highlighted">
-            <span v-for="s in p.sets" :key="s.id">{{ format.setValues(s, store.exercise!) }}</span>
+            <span v-for="s in p.sets" :key="s.id">{{ format.setValues(s, store.exercise!) }} {{ format.extras(s, store.exercise!) }}</span>
           </p>
         </li>
       </ul>

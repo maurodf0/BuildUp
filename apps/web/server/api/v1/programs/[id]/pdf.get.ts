@@ -1,7 +1,7 @@
 import { formatClock, formatEffort, formatTarget, slugify, usedExerciseIds, weekCount } from '@buildup/shared'
 import { and, eq, inArray, isNull, or } from 'drizzle-orm'
 import { client, exercise, program } from '../../../../db/schema.ts'
-import { createPdf, pdfDate } from '../../../../services/pdf.ts'
+import { createPdf, describeTechnique, pdfDate } from '../../../../services/pdf.ts'
 import { profileOf } from '../../../../services/profile.ts'
 
 /** La scheda come la vede il coach adesso, da stampare o inviare. */
@@ -21,7 +21,7 @@ export default coachHandler({ params: idParams }, async ({ event, tx, organizati
       return block.slots.map((slot, i) => {
         const e = names.get(slot.exerciseId)
         const load = slot.load === undefined ? '' : `${slot.load.replace('.', ',')} kg${e?.loadNote ? ' per lato' : ''}`
-        const notes = [formatEffort(slot, 'it-IT'), slot.tempo ? `Tempo ${slot.tempo}` : '', slot.note ?? ''].filter(Boolean).join('\n')
+        const notes = [formatEffort(slot, 'it-IT'), slot.technique ? describeTechnique(slot.technique) : '', slot.tempo ? `Tempo ${slot.tempo}` : '', slot.note ?? ''].filter(Boolean).join('\n')
         return [`${letter ? `${letter}${i + 1}  ` : ''}${e?.name ?? ''}`, String(slot.sets), `${formatTarget(slot.target)}${e?.measure === 'seconds' ? ' s' : ''}`, load, i === block.slots.length - 1 && block.restSeconds ? formatClock(block.restSeconds) : '', notes]
       })
     })

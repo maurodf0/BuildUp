@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { parseDecimal } from './decimal.ts'
+import { techniqueSchema } from './technique.ts'
 
 export const decimalSchema = z.string().refine((v) => {
   const parsed = parseDecimal(v)
@@ -19,6 +20,7 @@ export const exerciseSchema = z.object({
   step: decimalSchema,
   /** "each" quando il peso è riferito al singolo manubrio. */
   loadNote: z.enum(['each']).optional(),
+  equipment: z.string().max(40).optional(),
   videoUrl: z.url({ protocol: /^https$/ }).optional(),
 })
 export type Exercise = z.infer<typeof exerciseSchema>
@@ -39,6 +41,7 @@ export const slotSchema = z.object({
   note: z.string().max(1000).optional(),
   alternatives: z.array(z.string()).default([]),
   progression: progressionSchema.optional(),
+  technique: techniqueSchema.optional(),
 })
 export type Slot = z.infer<typeof slotSchema>
 

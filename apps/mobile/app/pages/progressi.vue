@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { bestEstimate, rhythm, setsPerMuscle, measurementKindSchema, newId, parseDecimal, stepDecimal } from '@buildup/shared'
+import { bestEstimate, comparableFolds, foldSum, rhythm, setsPerMuscle, measurementKindSchema, newId, parseDecimal, stepDecimal } from '@buildup/shared'
 import type { MeasurementKind } from '@buildup/shared'
 import type { Lift } from '~/db/repository'
 
@@ -48,6 +48,7 @@ const KINDS = measurementKindSchema.options
 const kind = ref<MeasurementKind>('weight')
 const unit = computed(() => kind.value === 'weight' ? 'kg' : 'cm')
 const points = computed(() => (account.extras?.measurements ?? []).filter(m => m.kind === kind.value).map(m => ({ at: new Date(`${m.measuredOn}T12:00`).getTime(), value: Number(m.value) })))
+const folds = computed(() => comparableFolds(account.extras?.folds ?? []).map(f => ({ at: new Date(`${f.measuredOn}T12:00`).getTime(), value: foldSum(f.values) })))
 const adding = ref(false)
 const value = ref('')
 const error = ref('')
@@ -147,6 +148,7 @@ useTone(() => undefined)
         <p v-else class="py-6 text-toned">{{ t('progress.noMeasure') }}</p>
         <p v-if="points.length > 1" class="num mt-2 text-lg font-semibold text-highlighted">{{ sinceFirst(points, unit) }}</p>
         <UButton class="mt-6" size="xl" block icon="i-lucide-plus" :label="t('progress.add')" @click="open" />
+        <section v-if="folds.length" class="mt-10"><h2 class="text-xl font-semibold text-highlighted">{{ t('progress.folds') }}</h2><p class="mb-3 text-toned">{{ t('progress.foldsText') }}</p><LineChart :points="folds" :label="t('progress.folds')" unit="mm" :date="format.shortDay" :decimal="format.decimal" /></section>
       </ConsentGate>
 
       <ConsentGate v-else-if="tab === 'activity'" kind="import" current><ActivityPanel /></ConsentGate>
@@ -154,6 +156,7 @@ useTone(() => undefined)
       <ConsentGate v-else-if="tab === 'photos'" kind="photos" @granted="loadPhotos">
         <PhotoAdd @added="loadPhotos" />
         <p v-if="photosError" role="alert" class="mt-4 text-error">{{ photosError }}</p>
+        <PhotoCompare v-if="photos?.length" class="mt-7" :photos="photos" :date="day" :pose="p => t(`pose.${p}`)" :labels="{ before: t('photos.before'), after: t('photos.after'), title: t('photos.compare') }" />
         <section v-for="[date, list] in byDay" :key="date" class="mt-7">
           <h2 class="mb-2 font-semibold text-highlighted">{{ day(date) }}</h2>
           <ul class="grid grid-cols-3 gap-2"><li v-for="p in list" :key="p.id"><button type="button" class="block w-full" @click="shown = p"><img :src="p.url" :alt="t('photos.alt', { pose: t(`pose.${p.pose}`), date: day(p.takenOn) })" class="aspect-[3/4] w-full rounded-xl object-cover bg-muted"></button></li></ul>

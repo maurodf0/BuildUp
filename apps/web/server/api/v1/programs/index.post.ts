@@ -19,10 +19,12 @@ export default coachHandler({ body }, async (context, { body }) => {
   const { tx, organizationId } = context
   if (body.clientId) await findClient(context, body.clientId, { active: true })
   let draft: ProgramContent = { name: body.name, exercises: [], days: [] }
+  let templateId: string | null = null
   if (body.copyOf) {
-    const [source] = await tx.select({ draft: program.draft }).from(program).where(and(eq(program.organizationId, organizationId), eq(program.id, body.copyOf)))
+    const [source] = await tx.select({ draft: program.draft, clientId: program.clientId, templateId: program.templateId }).from(program).where(and(eq(program.organizationId, organizationId), eq(program.id, body.copyOf)))
     if (!source) throw notFound()
     draft = { ...source.draft, name: body.name }
+    if (body.clientId) templateId = source.clientId ? source.templateId : body.copyOf
   }
   if (body.days) {
     const ids = new Map(body.newExercises.map(e => [e.id, randomUUID() as string]))
@@ -33,6 +35,6 @@ export default coachHandler({ body }, async (context, { body }) => {
     if (known.length !== used.length) throw createError({ statusCode: 422, statusMessage: 'unknown_exercise' })
     draft = { ...draft, days }
   }
-  const [created] = await tx.insert(program).values({ organizationId, clientId: body.clientId, name: body.name, draft }).returning({ id: program.id })
+  const [created] = await tx.insert(program).values({ organizationId, clientId: body.clientId, templateId, name: body.name, draft }).returning({ id: program.id })
   return created!
 })

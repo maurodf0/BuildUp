@@ -3,7 +3,7 @@ import { parseQuickAdd } from '@buildup/shared'
 import type { SlotPatch } from '@buildup/shared'
 
 /** Ricerca con elenco: due lettere e Invio. Capisce anche "panca piana 4x8 80". */
-const props = defineProps<{ exercises: LibraryExercise[], label: string, placeholder: string, autofocus?: boolean }>()
+const props = defineProps<{ exercises: LibraryExercise[], label: string, placeholder: string, autofocus?: boolean, flag?: (e: LibraryExercise) => string | undefined }>()
 const emit = defineEmits<{ pick: [exercise: LibraryExercise, patch: SlotPatch], cancel: [], created: [] }>()
 const { t } = useI18n()
 const { attempt } = useErrors()
@@ -72,7 +72,7 @@ defineExpose({ focus: () => input.value?.focus() })
         class="flex items-center gap-3 rounded-lg px-3 min-h-9 cursor-pointer" :class="{ 'bg-(--selected) text-(--selected-text)': i === index }"
         @pointerdown.prevent="choose(i)" @pointermove="index = i"
       >
-        <span class="flex-1 font-medium truncate">{{ e.name }}</span><span v-if="summary && i === index" class="num text-sm">{{ summary }}</span><span v-else class="text-sm opacity-75">{{ e.muscle }}</span>
+        <span class="flex-1 font-medium truncate">{{ e.name }}</span><span v-if="summary && i === index" class="num text-sm">{{ summary }}</span><span v-else-if="flag?.(e)" class="flex items-center gap-1 text-sm font-medium"><UIcon name="i-lucide-triangle-alert" class="size-3.5 shrink-0" />{{ flag(e) }}</span><span v-else class="text-sm opacity-75">{{ e.muscle }}</span>
       </li>
       <li
         v-if="canCreate" :id="`${listId}-${found.length}`" role="option" :aria-selected="index === found.length"

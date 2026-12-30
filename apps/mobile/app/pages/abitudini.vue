@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { averageOf } from '@buildup/shared'
+import { HABITS_CONSENT, averageOf } from '@buildup/shared'
 import type { Habit } from '@buildup/shared'
 
 const { t } = useI18n()
@@ -31,7 +31,7 @@ const charts = computed(() => habits.items.map(i => ({ ...i, days: habits.days(i
   <div class="flex-1 flex flex-col">
     <PageField :title="t('habits.title')" :done="{}"><p class="text-pretty">{{ t('habits.text', { coach: account.extras?.coach ?? '' }) }}</p></PageField>
     <main class="flex-1 w-full mx-auto max-w-xl px-5 pb-10 -mt-4">
-      <ConsentGate kind="health" current>
+      <ConsentGate kind="health" current :since="HABITS_CONSENT">
         <ul class="space-y-3">
           <li v-for="i in habits.items" :key="i.habit" class="rounded-3xl bg-muted p-5">
             <div class="flex items-center gap-3"><UIcon :name="ICON[i.habit]" class="size-6 text-(--selected-text)" /><h2 class="flex-1 text-lg font-semibold text-highlighted">{{ t(`habits.${i.habit}`) }}</h2><p v-if="i.goal" class="num text-toned">{{ t('habits.goal', { n: format.habit(i.habit, i.goal) }) }}</p></div>

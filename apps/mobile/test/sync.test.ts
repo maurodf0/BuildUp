@@ -1,5 +1,5 @@
 import { newId } from '@buildup/shared'
-import type { SyncOperation, SyncOutcome } from '@buildup/shared'
+import type { Pain, SyncOperation, SyncOutcome } from '@buildup/shared'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { serialized } from '../app/db/driver'
 import type { RemoteState } from '../app/db/remote'
@@ -18,6 +18,7 @@ const program = { id: newId(), programId: newId(), number: 1, content: samplePro
 class Server implements Api {
   outcomes = new Map<string, SyncOutcome>()
   sessions = new Map<string, RemoteState['sessions'][number]>()
+  pains: Pain[] = []
   applied = 0
   lose = 0
   down = false
@@ -47,13 +48,19 @@ class Server implements Api {
       const current = session.sets.find(s => s.id === op.entityId)
       if (!current) {
         const { sessionId: _, ...values } = op.payload
-        session.sets.push({ id: op.entityId, ...values, rev: 1 })
+        session.sets.push({ id: op.entityId, ...values, rev: 1, rir: null, extra: [] })
         return { status: 'applied', rev: 1 }
       }
       if (current.rev !== op.baseRev) return { status: 'conflict', current: { weightKg: current.weightKg, amount: current.amount, rev: current.rev, deleted: false } }
       Object.assign(current, { weightKg: op.payload.weightKg, amount: op.payload.amount, rev: current.rev + 1 })
       return { status: 'applied', rev: current.rev }
     }
+    if (op.kind === 'set.detail') {
+      const set = this.sessions.get(op.payload.sessionId)?.sets.find(s => s.id === op.entityId)
+      if (!set) return { status: 'rejected', reason: 'unknown_set' }
+      Object.assign(set, { rir: op.payload.rir, extra: op.payload.extra })
+    }
+    if (op.kind === 'pain.put') this.pains.push(op.payload)
     if (op.kind === 'session.finish') Object.assign(this.sessions.get(op.entityId)!, { status: op.payload.status, endedAt: op.payload.endedAt })
     return { status: 'applied' }
   }
@@ -187,6 +194,55 @@ describe('sincronizzazione del telefono', () => {
     const expected = keep === 'mine' ? '70' : '65'
     expect((await repo.session(id))!.sets[0]!.weightKg).toBe(expected)
     expect(server.sessions.get(id)!.sets[0]!.weightKg).toBe(expected)
+  })
+
+  it('sforzo, mini-serie e fastidi: scritti offline, inviati una volta, ritrovati sull\'altro telefono', async () => {
+    const id = await begin()
+    server.down = true
+    await log(repo, id, 0)
+    const read = async (r: Repository) => (await r.session(id))!.sets[0]!
+    await repo.saveDetail(id, await read(repo), { rir: null, extra: [{ weightKg: '47.5', amount: 8 }] }, now, { slotId: 's1a', timer: { sessionId: id, endsAt: NOW + 90_000, durationSeconds: 90 } })
+    await repo.saveDetail(id, await read(repo), { rir: 1, extra: (await read(repo)).extra! }, now)
+    await repo.reportPain({ sessionId: id, exerciseId: 'panca-piana', exerciseName: 'Panca piana', area: 'shoulder', level: 2, note: '', at: NOW })
+    await run()
+    expect(await read(repo)).toMatchObject({ rir: 1, rev: 1, extra: [{ weightKg: '47.5', amount: 8 }] })
+    expect((await repo.session(id))!.timer).toMatchObject({ durationSeconds: 90 })
+    expect(await repo.painsIn(id)).toHaveLength(1)
+    server.down = false
+    server.lose = 1
+    await run(repo, true)
+    await run(repo, true)
+    // Inizio, serie, due dettagli e fastidio: cinque operazioni, applicate una volta sola.
+    expect(server.applied).toBe(5)
+    expect(server.pains).toHaveLength(1)
+    const other = await phone()
+    await run(other)
+    expect(await read(other)).toMatchObject({ rir: 1, extra: [{ weightKg: '47.5', amount: 8 }] })
+    // Un dettaglio cambiato altrove arriva anche se la revisione della serie è la stessa.
+    await other.saveDetail(id, await read(other), { rir: 3, extra: [] }, now)
+    await run(other)
+    await run()
+    expect(await read(repo)).toMatchObject({ rir: 3, rev: 1 })
+    expect((await read(repo)).extra).toBeUndefined()
+  })
+
+  it('un conflitto aperto non perde lo sforzo segnato nel frattempo', async () => {
+    const id = await begin()
+    await log(repo, id, 0)
+    await run()
+    const other = await phone()
+    await run(other)
+    const first = async (r: Repository) => (await r.session(id))!.sets[0]!
+    await other.editSet(id, { ...await first(other), weightKg: '65' }, now)
+    await run(other)
+    await repo.editSet(id, { ...await first(repo), weightKg: '70' }, now)
+    await run()
+    await repo.saveDetail(id, await first(repo), { rir: 0, extra: [] }, now)
+    await run()
+    expect(server.sessions.get(id)!.sets[0]!.rir).toBeNull()
+    await repo.resolveConflict((await repo.conflicts())[0]!, 'theirs', now)
+    await run()
+    expect(server.sessions.get(id)!.sets[0]).toMatchObject({ weightKg: '65', rir: 0 })
   })
 
   it('ciò che il server rifiuta resta sul telefono e si può riprovare', async () => {

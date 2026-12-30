@@ -2,9 +2,9 @@
 import type { ConsentKind } from '@buildup/shared'
 
 /** Dati sulla salute e foto: si chiede prima, spiegando a cosa servono e come ritirare il consenso. */
-const props = defineProps<{ kind: ConsentKind, /** Serve il consenso al testo più recente. */ current?: boolean }>()
+const props = defineProps<{ kind: ConsentKind, /** Serve il consenso al testo più recente. */ current?: boolean, /** Basta un testo da questa versione in poi. */ since?: string }>()
 const emit = defineEmits<{ granted: [] }>()
-const { granted, current: latest, busy, error, set } = useConsent(props.kind)
+const { granted, current: latest, busy, error, set } = useConsent(props.kind, props.since)
 const open = computed(() => props.current ? latest.value : granted.value)
 async function accept() { if (await set(true)) emit('granted') }
 </script>
