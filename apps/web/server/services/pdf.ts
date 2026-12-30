@@ -1,4 +1,4 @@
-import type { Technique } from '@buildup/shared'
+import type { Circuit, Technique } from '@buildup/shared'
 import PDFDocument from 'pdfkit'
 import type { Profile } from './profile.ts'
 
@@ -136,6 +136,8 @@ export async function createPdf(profile: Profile, title: string, lines: string[]
 export const pdfDate = (v: string | number | Date) => new Intl.DateTimeFormat('it-IT', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Rome' }).format(new Date(v))
 export const pdfNumber = (v: number, digits = 1) => new Intl.NumberFormat('it-IT', { maximumFractionDigits: digits, useGrouping: 'always' }).format(v)
 
+const span = (s: number) => s >= 60 && s % 60 === 0 ? `${s / 60} min` : `${s} s`
+export const describeCircuit = (c: Circuit): string => c.kind === 'interval' ? `Intervalli: ${span(c.work)} di lavoro, ${span(c.rest)} di pausa` : c.kind === 'emom' ? `EMOM: si riparte ogni ${span(c.every)}` : `AMRAP: più giri possibile in ${span(c.seconds)}`
 export const describeTechnique = (x: Technique): string => {
   const what = { drop: `Drop set: ${x.rounds} volte, -${x.percent}%`, restpause: `Rest-pause: ${x.rounds} volte, ${x.seconds} s`, cluster: `Cluster: ${x.rounds} volte, ${x.seconds} s`, amrap: 'Più ripetizioni possibile' }[x.kind]
   return `${what}, ${x.sets === 'last' ? 'ultima serie' : 'ogni serie'}`

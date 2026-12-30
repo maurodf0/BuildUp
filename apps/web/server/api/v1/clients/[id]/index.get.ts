@@ -4,6 +4,7 @@ import { audit } from '../../../../services/account.ts'
 import { activitiesOf, sessionsOf } from '../../../../services/history.ts'
 import { dailyOf } from '../../../../services/daily.ts'
 import { increasesOf } from '../../../../services/increases.ts'
+import { maxesOf, testsOf } from '../../../../services/maxes.ts'
 import { packagesOf } from '../../../../services/packages.ts'
 import { foldsOf, painsOf } from '../../../../services/person.ts'
 import { nutritionOf } from '../../../../services/nutrition.ts'
@@ -26,6 +27,8 @@ export default coachHandler({ params: idParams }, async (context, { params }) =>
     pains: await painsOf(tx, organizationId, params.id),
     folds: await foldsOf(tx, organizationId, params.id),
     increases: await increasesOf(tx, organizationId, params.id),
+    maxes: await maxesOf(tx, organizationId, params.id),
+    tests: await testsOf(tx, organizationId, params.id),
     nutrition: await nutritionOf(tx, organizationId, params.id),
     checks: await tx.select().from(check).where(and(eq(check.organizationId, organizationId), eq(check.clientId, params.id))).orderBy(desc(check.dueOn)).limit(50),
     measurements: await tx.select({ id: measurement.id, kind: measurement.kind, value: measurement.value, measuredOn: measurement.measuredOn })

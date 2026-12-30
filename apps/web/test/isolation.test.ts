@@ -14,7 +14,7 @@ let a: Team
 let b: Team
 let ids: Record<string, string>
 
-const TABLES = ['client', 'invite', 'program', 'program_version', 'workout_session', 'set_log', 'set_log_revision', 'sync_op', 'check_template', 'check', 'measurement', 'activity', 'nutrition_target', 'lead', 'page_visit', 'profile', 'photo', 'consent', 'client_package', 'daily_log', 'progression_decision', 'form_video', 'device', 'pain_report', 'skinfold', 'review', 'saved_block', 'exercise', 'organization']
+const TABLES = ['client', 'invite', 'program', 'program_version', 'workout_session', 'set_log', 'set_log_revision', 'sync_op', 'check_template', 'check', 'measurement', 'activity', 'nutrition_target', 'lead', 'page_visit', 'profile', 'photo', 'consent', 'client_package', 'daily_log', 'progression_decision', 'form_video', 'device', 'pain_report', 'skinfold', 'review', 'client_max', 'saved_block', 'exercise', 'organization']
 const orgOf = async (team: Team) => (await db.execute<{ id: string }>(sql`select organization_id as id from client where id = ${team.clientId}`)).rows[0]!.id
 /** Fotografia di tutti i dati di un'organizzazione, per provare che nessuna richiesta li ha cambiati. */
 async function fingerprint(team: Team) {
@@ -52,6 +52,7 @@ beforeAll(async () => {
   const { folds: [fold] } = await a.coach.ok('GET', `/api/v1/clients/${a.clientId}`)
   const block = await a.coach.ok('POST', '/api/v1/blocks', { name: 'Riscaldamento segreto', blocks: [{ id: 'b', restSeconds: 60, slots: [{ id: 's', exerciseId: exercise.id, sets: 2, target: { min: 10, max: 10 }, alternatives: [] }] }] })
   await a.coach.ok('POST', `/api/v1/clients/${a.clientId}/review`)
+  await a.coach.ok('POST', `/api/v1/clients/${a.clientId}/maxes`, { maxes: [{ exerciseId: 'base-squat-con-bilanciere', weightKg: '71.5', measuredOn: '2026-12-01' }] })
   await a.trainee.ok('PUT', '/api/v1/client/review', { text: 'Recensione segreta di Anna', shownName: 'A.', consent: true })
   ids = { 'blocks': block.id, 'pains': report, 'folds': fold.id, 'packages': pack.id, 'form-videos': video, 'client/videos': video, 'leads': lead.id, 'clients': a.clientId, 'programs': a.programId, 'check-templates': template.id, 'checks': check.id, 'client/checks': check.id, 'client/photos': newId(), 'exercises': exercise.id, 'videos': exercise.id }
 })
@@ -70,6 +71,8 @@ const bodies: Record<string, () => unknown> = {
   'POST clients/[id]/packages': () => ({ title: 'Rubato', sessions: 1, price: null, startsOn: '2027-01-01', endsOn: null }),
   'PATCH clients/[id]/review': () => ({ published: true }),
   'POST clients/[id]/increases': () => ({ accept: [], dismiss: [] }),
+  'POST clients/[id]/maxes': () => ({ maxes: [{ exerciseId: 'base-squat-con-bilanciere', weightKg: '5', measuredOn: '2026-12-01' }] }),
+  'POST clients/[id]/tests': () => ({ sessionId: newId(), slotId: 'x', accept: true }),
   'PUT packages/[id]': () => ({ title: 'Rubato', sessions: 1, price: null, startsOn: '2027-01-01', endsOn: null }),
   'POST packages/[id]/uses': () => ({ day: '2027-01-01' }),
   'PUT clients/[id]/folds': () => ({ measuredOn: '2026-12-01', values: { chest: 5 } }),

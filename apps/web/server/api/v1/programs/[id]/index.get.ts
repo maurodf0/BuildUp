@@ -1,6 +1,7 @@
 import { and, eq } from 'drizzle-orm'
 import { client, program } from '../../../../db/schema.ts'
 import { sessionsOf } from '../../../../services/history.ts'
+import { maxesOf } from '../../../../services/maxes.ts'
 
 export default coachHandler({ params: idParams }, async ({ tx, organizationId }, { params }) => {
   const [found] = await tx.select({ program, clientName: client.name, person: client.person, limits: client.limits }).from(program)
@@ -15,5 +16,6 @@ export default coachHandler({ params: idParams }, async ({ tx, organizationId },
     }
   }
   const { organizationId: _, ...rest } = found.program
-  return { ...rest, clientName: found.clientName, person: found.person, limits: found.limits, last }
+  const maxes = found.program.clientId ? await maxesOf(tx, organizationId, found.program.clientId) : []
+  return { ...rest, maxes: Object.fromEntries(maxes.map(m => [m.exerciseId, m.weightKg])), clientName: found.clientName, person: found.person, limits: found.limits, last }
 })

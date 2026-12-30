@@ -80,7 +80,8 @@ export function suggestSet(slot: Slot, setIndex: number, today: LoggedSet[], pre
     weightKg: changedToday
       ? lastToday.weightKg
       : slot.load ?? before?.weightKg ?? lastToday?.weightKg ?? null,
-    amount: before?.amount ?? slot.target.max,
+    // Con una percentuale o un tempo le ripetizioni le decide la scheda, non la volta prima.
+    amount: slot.percent !== undefined ? slot.target.max : before?.amount ?? slot.target.max,
   }
 }
 

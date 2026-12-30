@@ -3,6 +3,7 @@ import type { AnyPgColumn } from 'drizzle-orm/pg-core'
 import { check, client, consent, exercise, measurement, organization, programVersion, review } from '../../../db/schema.ts'
 import { activitiesOf, sessionsOf } from '../../../services/history.ts'
 import { dailyOf } from '../../../services/daily.ts'
+import { maxesOf } from '../../../services/maxes.ts'
 import { nutritionOf } from '../../../services/nutrition.ts'
 import { appBrandOf } from '../../../services/profile.ts'
 import { packagesOf } from '../../../services/packages.ts'
@@ -46,6 +47,7 @@ export default clientHandler({}, async ({ tx, organizationId, clientId }) => {
     /** Il cliente rivede ciò che ha segnalato. Le limitazioni decise dal coach restano nel pannello. */
     pains: await painsOf(tx, organizationId, clientId, 30),
     folds: await foldsOf(tx, organizationId, clientId),
+    maxes: await maxesOf(tx, organizationId, clientId),
     daily: await dailyOf(tx, organizationId, clientId),
     /** Solo sedute e scadenza: i pagamenti restano tra il coach e il suo registro. */
     review: asked ? { text: asked.text, shownName: asked.shownName, sent: !!asked.sentAt, published: !!asked.publishedAt } : null,

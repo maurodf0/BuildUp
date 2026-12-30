@@ -3,6 +3,7 @@ import type { Day } from '@buildup/shared'
 import { and, asc, desc, eq, gte, isNotNull, isNull, lte, max, sql } from 'drizzle-orm'
 import { check, client, formVideo, invite, lead, painReport, program, programVersion, review, workoutSession } from '../../db/schema.ts'
 import { increasesOf } from '../../services/increases.ts'
+import { testsOf } from '../../services/maxes.ts'
 import { packagesOf } from '../../services/packages.ts'
 
 const DAY = 86_400_000
@@ -79,7 +80,7 @@ export default coachHandler({}, async ({ tx, organizationId }) => {
     const a = attendance((byClient.get(p.id) ?? []).map(r => r.startedAt.getTime()), p.person?.days ?? days.find(d => d.clientId === p.id)?.n ?? null)
     return a.slowing ? [{ id: p.id, name: p.name, recent: a.recent, before: a.before }] : []
   })
-  return { steps, reviews, pains, certificates, phases, slowing, clients: people.length, waiting: people.filter(p => !p.joined).map(p => ({ id: p.id, name: p.name })), trained, idle, checks, expiring, renewals, requests, videos, packages,
+  return { steps, tests: await testsOf(tx, organizationId), reviews, pains, certificates, phases, slowing, clients: people.length, waiting: people.filter(p => !p.joined).map(p => ({ id: p.id, name: p.name })), trained, idle, checks, expiring, renewals, requests, videos, packages,
     increases: [...increases].map(([id, list]) => ({ id, name: list[0]!.client, count: list.length })),
     rhythm: people.filter(p => p.joined).map(p => ({ id: p.id, name: p.name, times: (byClient.get(p.id) ?? []).map(r => r.startedAt.getTime()) })) }
 })

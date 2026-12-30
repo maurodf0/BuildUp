@@ -158,7 +158,7 @@ export const ungroupSlots = (days: Days, slotIds: string[]): Days => edit(days, 
 
 /** Righe della settimana senza carico, per cui si conosce l'ultimo usato dal cliente. */
 export const emptyLoads = (days: Days, week: number, loadOf: (exerciseId: string) => string | undefined): Slot[] =>
-  days.filter(d => d.week === week).flatMap(d => d.blocks).flatMap(b => b.slots).filter(s => s.load === undefined && loadOf(s.exerciseId) !== undefined)
+  days.filter(d => d.week === week).flatMap(d => d.blocks).flatMap(b => b.slots).filter(s => s.load === undefined && s.percent === undefined && !s.test && loadOf(s.exerciseId) !== undefined)
 /** Riempie solo i carichi vuoti: ciò che il coach ha già scritto non si tocca. */
 export const fillLoads = (days: Days, week: number, loadOf: (exerciseId: string) => string | undefined): Days => edit(days, (d) => {
   for (const slot of emptyLoads(d, week, loadOf)) slot.load = loadOf(slot.exerciseId)!
@@ -175,7 +175,7 @@ export const raiseLoads = (days: Days, week: number, stepOf: (exerciseId: string
 export const ruleAll = (days: Days, when: Progression['when'] | undefined, stepOf: (exerciseId: string) => string | undefined): Days => edit(days, (d) => {
   for (const slot of d.flatMap(x => x.blocks).flatMap(b => b.slots)) {
     const step = stepOf(slot.exerciseId)
-    if (when && step) slot.progression = { step: slot.progression?.step ?? step, when }
+    if (when && step && slot.percent === undefined && !slot.test) slot.progression = { step: slot.progression?.step ?? step, when }
     else delete slot.progression
   }
 })
@@ -210,12 +210,16 @@ export const formatEffort = (slot: Pick<Slot, 'rir' | 'rpe'>, locale: string): s
 
 /** "panca piana 4x8-10 80" aggiunge l'esercizio già compilato. */
 export function parseQuickAdd(text: string): { query: string, patch: SlotPatch } {
-  const match = /^(.*?)\s+(\d{1,2})\s*[x×*]\s*(\d{1,4}(?:\s*[-–]\s*\d{1,4})?)(?:\s+(\d+(?:[.,]\d+)?)\s*(?:kg)?)?\s*$/i.exec(text)
+  const match = /^(.*?)\s+(\d{1,2})\s*[x×*]\s*(\d{1,4}(?:\s*[-–]\s*\d{1,4})?)(?:\s+(?:al(?:l')?\s*)?(\d+(?:[.,]\d+)?)\s*(kg|%)?)?\s*$/i.exec(text)
   const target = match && parseTarget(match[3]!)
   const sets = Number(match?.[2])
   if (!match || !target || sets < 1 || sets > 20) return { query: text.trim(), patch: {} }
   const load = match[4] ? parseDecimal(match[4]) : undefined
-  return { query: match[1]!.trim(), patch: { sets, target, ...(load?.ok ? { load: load.value } : {}) } }
+  if (load?.ok && match[5] === '%') {
+    const percent = Math.round(Number(load.value) * 2) / 2
+    return { query: match[1]!.trim(), patch: { sets, target, ...(percent >= 20 && percent <= 120 ? { percent, load: undefined } : {}) } }
+  }
+  return { query: match[1]!.trim(), patch: { sets, target, ...(load?.ok ? { load: load.value, percent: undefined } : {}) } }
 }
 /** Volume settimanale: serie per gruppo muscolare. */
 export function setsByMuscle(days: Days, muscleOf: (exerciseId: string) => string | undefined): [muscle: string, sets: number][] {
@@ -239,7 +243,8 @@ export function mergeTemplate(template: Days, current: Days): Days {
       const here = same ? loads([same]) : anywhere
       for (const slot of day.blocks.flatMap(b => b.slots)) {
         const load = here.get(slot.exerciseId) ?? anywhere.get(slot.exerciseId)
-        if (load !== undefined) slot.load = load
+        // Una percentuale vale per tutti: è il massimale a cambiare da persona a persona.
+        if (load !== undefined && slot.percent === undefined && !slot.test) slot.load = load
       }
     }
   })

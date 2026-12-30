@@ -38,7 +38,7 @@ export const lightenWeek = (days: Day[], week: number, stepOf: (exerciseId: stri
   : { ...d, blocks: d.blocks.map(b => ({ ...b, slots: b.slots.map(({ technique: _, progression: __, ...slot }) => {
       const unit = Math.max(1, toHundredths(stepOf(slot.exerciseId) ?? '2.5'))
       const load = slot.load && Math.floor(toHundredths(slot.load) * 0.9 / unit) * unit
-      return { ...slot, sets: Math.max(1, Math.round(slot.sets * 0.6)), ...(load ? { load: fromHundredths(load) } : {}) }
+      return { ...slot, sets: Math.max(1, Math.round(slot.sets * 0.6)), ...(load ? { load: fromHundredths(load) } : {}), ...(slot.percent ? { percent: Math.max(20, slot.percent - 10) } : {}) }
     }) })) })
 
 export interface Attendance { /** Allenamenti a settimana negli ultimi 14 giorni. */ recent: number, /** Nei 28 giorni precedenti. */ before: number, planned: number | null, slowing: boolean }

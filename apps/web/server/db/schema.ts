@@ -3,7 +3,7 @@ import {
   boolean, date, foreignKey, index, integer, jsonb, numeric, pgTable, primaryKey, text, timestamp, unique, uniqueIndex, uuid,
 } from 'drizzle-orm/pg-core'
 import type { AnyPgColumn } from 'drizzle-orm/pg-core'
-import { LEAD_STATES, PAY_METHODS } from '@buildup/shared'
+import { LEAD_STATES, MAX_SOURCES, PAY_METHODS } from '@buildup/shared'
 import type { Block, Folds, Limits, Pain, Person, PhasePlan, SetExtra, ActivityKind, CheckAnswers, CheckQuestion, Contact, DailyKind, DaySnapshot, HabitGoals, NutritionPlan, ProgramContent, PublicPage, SyncOutcome } from '@buildup/shared'
 
 const at = (name: string) => timestamp(name, { withTimezone: true, mode: 'date' })
@@ -317,6 +317,17 @@ export const progressionDecision = pgTable('progression_decision', {
   accepted: boolean('accepted').notNull(),
   createdAt: createdAt(),
 }, t => [primaryKey({ columns: [t.sessionId, t.slotId] }), clientKey(t)])
+
+/** Massimali del cliente. Se ne aggiunge sempre uno nuovo: lo storico dice quanto è cresciuto. */
+export const clientMax = pgTable('client_max', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  ...clientColumns(),
+  exerciseId: text('exercise_id').notNull(),
+  weightKg: numeric('weight_kg', { precision: 6, scale: 2 }).notNull(),
+  measuredOn: date('measured_on', { mode: 'string' }).notNull(),
+  source: text('source', { enum: MAX_SOURCES }).notNull().default('manual'),
+  createdAt: createdAt(),
+}, t => [clientKey(t), index().on(t.clientId, t.exerciseId, t.createdAt)])
 
 /** Pezzi di scheda da riusare: un riscaldamento, una superserie. */
 export const savedBlock = pgTable('saved_block', {

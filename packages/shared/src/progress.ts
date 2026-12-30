@@ -40,7 +40,7 @@ export function proposeLoads(session: DoneSession, days: Day[]): LoadProposal[] 
     const planned = slot.planned ?? slot.sets
     const sets = session.sets.filter(s => s.slotId === slot.id && s.setIndex < planned)
     // Con un esercizio sostituito o serie saltate il risultato non dice nulla su questo carico.
-    if (!rule || sets.length < planned || sets.some(s => s.exerciseId !== slot.exerciseId || s.weightKg === null)) return []
+    if (!rule || slot.percent !== undefined || slot.test || sets.length < planned || sets.some(s => s.exerciseId !== slot.exerciseId || s.weightKg === null)) return []
     const wanted = rule.when === 'top' ? slot.target.max : slot.target.min
     if (sets.some(s => s.amount < wanted)) return []
     // Arrivato all'obiettivo ma con meno margine del previsto: il peso è già quello giusto.
