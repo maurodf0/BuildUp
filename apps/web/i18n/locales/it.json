@@ -726,7 +726,8 @@
     },
     "unpublished": "{name} vede ancora la versione precedente",
     "days": "Giorni della settimana",
-    "muscle": "Muscolo"
+    "muscle": "Muscolo",
+    "exerciseCount": "Nessun esercizio | 1 esercizio | {n} esercizi"
   },
   "invalid": {
     "sets": "Da 1 a 20",

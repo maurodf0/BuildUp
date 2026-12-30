@@ -318,6 +318,7 @@ test('editor: la striscia porta al giorno, la libreria aggiunge lì, e si vede c
   const strip = page.getByRole('navigation', { name: 'Giorni della settimana' }).getByRole('button')
   await expect(strip).toHaveCount(4)
   await expect(strip.first()).toHaveAttribute('aria-current', 'true')
+  await expect(strip.first()).toContainText(/6 esercizi, circa \d+ min/)
   await page.getByRole('button', { name: 'Pubblica' }).click()
   await expect(page.getByRole('button', { name: 'Pubblicata' })).toBeDisabled()
   await strip.last().click()

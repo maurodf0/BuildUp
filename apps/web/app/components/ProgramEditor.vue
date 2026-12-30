@@ -428,9 +428,9 @@ const shortcuts = computed(() => ([
     <nav v-if="shown.length" ref="strip" :aria-label="t('editor.days')" class="md:sticky md:top-(--bar) z-10 bg-(--ui-bg) border-b border-default">
       <ul class="flex gap-1.5 overflow-x-auto px-4 md:px-6 py-2 [scrollbar-width:thin]">
         <li v-for="(day, di) in shown" :key="day.id" :data-tone="di % 5" class="shrink-0">
-          <button type="button" :aria-current="targetDay === day.id ? 'true' : undefined" class="flex items-center gap-2.5 h-12 pl-3 pr-4 rounded-xl text-left transition-colors duration-100" :class="targetDay === day.id ? 'tone-button text-white' : 'bg-(--ui-bg-muted) text-highlighted hover:bg-(--selected)'" @click="jump(day)">
-            <WorkoutStack small :day="{ blocks: day.blocks.slice(0, 6) }" :done="{}" :lit="true" class="w-9 shrink-0" :class="{ 'text-(--ui-primary)': targetDay !== day.id }" />
-            <span class="leading-tight"><span class="block max-w-44 truncate font-semibold">{{ day.name }}</span><span class="num block text-[0.8125rem]">{{ t('editor.setCount', { n: daySlots(day).reduce((n, s) => n + s.sets, 0) }) }}</span></span>
+          <button type="button" :aria-current="targetDay === day.id ? 'true' : undefined" class="flex items-center gap-2.5 h-12 pl-2 pr-4 rounded-full text-left transition-colors duration-100" :class="targetDay === day.id ? 'tone-button text-white' : 'bg-(--ui-bg-muted) text-highlighted hover:bg-(--selected)'" @click="jump(day)">
+            <span class="num grid place-items-center size-8 shrink-0 rounded-full font-bold" :class="targetDay === day.id ? 'bg-white text-(--tone-deep)' : 'bg-(--tone) text-white'">{{ di + 1 }}</span>
+            <span class="leading-tight"><span class="block max-w-52 truncate font-semibold">{{ day.name }}</span><span class="num block text-[0.8125rem]">{{ t('editor.exerciseCount', daySlots(day).length) }}<template v-if="day.blocks.length">, {{ t('editor.minutes', { n: estimateMinutes(day.blocks) }) }}</template></span></span>
           </button>
         </li>
       </ul>

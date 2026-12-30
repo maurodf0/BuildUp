@@ -101,3 +101,4 @@ Scelte minori, prese senza chiedere conferma. Quelle costose da cambiare sono in
 | 2026-12-30 | Un tocco su Registra durante un altro salvataggio aspetta invece di essere ignorato | Il tocco si perdeva senza avviso; il doppio tocco resta bloccato |
 | 2026-12-30 | Un carico vuoto ha il bordo tratteggiato | Il suggerimento in grigio sembrava un valore già scritto |
 | 2026-12-30 | L'editor dice quando il cliente vede ancora la versione precedente | "Salvato" faceva pensare che le modifiche fossero già arrivate |
+| 2026-12-30 | Nella striscia dei giorni: numero, esercizi e durata al posto della pila di barre | In piccolo la pila sembrava un'icona senza significato |
