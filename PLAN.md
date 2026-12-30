@@ -22,6 +22,10 @@ La demo dell'app mobile passa per prima. Ne consegue questo ordine:
 
 A fine fase: lint, typecheck, test, build e screenshot a 390, 768 e 1440 px nei due temi.
 
+### Tappa successiva: il coach dall'app
+
+Dopo le funzioni in corso e l'aggiornamento del sito, la parte coach dovrà essere comoda sia dal web sia da un'app. Oggi il pannello si apre dal browser del telefono, ma non è un'app. Punto di partenza già pronto: le funzioni di modifica della scheda stanno in `packages/shared` e i fogli per scegliere un esercizio e modificarne serie e carichi sono fatti per una mano sola (`apps/mobile/app/components/ExerciseSheet.vue`, `PlanSlotSheet.vue`): vanno spostati in `packages/ui`. Da decidere: una sola app con due ruoli oppure due app distinte negli store.
+
 ## 2. Fase 1: la demo mobile
 
 Non è un prototipo da buttare: è `apps/mobile` vera, con la scheda di esempio al posto del server.

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { bestEstimate, bestSet, setsPerMuscle, slugify, sourceName } from '@buildup/shared'
+import { addDays, bestEstimate, bestSet, setsPerMuscle, slugify, sourceName, weekRecap } from '@buildup/shared'
 import { useDebounceFn } from '@vueuse/core'
 
 const VIEWS = ['panoramica', 'partenza', 'schede', 'storico', 'progressi', 'abitudini', 'calorie', 'check', 'note'] as const
@@ -96,6 +96,19 @@ async function patch(body: Record<string, unknown>) {
 const saveNote = useDebounceFn(() => { if (note.value !== data.value?.privateNote) void patch({ privateNote: note.value }) }, 800)
 const remove = () => attempt(async () => { await $fetch(`/api/v1/clients/${id}` as string, { method: 'DELETE' }); clearNuxtData('clients'); await navigateTo('/clienti') })
 const writing = ref(false)
+/** Riepilogo pronto da inviare: l'ultima settimana con almeno un allenamento, questa o la scorsa. */
+const weekText = computed(() => {
+  const list = data.value?.sessions ?? []
+  const now = weekRecap(list, Date.now())
+  const recap = now.now.workouts ? now : weekRecap(list, addDays(now.from, -7))
+  const { workouts, sets } = recap.now
+  if (!workouts) return ''
+  const better = recap.better.slice(0, 3).map(b => t('message.week.lift', { name: b.name, from: decimal(b.from), to: decimal(b.to) })).join('; ')
+  return t('message.week.text', {
+    when: t(recap === now ? 'message.week.this' : 'message.week.last'), workouts: t('message.week.workouts', { n: workouts }, workouts), sets: t('message.week.sets', { n: sets }, sets),
+    better: better && t('message.week.better', { list: better }),
+  })
+})
 const tag = ref('')
 function addTag() {
   const value = tag.value.trim().toLowerCase()
@@ -227,6 +240,7 @@ const report = (days: number) => attempt(() => downloadPdf(`/api/v1/clients/${id
 
           <div v-else class="max-w-3xl space-y-12">
             <ClientPackages :data="data" @changed="refresh()" />
+            <ClientReview :data="data" @changed="refresh()" />
             <div class="max-w-2xl space-y-6">
               <div class="grid sm:grid-cols-2 gap-4">
                 <UFormField :label="t('clients.name')"><UInput v-model="name" class="w-full" maxlength="80" @change="name.trim() && patch({ name })" /></UFormField>
@@ -242,6 +256,7 @@ const report = (days: number) => attempt(() => downloadPdf(`/api/v1/clients/${id
                   <UInput v-if="data.tags.length < 10" v-model="tag" maxlength="30" class="w-44" :placeholder="t('client.addTag')" @keydown.enter.prevent="addTag" @blur="addTag" />
                 </div>
               </UFormField>
+              <USwitch :model-value="data.freeWorkouts" :label="t('client.freeWorkouts')" :description="t('client.freeWorkoutsHelp')" @update:model-value="v => patch({ freeWorkouts: v })" />
               <UFormField :label="t('client.privateNote')" :help="t('client.privateHelp')"><UTextarea v-model="note" autoresize :rows="8" class="w-full" maxlength="10000" @update:model-value="noteState = 'saving'; saveNote()" /></UFormField>
               <SaveStatus :state="noteState" :label="t(`save.${noteState}`)" />
             </div>
@@ -251,7 +266,7 @@ const report = (days: number) => attempt(() => downloadPdf(`/api/v1/clients/${id
     </div>
 
     <template v-if="data">
-      <MessageDialog v-model:open="writing" :name="data.name" :phone="data.phone" :kinds="['idle', 'well', 'check', 'renew']" />
+      <MessageDialog v-model:open="writing" :name="data.name" :phone="data.phone" :kinds="[...weekText ? ['week'] : [], 'idle', 'well', 'check', 'renew']" :texts="weekText ? { week: weekText } : undefined" />
       <InviteDialog v-model:open="inviting" :client-id="id" :name="data.name" />
       <NewProgramDialog v-model:open="programming" :client="data" :previous="data.programs" />
       <ConfirmDialog v-model:open="deleting" :title="t('client.deleteTitle', { name: data.name })" :text="t('client.deleteText')" :action="t('client.deleteAction')" @confirm="remove" />

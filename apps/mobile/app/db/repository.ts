@@ -1,6 +1,7 @@
 import { addedBlock, bestSet, compareBest, daySlots, daySnapshotSchema, newId, nextDay, programContentSchema, snapshotDay, syncOperationSchema, withExercise, withoutSlot, withSets } from '@buildup/shared'
-import type { CheckAnswers, Day, DaySnapshot, Exercise, LoggedSet, Pain, ProgramContent, RestTimer, SetExtra, SyncOperation, SyncOutcome } from '@buildup/shared'
+import type { CheckAnswers, Day, DaySnapshot, Exercise, LoggedSet, Pain, ProgramContent, RestTimer, SetExtra, SyncOperation, SyncOutcome, WeekSession } from '@buildup/shared'
 import type { SqlDriver, Statement } from './driver'
+import { extrasOf } from './remote'
 import type { RemoteCheck, RemoteState } from './remote'
 
 export interface SessionSummary { id: string, dayId: string, snapshot: DaySnapshot, startedAt: number, endedAt: number | null, status: string }
@@ -467,8 +468,7 @@ export function createRepository(db: SqlDriver) {
       }
       statements.push({ sql: 'DELETE FROM remote_check' })
       for (const c of state.checks) statements.push({ sql: 'INSERT INTO remote_check (id, data) VALUES (?, ?)', params: [c.id, JSON.stringify(c)] })
-      const { coach, brand, contact, measurements, activities, nutrition, consents, photosAvailable, habits, daily, muscles, pack, notify, pushAvailable, noticesAvailable, person, phases, pains, folds, solo, freeWorkouts, library } = state
-      statements.push(metaStatement('remote', JSON.stringify({ coach, brand, contact, measurements, activities, nutrition, consents, photosAvailable, habits, daily, muscles, pack, notify, pushAvailable, noticesAvailable, person, phases, pains, folds, solo, freeWorkouts, library })), metaStatement('syncedAt', String(Date.now())))
+      statements.push(metaStatement('remote', JSON.stringify(extrasOf(state))), metaStatement('syncedAt', String(Date.now())))
       await db.transaction(statements)
     },
 
@@ -514,6 +514,14 @@ export function createRepository(db: SqlDriver) {
       return [...lifts.values()].sort((a, b) => b.points.length - a.points.length || a.name.localeCompare(b.name))
     },
     /** Tutte le serie degli allenamenti conclusi, per volume e massimale stimato. */
+    /** Allenamenti conclusi con durata e nomi degli esercizi, per il riepilogo della settimana. */
+    async recapSessions(): Promise<WeekSession[]> {
+      const rows = await db.query<{ id: string, started_at: number, ended_at: number | null, snapshot: string }>(
+        `SELECT id, started_at, ended_at, snapshot FROM workout_session WHERE status = 'completed' ORDER BY started_at`)
+      const sets = Map.groupBy(await db.query<SetRow>(`SELECT ${SET_COLUMNS} FROM set_log s WHERE s.deleted_at IS NULL`), s => s.session_id)
+      return rows.map(r => ({ startedAt: r.started_at, endedAt: r.ended_at, status: 'completed', snapshot: JSON.parse(r.snapshot) as DaySnapshot, sets: (sets.get(r.id) ?? []).map(toSet) }))
+    },
+
     async doneSets(from = 0): Promise<{ startedAt: number, status: string, sets: LoggedSet[] }[]> {
       const rows = await db.query<SetRow & { started_at: number }>(
         `SELECT ${SET_COLUMNS}, w.started_at FROM set_log s JOIN workout_session w ON w.id = s.session_id

@@ -47,7 +47,8 @@ const loading = ref(false)
 const pain = ref(false)
 const picking = ref(false)
 async function addPicked(exercises: Exercise[]) {
-  if (!await store.addExercises(exercises)) return
+  // Il secondo tocco arriva quando il foglio si sta già chiudendo: non deve aggiungere di nuovo.
+  if (!picking.value || !await store.addExercises(exercises)) return
   picking.value = false
   sheet.value = null
 }

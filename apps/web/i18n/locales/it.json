@@ -205,7 +205,9 @@
     "videoText": "Video di {name}, {when}",
     "more": "Un'altra | Altre {n}",
     "moreOf": "Altre {n} di {name}",
-    "checks": "Check da leggere"
+    "checks": "Check da leggere",
+    "reviewText": "Ha scritto una recensione, {when}",
+    "read": "Leggi"
   },
   "clients": {
     "add": "Nuovo cliente",
@@ -235,7 +237,8 @@
       "idle": "In pausa",
       "waiting": "Da invitare",
       "archived": "In archivio"
-    }
+    },
+    "import": "Importa"
   },
   "inviteDialog": {
     "title": "Invita {name}",
@@ -325,7 +328,9 @@
     "programs": "Schede",
     "photoBefore": "Prima",
     "photoAfter": "Dopo",
-    "photoCompare": "Confronta le foto"
+    "photoCompare": "Confronta le foto",
+    "freeWorkouts": "Può allenarsi fuori scheda",
+    "freeWorkoutsHelp": "Nell'app può aggiungere serie, esercizi o un allenamento libero. La scheda non cambia e qui lo vedi segnalato."
   },
   "pose": {
     "front": "Fronte",
@@ -699,8 +704,9 @@
     "browseText": "Un tocco aggiunge l'esercizio al giorno scelto.",
     "side": "Pannello laterale",
     "sides": {
-      "library": "Aggiungi",
-      "details": "Dettagli"
+      "library": "Esercizi",
+      "details": "Dettagli",
+      "blocks": "Blocchi"
     },
     "into": "Aggiungi a",
     "searchLibrary": "Cerca un esercizio",
@@ -950,7 +956,9 @@
     "variedSeconds": "{sets}: {list} secondi",
     "extra": "Dopo la serie {n}: {sets}",
     "effort": "Ripetizioni di riserva: {list}",
-    "pain": "Fastidio: {area}, {level}"
+    "pain": "Fastidio: {area}, {level}",
+    "free": "Fuori scheda",
+    "extraSets": "Una serie in più del previsto | {n} serie in più del previsto"
   },
   "message": {
     "title": "Scrivi a {name}",
@@ -987,6 +995,16 @@
     "renew": {
       "label": "Rinnovo",
       "text": "Ciao [nome], il tuo percorso sta per finire. Ti va se ci sentiamo per vedere i risultati e decidere come proseguire?"
+    },
+    "week": {
+      "label": "La settimana",
+      "text": "Ciao [nome], {when} hai fatto {workouts} e {sets}.{better} Se qualcosa non ti torna scrivimi pure.",
+      "this": "questa settimana",
+      "last": "la settimana scorsa",
+      "workouts": "{n} allenamento | {n} allenamenti",
+      "sets": "{n} serie | {n} serie",
+      "better": " Sei cresciuto in {list}.",
+      "lift": "{name}: da {from} a {to} kg"
     }
   },
   "growth": {
@@ -1361,5 +1379,89 @@
     "action": "Applica | Applica a un cliente | Applica a {n} clienti",
     "done": "Scheda aggiornata | Scheda pronta per un cliente | Schede pronte per {n} clienti",
     "published": "Scheda pubblicata | Scheda pubblicata per un cliente | Schede pubblicate per {n} clienti"
+  },
+  "import": {
+    "title": "Importa clienti",
+    "text": "Da Excel, Google Fogli o un altro programma. Prima di aggiungere qualcuno vedi cosa abbiamo capito.",
+    "file": "Scegli un file",
+    "fileHelp": "Excel (.xlsx) o CSV. Puoi anche trascinarlo qui.",
+    "paste": "Oppure incolla le righe copiate",
+    "placeholder": "Nome\tTelefono\tObiettivo\nGiulia Rossi\t333 1234567\tForza",
+    "privacy": "Leggiamo nome, telefono, obiettivo, etichette, scadenza e note. Se nel foglio ci sono dati sulla salute, toglili prima: al cliente non è ancora stato chiesto il consenso.",
+    "unreadable": "Non riusciamo a leggere questo file. Salvalo come .xlsx o .csv e riprova.",
+    "preview": "Anteprima",
+    "previewText": "Le colonne si riconoscono dal titolo, in qualsiasi ordine. Senza titoli, la prima colonna è il nome.",
+    "found": "Nessun cliente nuovo | {n} cliente da aggiungere | {n} clienti da aggiungere",
+    "ignored": "Colonne che non usiamo: {list}.",
+    "limit": "Ne aggiungiamo {n} alla volta. Ripeti l'importazione per gli altri.",
+    "noName": "Riga senza nome",
+    "until": "fino al {date}",
+    "problem": {
+      "name": "Manca il nome: questa riga si salta.",
+      "duplicate": "C'è già: non lo aggiungiamo di nuovo.",
+      "phone": "Telefono non riconosciuto: {value}",
+      "date": "Data non riconosciuta: {value}"
+    },
+    "action": "Aggiungi {n} cliente | Aggiungi {n} clienti",
+    "done": "Nessun cliente aggiunto | {n} cliente aggiunto. Ora puoi invitarlo. | {n} clienti aggiunti. Ora puoi invitarli."
+  },
+  "blocks": {
+    "emptyTitle": "Ancora nessun blocco",
+    "emptyText": "Nella scheda seleziona un riscaldamento o una superserie e premi il segnalibro: lo ritrovi qui per ogni cliente.",
+    "save": "Salva come blocco",
+    "saveText": "Si salvano esercizi, serie, ripetizioni e recuperi. I carichi no: ogni cliente ha i suoi.",
+    "name": "Nome del blocco",
+    "nameHint": "Per esempio: Riscaldamento spalle",
+    "saved": "Blocco salvato",
+    "remove": "Elimina il blocco {name}",
+    "removeTitle": "Eliminare {name}?",
+    "removeText": "Le schede che lo contengono non cambiano.",
+    "removeAction": "Elimina"
+  },
+  "steps": {
+    "title": "I primi passi",
+    "progress": "{done} di {total}",
+    "isDone": "fatto",
+    "hide": "Nascondi i primi passi",
+    "client": {
+      "title": "Aggiungi un cliente",
+      "text": "Bastano un nome e, se vuoi, un obiettivo. Puoi iniziare con te stesso, per provare.",
+      "action": "Aggiungi"
+    },
+    "program": {
+      "title": "Prepara la sua scheda",
+      "text": "Parti da un modello, incolla una scheda che hai già o scrivila da zero.",
+      "action": "Prepara"
+    },
+    "publish": {
+      "title": "Pubblicala",
+      "text": "Da quel momento è pronta per l'app. Finché non pubblichi, la vedi solo tu.",
+      "action": "Apri la scheda"
+    },
+    "invite": {
+      "title": "Invita il cliente",
+      "text": "Un link o un QR: installa l'app, entra e trova l'allenamento.",
+      "action": "Invita"
+    }
+  },
+  "review": {
+    "title": "Recensione",
+    "askText": "Il cliente la scrive dall'app e dà il consenso a pubblicarla. Poi decidi tu se mostrarla sulla tua pagina.",
+    "notJoined": "Potrai chiederla quando il cliente sarà entrato nell'app.",
+    "ask": "Chiedi una recensione",
+    "waiting": "Chiesta {when}. Il cliente non l'ha ancora scritta.",
+    "cancel": "Annulla la richiesta",
+    "published": "È visibile sulla tua pagina pubblica.",
+    "pending": "La vedi solo tu. Se la pubblichi compare sulla tua pagina.",
+    "publish": "Pubblica",
+    "hide": "Togli dalla pagina",
+    "discard": "Elimina",
+    "discardTitle": "Eliminare questa recensione?",
+    "discardText": "Il testo si cancella anche dall'app del cliente.",
+    "pageTitle": "Recensioni",
+    "pageEmpty": "Chiedile dalla pagina di un cliente, in Accordi e note. Qui trovi quelle arrivate.",
+    "open": "Apri",
+    "isPublished": "Pubblicata",
+    "toRead": "Da approvare"
   }
 }

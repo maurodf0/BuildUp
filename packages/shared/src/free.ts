@@ -43,3 +43,6 @@ export const canRemove = (snapshot: DaySnapshot, slotId: string): boolean => {
   return slots.length > 1 && !!slots.find(s => s.id === slotId)?.added
 }
 export const withoutSlot = (snapshot: DaySnapshot, slotId: string): DaySnapshot => canRemove(snapshot, slotId) ? change(snapshot, slotId, () => null) : snapshot
+
+/** Serie che la scheda chiedeva davvero: ciò che si aggiunge da sé non è mai "mancante". */
+export const plannedSets = (slot: Slot): number => slot.added ? 0 : slot.planned ?? slot.sets

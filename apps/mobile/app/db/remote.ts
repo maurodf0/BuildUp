@@ -48,6 +48,10 @@ export const remoteStateSchema = z.object({
   /** Può andare fuori scheda: lo decide il coach. */
   freeWorkouts: z.boolean().default(true).catch(true),
   library: z.array(exerciseSchema).default([]).catch([]),
+  /** Presente solo se il coach l'ha chiesta. */
+  review: z.object({ text: z.string().nullable(), shownName: z.string().nullable(), sent: z.boolean(), published: z.boolean() }).nullable().default(null).catch(null),
 })
 export type RemoteState = z.infer<typeof remoteStateSchema>
-export type RemoteExtras = Pick<RemoteState, 'coach' | 'brand' | 'contact' | 'measurements' | 'activities' | 'nutrition' | 'consents' | 'photosAvailable' | 'habits' | 'daily' | 'muscles' | 'pack' | 'notify' | 'pushAvailable' | 'noticesAvailable' | 'person' | 'phases' | 'pains' | 'folds' | 'solo' | 'freeWorkouts' | 'library'>
+/** Ciò che non ha una tabella sul telefono: si conserva insieme, così un campo nuovo non si può dimenticare. */
+export type RemoteExtras = Omit<RemoteState, 'program' | 'programs' | 'sessions' | 'checks'>
+export const extrasOf = ({ program: _, programs: __, sessions: ___, checks: ____, ...extras }: RemoteState): RemoteExtras => extras

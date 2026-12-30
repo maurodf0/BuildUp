@@ -37,10 +37,11 @@ const dot: Record<State, string> = { active: 'i-lucide-circle-check', idle: 'i-l
 
 <template>
   <div class="px-5 md:px-8 xl:px-12 pb-12 max-w-7xl">
-    <PageHead :title="t('nav.clients')"><UButton icon="i-lucide-user-round-plus" @click="creating = true">{{ t('clients.add') }}</UButton></PageHead>
+    <PageHead :title="t('nav.clients')"><UButton to="/clienti/importa" variant="ghost" color="neutral" icon="i-lucide-file-spreadsheet">{{ t('clients.import') }}</UButton><UButton icon="i-lucide-user-round-plus" @click="creating = true">{{ t('clients.add') }}</UButton></PageHead>
     <PageState :pending="status === 'pending'" :error="error" :has-data="data.length > 0 || status === 'success'" @retry="refresh()">
       <EmptyState v-if="!data.length" :title="t('clients.emptyTitle')" :text="t('clients.emptyText')">
         <UButton icon="i-lucide-user-round-plus" @click="creating = true">{{ t('clients.add') }}</UButton>
+        <UButton to="/clienti/importa" variant="soft" icon="i-lucide-file-spreadsheet">{{ t('import.title') }}</UButton>
       </EmptyState>
       <template v-else>
         <div class="flex flex-wrap items-center gap-x-5 gap-y-3 mb-4">

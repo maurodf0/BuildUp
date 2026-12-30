@@ -2,18 +2,19 @@
 import { fillMessage, whatsappLink } from '@buildup/shared'
 
 /** Messaggi pronti: si sceglie, si ritocca e si invia dal proprio telefono o dalla propria posta. BUILDUP non invia nulla. */
-const props = defineProps<{ name: string, phone: string, email?: string, kinds: string[] }>()
+const props = defineProps<{ name: string, phone: string, email?: string, kinds: string[], /** Testi già scritti con i dati del cliente. */ texts?: Record<string, string> | undefined }>()
 const open = defineModel<boolean>('open', { required: true })
 const emit = defineEmits<{ sent: [] }>()
 const { t } = useI18n()
 const { me } = useMe()
 const kind = ref(props.kinds[0]!)
+watch(open, (v) => { if (v) kind.value = props.kinds[0]! })
 const text = ref('')
 const copied = ref(false)
 watch([open, kind], () => {
   if (!open.value) return
   copied.value = false
-  text.value = fillMessage(t(`message.${kind.value}.text`), { nome: props.name.split(' ')[0]!, coach: me.value?.coach?.name ?? '' })
+  text.value = fillMessage(props.texts?.[kind.value] ?? t(`message.${kind.value}.text`), { nome: props.name.split(' ')[0]!, coach: me.value?.coach?.name ?? '' })
 }, { immediate: true })
 const whatsapp = computed(() => whatsappLink(props.phone, text.value))
 const mail = computed(() => props.email && `mailto:${props.email}?subject=${encodeURIComponent(me.value?.coach?.name ?? '')}&body=${encodeURIComponent(text.value)}`)

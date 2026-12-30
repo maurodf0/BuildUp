@@ -1,10 +1,14 @@
 <script setup lang="ts">
-import { rhythm } from '@buildup/shared'
+import { plannedSets, rhythm } from '@buildup/shared'
 import { NuxtLink } from '#components'
+import { useLocalStorage } from '@vueuse/core'
 import type { Area, Day, PhaseKind } from '@buildup/shared'
+import type { Steps } from '~/components/FirstSteps.vue'
 
 interface Person { id: string, name: string }
 interface Today {
+  steps: Steps
+  reviews: (Person & { sentAt: string })[]
   clients: number
   waiting: Person[]
   idle: (Person & { lastWorkoutAt: string | null })[]
@@ -52,6 +56,7 @@ const tasks = computed<Task[]>(() => {
     ...d.requests.map(r => ({ key: r.id, id: r.id, name: r.name, kind: 'reply' as const, icon: 'i-lucide-mail', text: r.state === 'new' ? t('today.wrote', { when: relative(r.createdAt) }) : t('growth.recall', { when: relative(r.nextOn!) }), to: `/crescita?richiesta=${r.id}`, action: 'reply' })),
     ...d.checks.map(c => ({ key: c.id, id: c.clientId, name: c.name, kind: 'reply' as const, icon: 'i-lucide-clipboard-check', text: `${c.title}, ${relative(c.submittedAt)}`, to: `/clienti/${c.clientId}?vista=check`, action: 'reply' })),
     ...d.videos.map(x => ({ key: x.id, id: x.clientId, name: x.name, kind: 'reply' as const, icon: 'i-lucide-video', text: t('today.videoText', { name: x.exercise, when: relative(x.createdAt) }), to: `/clienti/${x.clientId}?vista=check`, action: 'watch' })),
+    ...d.reviews.map(r => ({ key: `recensione-${r.id}`, id: r.id, name: r.name, kind: 'reply' as const, icon: 'i-lucide-quote', text: t('today.reviewText', { when: relative(r.sentAt) }), to: `/clienti/${r.id}?vista=note`, action: 'read' })),
     ...d.increases.map(x => ({ key: `carichi-${x.id}`, id: x.id, name: x.name, kind: 'loads' as const, icon: 'i-lucide-trending-up', text: t('today.increaseCount', { n: x.count }, x.count), to: `/clienti/${x.id}`, action: 'confirm' })),
     ...d.idle.map(p => ({ key: `fermo-${p.id}`, id: p.id, name: p.name, kind: 'contact' as const, icon: 'i-lucide-moon', text: p.lastWorkoutAt ? t('today.lastWorkout', { when: relative(p.lastWorkoutAt) }) : t('today.neverTrained'), to: `/clienti/${p.id}`, action: 'open' })),
     ...d.slowing.map(p => ({ key: `rallenta-${p.id}`, id: p.id, name: p.name, kind: 'contact' as const, icon: 'i-lucide-trending-down', text: t('today.slowingText', { recent: number(p.recent), before: number(p.before) }), to: `/clienti/${p.id}`, action: 'open' })),
@@ -69,8 +74,11 @@ const groups = computed(() => [...Map.groupBy(tasks.value.filter(x => !kind.valu
 const SHORT = 4
 const open = ref(new Set<string>())
 const isPerson = (id: string) => !data.value?.requests.some(r => r.id === id)
-const total = (s: Today['trained'][number]) => s.day.blocks.flatMap(b => b.slots).reduce((n, x) => n + x.sets, 0)
 const count = (s: Today['trained'][number]) => Object.values(s.done).reduce((n, x) => n + x, 0)
+const total = (s: Today['trained'][number]) => Math.max(count(s), s.day.blocks.flatMap(b => b.slots).reduce((n, x) => n + plannedSets(x), 0))
+/* Primi passi: spariscono quando sono finiti, o quando il coach li nasconde. */
+const hidden = useLocalStorage('buildup-steps-hidden', '')
+const showSteps = computed(() => { const s = data.value?.steps; return !!s && !(s.client && s.program && s.published && s.invited) && (!s.client || !hidden.value) })
 const row = 'group flex items-center gap-3 min-h-11 py-1.5 -mx-3 px-3 rounded-xl hover:bg-muted transition-colors duration-100'
 </script>
 
@@ -92,11 +100,8 @@ const row = 'group flex items-center gap-3 min-h-11 py-1.5 -mx-3 px-3 rounded-xl
     <div class="px-5 md:px-8 xl:px-12 -mt-4 pb-12">
       <PageState :pending="status === 'pending'" :error="error" :has-data="!!data" @retry="refresh()">
         <template v-if="data">
-          <EmptyState v-if="data.clients === 0 && !data.requests.length" :title="t('today.emptyTitle')" :text="t('today.emptyText')">
-            <UButton to="/clienti?nuovo=1" icon="i-lucide-user-round-plus">{{ t('clients.add') }}</UButton>
-            <UButton to="/schede" variant="outline" color="neutral">{{ t('today.seeTemplates') }}</UButton>
-          </EmptyState>
-          <div v-else class="grid grid-cols-[minmax(0,1fr)] gap-x-16 gap-y-12 xl:grid-cols-[minmax(0,1fr)_25rem]">
+          <FirstSteps v-if="showSteps" :steps="data.steps" class="pt-8" @hide="hidden = '1'" />
+          <div v-if="data.clients > 0 || data.requests.length" class="grid grid-cols-[minmax(0,1fr)] gap-x-16 gap-y-12 xl:grid-cols-[minmax(0,1fr)_25rem]">
             <section aria-labelledby="todo">
               <h2 id="todo" class="sr-only">{{ t('today.todoTitle') }}</h2>
               <p v-if="!tasks.length" class="flex items-center gap-2 py-3 text-lg font-medium text-highlighted"><UIcon name="i-lucide-circle-check" class="size-6 text-(--done)" />{{ t('today.allDone') }}</p>

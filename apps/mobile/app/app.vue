@@ -26,6 +26,7 @@ async function open() {
     }
     state.value = 'ready'
     void sync.run(true)
+    void useReminder().refresh().catch(() => undefined)
   }
   catch {
     state.value = 'failed'

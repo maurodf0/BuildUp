@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { bestSet, checkTrends, daySlots, lastChange, packageState, splitOddWeights, trainingBetween, weekly, workoutMinutes } from '@buildup/shared'
+import { bestSet, checkTrends, daySlots, lastChange, packageState, plannedSets, splitOddWeights, trainingBetween, weekly, workoutMinutes } from '@buildup/shared'
 
 const props = defineProps<{ data: ClientDetail, lifts: ClientLift[] }>()
 defineEmits<{ program: [] }>()
@@ -20,7 +20,7 @@ const target = computed(() => props.data.nutrition.find(n => n.until === null))
 const bars = computed(() => weekly(props.data.sessions.filter(s => s.status === 'completed').map(s => ({ at: s.startedAt, value: 1 })), 12))
 const current = computed(() => props.data.programs[0])
 const last = computed(() => props.data.sessions[0])
-const planned = computed(() => last.value ? daySlots(last.value.snapshot.day).reduce((n, x) => n + x.sets, 0) : 0)
+const planned = computed(() => last.value ? Math.max(last.value.sets.length, daySlots(last.value.snapshot.day).reduce((n, x) => n + plannedSets(x), 0)) : 0)
 /** La serie migliore di ogni esercizio, nell'ordine in cui è stato fatto. */
 const lifted = computed(() => [...Map.groupBy([...last.value?.sets ?? []].sort((a, b) => a.performedAt - b.performedAt), x => x.exerciseId)].map(([id, sets]) => ({ id, name: last.value!.snapshot.exercises.find(e => e.id === id)?.name ?? '', best: bestSet(sets)! })))
 

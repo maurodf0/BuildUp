@@ -152,12 +152,12 @@ export const useWorkoutStore = defineStore('workout', () => {
     if (loaded.timer && loaded.timer.endsAt > Date.now()) void alert.schedule(loaded.timer.endsAt).catch(() => undefined)
   }
 
-  async function begin(open: (db: Repository) => Promise<string>): Promise<boolean> {
+  const begin = (open: (db: Repository) => Promise<string>) => once(async () => {
     let id: string | undefined
     const ok = await write(async (db) => { id = await open(db) })
     if (ok) await resume(id!)
     return ok
-  }
+  })
   async function start(): Promise<boolean> {
     const plan = today.value
     if (!plan?.programVersionId) return false
@@ -166,9 +166,10 @@ export const useWorkoutStore = defineStore('workout', () => {
 
   /* Fuori scheda. La scheda non cambia mai: cambia solo la copia del giorno di questo allenamento. */
   const account = useAccountStore()
+  const reminder = useReminder()
   const mayAdd = computed(() => account.mode !== 'account' || account.extras?.freeWorkouts !== false)
   const startFree = (exercises: Exercise[]) => begin(db => db.startFree(freeSnapshot(nuxt.$i18n.t('free.name'), exercises), Date.now()))
-  async function addExercises(exercises: Exercise[]): Promise<boolean> {
+  const addExercises = (exercises: Exercise[]) => once(async () => {
     if (!session.value || !exercises.length) return false
     const { startedAt } = session.value
     const db = await repo()
@@ -176,7 +177,7 @@ export const useWorkoutStore = defineStore('workout', () => {
     if (!await write(db => db.addExercises(session.value!.id, exercises, Date.now()))) return false
     edit(null)
     return true
-  }
+  })
   /** Serie che si possono togliere: solo quelle in più e non ancora registrate. */
   const spare = computed(() => !!slot.value && slot.value.sets > Math.max(slot.value.added ? 1 : slot.value.planned ?? slot.value.sets, (setsOf(slot.value.id).at(-1)?.setIndex ?? -1) + 1))
   const removable = computed(() => !!slot.value && canRemove(session.value!.snapshot, slot.value.id) && !setsOf(slot.value.id).length)
@@ -323,6 +324,7 @@ export const useWorkoutStore = defineStore('workout', () => {
     await alert.cancel().catch(() => undefined)
     session.value = null
     await loadToday()
+    void reminder.refresh().catch(() => undefined)
     return status === 'completed' ? current.id : ''
   }
 

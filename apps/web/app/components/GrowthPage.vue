@@ -47,6 +47,7 @@ async function image(kind: 'story' | 'post') {
   }
   catch (e) { show(e) }
 }
+const { data: reviews } = useFetch<{ clientId: string, text: string, shownName: string, publishedAt: string | null }[]>('/api/v1/reviews', { key: 'reviews', default: () => [] })
 </script>
 
 <template>
@@ -73,6 +74,12 @@ async function image(kind: 'story' | 'post') {
           <template v-else><UButton :loading="busy" :disabled="!!issue" icon="i-lucide-globe" @click="save(true)">{{ t('page.publish') }}</UButton><UButton type="submit" variant="soft" :disabled="!dirty || !!issue || busy">{{ t('page.saveDraft') }}</UButton></template>
         </div>
       </form>
+
+      <section class="border-t border-default pt-8" aria-labelledby="reviews">
+        <h2 id="reviews" class="text-lg font-semibold text-highlighted">{{ t('review.pageTitle') }}</h2>
+        <p v-if="!reviews.length" class="mt-1 max-w-prose text-muted">{{ t('review.pageEmpty') }}</p>
+        <ul v-else class="mt-2"><li v-for="r in reviews" :key="r.clientId"><NuxtLink :to="`/clienti/${r.clientId}?vista=note`" class="flex flex-wrap items-baseline gap-x-5 gap-y-1 border-t border-default py-3 -mx-3 px-3 rounded-xl hover:bg-muted"><span class="flex-1 basis-64 text-highlighted line-clamp-2">{{ r.text }}</span><span class="font-medium">{{ r.shownName }}</span><span class="w-28 text-right text-sm" :class="r.publishedAt ? 'text-(--done)' : 'font-semibold text-(--selected-text)'">{{ t(r.publishedAt ? 'review.isPublished' : 'review.toRead') }}</span></NuxtLink></li></ul>
+      </section>
 
       <section v-if="profile.page?.published" class="border-t border-default pt-8">
         <h2 class="text-lg font-semibold text-highlighted">{{ t('page.share') }}</h2>

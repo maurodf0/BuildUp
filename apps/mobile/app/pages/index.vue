@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { phaseOn, rhythm, weekStart } from '@buildup/shared'
+import { addDays, phaseOn, rhythm, weekStart } from '@buildup/shared'
 import type { Day, Exercise } from '@buildup/shared'
 
 const store = useWorkoutStore()
@@ -43,7 +43,7 @@ async function begin() {
   }
 }
 const beginPlanned = () => { pending = undefined; return begin() }
-const beginFree = (exercises: Exercise[]) => { pending = exercises; return begin() }
+const beginFree = (exercises: Exercise[]) => { if (!picking.value) return; pending = exercises; return begin() }
 
 async function enableAndBegin() {
   await alert.request().catch(() => undefined)
@@ -57,6 +57,8 @@ const times = shallowRef<number[]>([])
 watch(() => [store.today, sync.syncedAt], async () => { times.value = await (await $database()).completedAt(weekStart(Date.now())) }, { immediate: true })
 const days = computed(() => rhythm(times.value, 1)[0]!)
 const trained = computed(() => times.value.length)
+/** Finché non ci si allena, la settimana interessante è quella appena finita. */
+const lastWeek = computed(() => !trained.value && !!today.value.last && today.value.last.startedAt >= addDays(weekStart(Date.now()), -7))
 
 const habits = useHabitsStore()
 const tracked = computed(() => account.mode === 'account' ? habits.items.filter(i => i.goal || i.value !== null) : [])
@@ -92,11 +94,13 @@ const { brand } = useBrand()
       </PageField>
       <main class="flex-1 w-full mx-auto max-w-xl px-5 pb-8">
         <NuxtLink v-if="account.mode === 'account' && !account.solo && account.extras && !account.extras.person" to="/partenza" class="mb-7 flex items-center gap-4 min-h-18 px-4 py-2 rounded-3xl bg-(--selected) text-(--selected-text) active:brightness-95"><UIcon name="i-lucide-clipboard-list" class="size-6 shrink-0" /><span class="flex-1"><span class="block text-lg font-semibold">{{ $t('person.prompt') }}</span><span class="block text-sm">{{ $t('person.promptText') }}</span></span><UIcon name="i-lucide-chevron-right" class="size-5 shrink-0" /></NuxtLink>
+        <NuxtLink v-if="account.extras?.review && !account.extras.review.sent" to="/recensione" class="mb-7 flex items-center gap-4 min-h-18 px-4 py-2 rounded-3xl bg-(--selected) text-(--selected-text) active:brightness-95"><UIcon name="i-lucide-quote" class="size-6 shrink-0" /><span class="flex-1"><span class="block text-lg font-semibold">{{ $t('review.ask', { coach: account.extras.coach }) }}</span><span class="block text-sm">{{ $t('review.askText') }}</span></span><UIcon name="i-lucide-chevron-right" class="size-5 shrink-0" /></NuxtLink>
         <section class="mb-7" aria-labelledby="week">
           <div class="mb-2.5 flex items-baseline justify-between gap-3"><h2 id="week" class="font-semibold text-highlighted">{{ $t('today.thisWeek') }}</h2><p class="text-muted">{{ $t('today.workouts', { n: trained }, trained) }}</p></div>
           <ol class="grid grid-cols-7 gap-1.5" aria-hidden="true">
             <li v-for="d in days" :key="d.at" class="h-13 rounded-2xl grid place-items-center text-sm font-semibold uppercase" :class="d.count ? 'tone-button text-white' : d.state === 'today' ? 'ring-2 ring-inset ring-primary text-highlighted' : d.state === 'past' ? 'bg-muted text-toned' : 'bg-muted/50 text-muted'"><UIcon v-if="d.count" name="i-lucide-check" class="size-5" /><template v-else>{{ format.weekday(d.at) }}</template></li>
           </ol>
+          <NuxtLink :to="lastWeek ? '/settimana?scorsa' : '/settimana'" class="mt-1 -mb-3 inline-flex items-center gap-1 min-h-12 font-medium text-(--selected-text)">{{ $t(lastWeek ? 'recapWeek.link' : 'recapWeek.title') }}<UIcon name="i-lucide-chevron-right" class="size-4" /></NuxtLink>
         </section>
 
         <h2 class="sr-only">{{ $t('today.exercises') }}</h2>

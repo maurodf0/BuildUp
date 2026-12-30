@@ -40,7 +40,7 @@ test('dall\'iscrizione alla scheda pubblicata, solo dall\'interfaccia', async ({
   await page.getByLabel('Password').fill(PASSWORD)
   await page.getByRole('button', { name: 'Crea account' }).first().click()
   await page.getByRole('button', { name: 'Inizia' }).click()
-  await page.getByRole('main').getByRole('link', { name: 'Nuovo cliente' }).click()
+  await page.getByRole('main').getByRole('link', { name: 'Aggiungi', exact: true }).click()
   await page.getByLabel('Nome', { exact: true }).fill('Davide Sala')
   await page.getByRole('button', { name: 'Aggiungi', exact: true }).click()
   await expect(page.getByRole('img', { name: 'Codice QR dell\'invito' })).toBeVisible()

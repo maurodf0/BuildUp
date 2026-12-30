@@ -5,6 +5,7 @@ import {
 } from '@buildup/shared'
 import { useElementSize } from '@vueuse/core'
 import type { Block, Day, Days, Slot, SlotPatch } from '@buildup/shared'
+import type { SavedBlock } from './BlockPicker.vue'
 
 const props = defineProps<{ program: ProgramData }>()
 const emit = defineEmits<{ reload: [] }>()
@@ -115,7 +116,7 @@ function add(day: Day, exercise: LibraryExercise, value: SlotPatch) {
   change(added.days)
 }
 /* Aggiunta con un tocco, dalla libreria accanto. Va nel giorno su cui si stava lavorando. */
-const side = ref<'library' | 'details'>('library')
+const side = ref<'library' | 'blocks' | 'details'>('library')
 const browsing = ref(false)
 const lastDay = ref<string>()
 const targetDay = computed({ get: () => (shown.value.find(d => d.id === lastDay.value) ?? shown.value.find(d => !d.blocks.length) ?? shown.value[0])?.id, set: (v) => { lastDay.value = v } })
@@ -130,6 +131,25 @@ function addFromLibrary(exercise: LibraryExercise) {
   const added = addSlot(days.value, day.id, exercise.id)
   change(added.days)
   void nextTick(() => grid.value?.querySelector(`[data-row="${added.slotId}"]`)?.scrollIntoView({ block: 'nearest' }))
+}
+/* Blocchi pronti */
+const { data: savedBlocks, refresh: refreshBlocks } = useFetch<SavedBlock[]>('/api/v1/blocks', { key: 'blocks', default: () => [] })
+const blockName = ref('')
+const naming = ref(false)
+const nameOf = (exerciseId: string) => byId.value.get(exerciseId)?.name ?? t('editor.unknown')
+const saveBlock = () => attempt(async () => {
+  await $fetch('/api/v1/blocks', { method: 'POST', body: { name: blockName.value.trim(), blocks: pickBlocks(days.value, selection()) } })
+  await refreshBlocks()
+  naming.value = false
+  selected.value = new Set()
+  toast.add({ title: t('blocks.saved'), icon: 'i-lucide-bookmark-check' })
+})
+const removeBlock = (b: SavedBlock) => attempt(async () => { await $fetch(`/api/v1/blocks/${b.id}` as string, { method: 'DELETE' }); await refreshBlocks() })
+function addSaved(b: SavedBlock) {
+  if (!targetDay.value) newDay()
+  const added = insertBlocks(days.value, b.blocks, targetDay.value!)
+  change(added.days)
+  void nextTick(() => grid.value?.querySelector(`[data-row="${added.slotIds[0]}"]`)?.scrollIntoView({ block: 'nearest' }))
 }
 const usedIn = computed(() => new Set(days.value.find(d => d.id === targetDay.value)?.blocks.flatMap(b => b.slots).map(s => s.exerciseId)))
 
@@ -522,9 +542,10 @@ const shortcuts = computed(() => ([
       <aside class="hidden xl:block border-l border-default" :aria-label="t('editor.details')">
         <div class="sticky top-(--head) h-[calc(100dvh-var(--head))] flex flex-col p-4">
           <div role="group" :aria-label="t('editor.side')" class="mb-4 flex p-1 rounded-full bg-muted">
-            <button v-for="s in ['library', 'details'] as const" :key="s" type="button" :aria-pressed="side === s" class="flex-1 min-h-9 rounded-full font-medium" :class="side === s ? 'tone-button text-white' : 'text-toned'" @click="side = s">{{ t(`editor.sides.${s}`) }}</button>
+            <button v-for="s in ['library', 'blocks', 'details'] as const" :key="s" type="button" :aria-pressed="side === s" class="flex-1 min-h-9 rounded-full font-medium" :class="side === s ? 'tone-button text-white' : 'text-toned'" @click="side = s">{{ t(`editor.sides.${s}`) }}</button>
           </div>
           <ExercisePicker v-if="side === 'library'" v-model:day="targetDay" class="flex-1 min-h-0" :exercises="exercises" :days="shown" :used="usedIn" :flag="flag" :owned="owned" @pick="addFromLibrary" />
+          <BlockPicker v-else-if="side === 'blocks'" v-model:day="targetDay" class="flex-1 min-h-0" :saved="savedBlocks" :days="shown" :name="nameOf" @pick="addSaved" @remove="removeBlock" />
           <EditorPanel v-else :flag="flag" class="flex-1 min-h-0 overflow-y-auto px-1" :slot-data="active" :exercises="exercises" :by-id="byId" :last="active && program.last[active.exerciseId]" :has-client="!!program.clientId" :days="shown" @patch="p => active && patch(active.id, p)" @rule-all="when => change(ruleAll(days, when, x => { const e = byId.get(x); return e?.loaded ? e.step : undefined }))" />
         </div>
       </aside>
@@ -535,18 +556,29 @@ const shortcuts = computed(() => ([
       <UButton variant="ghost" color="neutral" icon="i-lucide-copy-plus" :aria-label="t('editor.duplicate')" @click="duplicate(selection())" />
       <UButton variant="ghost" color="neutral" icon="i-lucide-group" :aria-label="t('editor.group')" @click="change(groupSlots(days, selection()))" />
       <UButton variant="ghost" color="neutral" icon="i-lucide-ungroup" :aria-label="t('editor.ungroup')" @click="change(ungroupSlots(days, selection()))" />
+      <UTooltip :text="t('blocks.save')"><UButton variant="ghost" color="neutral" icon="i-lucide-bookmark-plus" :aria-label="t('blocks.save')" @click="blockName = ''; naming = true" /></UTooltip>
       <UButton variant="ghost" color="error" icon="i-lucide-trash-2" :aria-label="t('editor.remove')" @click="remove(selection())" />
       <UButton variant="ghost" color="neutral" icon="i-lucide-x" :aria-label="t('editor.clear')" @click="selected = new Set()" />
     </div>
 
     <USlideover v-model:open="browsing" side="right" :title="t('editor.browse')" :description="t('editor.browseText')">
-      <template #body><ExercisePicker v-model:day="targetDay" class="h-full" :exercises="exercises" :days="shown" :used="usedIn" :flag="flag" :owned="owned" @pick="addFromLibrary" /></template>
+      <template #body>
+        <div role="group" :aria-label="t('editor.side')" class="mb-4 flex p-1 rounded-full bg-muted">
+          <button v-for="s in ['library', 'blocks'] as const" :key="s" type="button" :aria-pressed="(side === 'blocks') === (s === 'blocks')" class="flex-1 min-h-11 rounded-full font-medium" :class="(side === 'blocks') === (s === 'blocks') ? 'tone-button text-white' : 'text-toned'" @click="side = s">{{ t(`editor.sides.${s}`) }}</button>
+        </div>
+        <BlockPicker v-if="side === 'blocks'" v-model:day="targetDay" :saved="savedBlocks" :days="shown" :name="nameOf" @pick="addSaved" @remove="removeBlock" />
+        <ExercisePicker v-else v-model:day="targetDay" class="h-[calc(100%-4rem)]" :exercises="exercises" :days="shown" :used="usedIn" :flag="flag" :owned="owned" @pick="addFromLibrary" />
+      </template>
     </USlideover>
     <USlideover v-model:open="panel" side="right" :title="t('editor.details')">
       <template #body><EditorPanel :flag="flag" :slot-data="active" :exercises="exercises" :by-id="byId" :last="active && program.last[active.exerciseId]" :has-client="!!program.clientId" :days="shown" @patch="p => active && patch(active.id, p)" @rule-all="when => change(ruleAll(days, when, x => { const e = byId.get(x); return e?.loaded ? e.step : undefined }))" /></template>
     </USlideover>
     <UModal v-model:open="help" :title="t('editor.shortcuts')" :description="t('editor.shortcutsText')">
       <template #body><dl class="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2"><template v-for="s in shortcuts" :key="s.keys"><dt><kbd class="num font-sans font-semibold text-highlighted">{{ s.keys }}</kbd></dt><dd>{{ s.text }}</dd></template></dl></template>
+    </UModal>
+    <UModal v-model:open="naming" :title="t('blocks.save')" :description="t('blocks.saveText')">
+      <template #body><form id="save-block" @submit.prevent="saveBlock"><UFormField :label="t('blocks.name')"><UInput v-model="blockName" required maxlength="80" autofocus class="w-full" :placeholder="t('blocks.nameHint')" /></UFormField></form></template>
+      <template #footer><UButton variant="ghost" color="neutral" @click="naming = false">{{ t('action.cancel') }}</UButton><UButton type="submit" form="save-block">{{ t('action.save') }}</UButton></template>
     </UModal>
     <ApplyDialog v-if="applying" v-model:open="applying" :source="{ id: program.id, name: state.name }" />
     <NewProgramDialog v-if="assigning" v-model:open="assigning" :source="{ id: program.id, name: state.name }" />

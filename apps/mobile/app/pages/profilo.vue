@@ -63,6 +63,7 @@ async function gone() {
   store.today = null
   store.session = null
   await sync.load()
+  await useReminder().refresh().catch(() => undefined)
   await navigateTo('/accesso', { replace: true })
 }
 const leave = () => act('leave', async () => { await account.signOut(); await gone() })
@@ -90,6 +91,8 @@ const row = 'flex items-center justify-between gap-4 min-h-16 py-2 border-t bord
 
       <NuxtLink v-if="account.mode === 'account' && !account.solo" to="/partenza" class="flex items-center gap-4 min-h-18 px-4 py-2 rounded-3xl bg-muted active:brightness-95"><UIcon name="i-lucide-clipboard-list" class="size-6 shrink-0 text-(--selected-text)" /><span class="flex-1"><span class="block text-lg font-semibold text-highlighted">{{ t('person.link') }}</span><span class="block text-sm text-toned">{{ t('person.linkText') }}</span></span><UIcon name="i-lucide-chevron-right" class="size-5 shrink-0 text-muted" /></NuxtLink>
 
+      <NuxtLink v-if="account.extras?.review" to="/recensione" class="flex items-center gap-4 min-h-18 px-4 py-2 rounded-3xl bg-muted active:brightness-95"><UIcon name="i-lucide-quote" class="size-6 shrink-0 text-(--selected-text)" /><span class="flex-1 text-lg font-semibold text-highlighted">{{ t('review.title') }}</span><UIcon name="i-lucide-chevron-right" class="size-5 shrink-0 text-muted" /></NuxtLink>
+
       <CoachContacts />
 
       <section aria-labelledby="look">
@@ -105,6 +108,7 @@ const row = 'flex items-center justify-between gap-4 min-h-16 py-2 border-t bord
           <span class="flex-1"><span class="block text-lg font-medium text-highlighted">{{ t('push.title') }}</span><span class="block text-sm text-muted text-pretty">{{ t(push.possible.value ? 'push.text' : 'push.mail') }}</span></span>
           <USwitch size="xl" :model-value="account.extras.notify" :disabled="busy === 'notices'" :aria-label="t('push.title')" class="p-3 -mr-3" @update:model-value="setNotices" />
         </div>
+        <ReminderRow />
       </section>
 
       <template v-if="account.mode === 'account'">

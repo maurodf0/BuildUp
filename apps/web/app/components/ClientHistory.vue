@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { compareWithLast, daySlots, formatTarget, setGroups, workoutMinutes } from '@buildup/shared'
+import { compareWithLast, daySlots, isFree, plannedSets as due, formatTarget, setGroups, workoutMinutes } from '@buildup/shared'
 import type { Comparison, Slot } from '@buildup/shared'
 
 /** Un allenamento alla volta, detto a parole: cosa ha fatto, cosa era previsto, com'è andata rispetto a prima. */
@@ -18,7 +18,7 @@ const weekday = (at: number) => new Intl.DateTimeFormat(language.value, { weekda
 const months = computed(() => [...Map.groupBy(props.data.sessions, s => monthOf(s.startedAt))])
 
 function describe(s: ClientSession) {
-  const slots = daySlots(s.snapshot.day).map((slot) => {
+  const slots = daySlots(s.snapshot.day).filter(slot => !slot.added || s.sets.some(x => x.slotId === slot.id)).map((slot) => {
     const substitute = s.slots[slot.id]?.substituteId
     const exerciseId = substitute ?? slot.exerciseId
     const exercise = s.snapshot.exercises.find(e => e.id === exerciseId)
@@ -28,7 +28,7 @@ function describe(s: ClientSession) {
       groups: setGroups(sets), last: sets.length ? compareWithLast(props.data.sessions, s.startedAt, exerciseId) : undefined,
     }
   })
-  return { slots, done: s.sets.length, planned: slots.reduce((n, x) => n + x.slot.sets, 0), up: slots.filter(x => x.last && x.last.change > 0).length, down: slots.filter(x => x.last && x.last.change < 0).length }
+  return { slots, total: s.sets.length, planned: slots.reduce((n, x) => n + due(x.slot), 0), done: slots.reduce((n, x) => n + Math.min(x.sets.length, due(x.slot)), 0), up: slots.filter(x => x.last && x.last.change > 0).length, down: slots.filter(x => x.last && x.last.change < 0).length }
 }
 const report = computed(() => session.value && describe(session.value))
 const minutes = computed(() => session.value && workoutMinutes(session.value))
@@ -39,7 +39,7 @@ const told = (amounts: number[], seconds: boolean) => {
   if (new Set(amounts).size === 1) return t('history.done', { sets, amount: amount(amounts[0]!, seconds) })
   return t(seconds ? 'history.variedSeconds' : 'history.variedReps', { sets, list: new Intl.ListFormat(language.value, { type: 'conjunction' }).format(amounts.map(String)) })
 }
-const planned = (slot: Slot, seconds: boolean) => t('history.planned', { sets: t('history.sets', { n: slot.sets }, slot.sets), amount: `${formatTarget(slot.target)}${seconds ? ' s' : ''}` })
+const planned = (slot: Slot, seconds: boolean) => t('history.planned', { sets: t('history.sets', { n: due(slot) }, due(slot)), amount: `${formatTarget(slot.target)}${seconds ? ' s' : ''}` })
 const compared = (c: Comparison, seconds: boolean) => c.kind === 'first' ? t('history.first') : c.kind === 'same' ? t('history.same') : c.kind === 'weight' ? `${signed(c.change)} kg` : `${signed(c.change)} ${seconds ? 's' : t('history.repsShort')}`
 /** Mini-serie e sforzo, detti a parole sotto le serie. */
 const extras = (sets: ClientSession['sets']) => sets.filter(s => s.extra?.length).map(s => t('history.extra', { n: s.setIndex + 1, sets: s.extra!.map(setText).join(', ') }))
@@ -69,7 +69,7 @@ const pains = computed(() => props.data.pains.filter(p => p.sessionId === sessio
       <h2 class="text-2xl font-bold tracking-tight text-highlighted">{{ session.snapshot.day.name }}</h2>
       <p class="mt-0.5 text-lg text-toned first-letter:uppercase">{{ longDate(session.startedAt) }}<template v-if="session.status === 'active'">, {{ t('session.active').toLowerCase() }}</template></p>
       <ul class="num mt-4 flex flex-wrap gap-x-7 gap-y-1.5 text-lg text-highlighted">
-        <li class="flex items-center gap-2"><UIcon :name="report.done >= report.planned ? 'i-lucide-circle-check' : 'i-lucide-circle-dashed'" class="size-5" :class="report.done >= report.planned ? 'text-(--done)' : 'text-muted'" />{{ report.done >= report.planned ? t('history.allDone', { n: report.done }, report.done) : t('history.someDone', { done: report.done, planned: report.planned }) }}</li>
+        <li class="flex items-center gap-2"><UIcon :name="report.done >= report.planned ? 'i-lucide-circle-check' : 'i-lucide-circle-dashed'" class="size-5" :class="report.done >= report.planned ? 'text-(--done)' : 'text-muted'" />{{ report.done >= report.planned ? t('history.allDone', { n: report.total }, report.total) : t('history.someDone', { done: report.done, planned: report.planned }) }}</li>
         <li v-if="minutes" class="flex items-center gap-2"><UIcon name="i-lucide-clock" class="size-5 text-muted" />{{ t('history.minutes', { n: minutes }, minutes) }}</li>
         <li v-if="report.up" class="flex items-center gap-2"><UIcon name="i-lucide-trending-up" class="size-5 text-(--done)" />{{ t('history.up', { n: report.up }, report.up) }}</li>
         <li v-if="report.down" class="flex items-center gap-2"><UIcon name="i-lucide-trending-down" class="size-5 text-muted" />{{ t('history.down', { n: report.down }, report.down) }}</li>
@@ -80,7 +80,8 @@ const pains = computed(() => props.data.pains.filter(p => p.sessionId === sessio
           <div class="min-w-0">
             <h3 class="text-lg font-semibold text-highlighted">{{ x.exercise?.name }}</h3>
             <p v-if="x.insteadOf" class="text-toned">{{ t('client.insteadOf', { name: x.insteadOf }) }}</p>
-            <p class="num text-toned">{{ planned(x.slot, x.exercise?.measure === 'seconds') }}</p>
+            <p v-if="x.slot.added" class="text-toned">{{ isFree(session) ? '' : t('history.free') }}</p>
+            <p v-else class="num text-toned">{{ planned(x.slot, x.exercise?.measure === 'seconds') }}</p>
             <p v-if="x.slot.technique" class="num text-toned">{{ describeTechnique(x.slot.technique) }}</p>
           </div>
           <div class="num">
@@ -88,7 +89,8 @@ const pains = computed(() => props.data.pains.filter(p => p.sessionId === sessio
             <p v-for="(g, i) in x.groups" :key="i" class="text-lg text-highlighted"><template v-if="g.weightKg !== null"><strong class="font-bold">{{ decimal(g.weightKg) }} kg</strong>, </template>{{ told(g.amounts, x.exercise?.measure === 'seconds') }}</p>
             <p v-for="line in extras(x.sets)" :key="line" class="text-highlighted">{{ line }}</p>
             <p v-if="effort(x.sets)" class="text-toned">{{ effort(x.sets) }}</p>
-            <p v-if="x.sets.length && x.sets.length < x.slot.sets" class="font-medium text-highlighted">{{ t('history.missing', { n: x.slot.sets - x.sets.length }, x.slot.sets - x.sets.length) }}</p>
+            <p v-if="x.sets.length && x.sets.length < due(x.slot)" class="font-medium text-highlighted">{{ t('history.missing', { n: due(x.slot) - x.sets.length }, due(x.slot) - x.sets.length) }}</p>
+            <p v-else-if="!x.slot.added && x.sets.length > due(x.slot)" class="text-toned">{{ t('history.extraSets', { n: x.sets.length - due(x.slot) }, x.sets.length - due(x.slot)) }}</p>
             <p v-if="x.last" class="mt-0.5 flex items-center gap-1.5" :class="x.last.change > 0 ? 'font-semibold text-(--done)' : 'text-toned'">
               <UIcon v-if="x.last.change" :name="x.last.change > 0 ? 'i-lucide-arrow-up' : 'i-lucide-arrow-down'" class="size-4" />{{ compared(x.last, x.exercise?.measure === 'seconds') }}<template v-if="x.last.at">, {{ t('history.since', { date: shortDate(x.last.at) }) }}</template>
             </p>
