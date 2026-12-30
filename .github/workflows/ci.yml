@@ -47,6 +47,9 @@ jobs:
       - run: pnpm --filter @buildup/web test:e2e
       - run: pnpm --filter @buildup/mobile test:e2e
       - run: pnpm --filter @buildup/site test:e2e
+      - name: Schermata al momento dell'errore
+        if: failure()
+        run: find apps/*/test-results -name error-context.md -exec sh -c 'echo "== $1"; cat "$1"' _ {} \;
       - uses: actions/upload-artifact@v4
         if: failure()
         with: { name: errori, path: 'apps/*/test-results', retention-days: 7 }
