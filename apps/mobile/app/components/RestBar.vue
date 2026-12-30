@@ -13,10 +13,10 @@ const fraction = computed(() => Math.min(1, Math.max(0, (props.timer.endsAt - no
 <template>
   <section class="relative overflow-hidden bg-(--rest) text-(--rest-text)" :aria-label="$t('rest.label')">
     <div class="absolute inset-0 [background:var(--rest-fill)]" :style="{ clipPath: `inset(0 ${(1 - fraction) * 100}% 0 0)` }" aria-hidden="true" />
-    <div class="relative mx-auto max-w-xl flex items-center gap-1 pl-5 pr-2 min-h-16">
+    <div class="relative mx-auto max-w-xl flex items-center gap-1 pl-5 pr-2 min-h-16 [@media(min-height:700px)]:min-h-18">
       <template v-if="left > 0">
         <p class="flex-1 flex items-baseline gap-2.5" role="timer">
-          <span class="num text-3xl font-semibold" data-testid="rest-clock">{{ formatClock(left) }}</span>
+          <span class="num text-3xl [@media(min-height:700px)]:text-4xl font-bold tracking-tight" data-testid="rest-clock">{{ formatClock(left) }}</span>
           <span class="text-sm max-[359px]:sr-only">{{ $t('rest.label') }}</span>
         </p>
         <button type="button" class="num size-12 rounded-full font-semibold active:bg-black/10" :aria-label="$t('rest.less')" @click="emit('adjust', -15)">-15</button>

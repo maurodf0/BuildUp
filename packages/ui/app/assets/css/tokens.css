@@ -158,6 +158,14 @@
     var(--tone);
 }
 
+/* Allenamento: barra fissa e titolo che scorre sotto. La luce finisce prima del bordo, così tra i due non si vede stacco. */
+@utility tone-bar {
+  background: radial-gradient(70% 100% at 100% 0%, color-mix(in oklab, var(--tone-glow) 20%, transparent), transparent), var(--tone);
+}
+@utility tone-cover {
+  background: radial-gradient(80% 110% at 0% 110%, var(--tone-deep), transparent 85%), var(--tone);
+}
+
 /* Durante l'allenamento resta solo un alone: il colore accompagna, i numeri comandano. */
 @utility tone-halo {
   background-image:

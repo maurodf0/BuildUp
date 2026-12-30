@@ -55,7 +55,11 @@
     "now": "Oggi",
     "state": "Stato",
     "none": "-",
-    "edit": "Modifica serie {n}: {values}"
+    "edit": "Modifica serie {n}: {values}",
+    "kg": "{n} kg",
+    "reps": "{n} rip.",
+    "seconds": "{n} s",
+    "repsUnit": "rip."
   },
   "field": {
     "weight": "Peso in kg",

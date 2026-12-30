@@ -312,11 +312,32 @@ test('anni di pesate importate: nessuno spazio vuoto sotto il grafico, e il valo
   }
 })
 
+test('editor: la striscia porta al giorno, la libreria aggiunge lì, e si vede cosa resta da pubblicare', async ({ coach }) => {
+  const { page } = coach
+  await newProgram(coach, 1)
+  const strip = page.getByRole('navigation', { name: 'Giorni della settimana' }).getByRole('button')
+  await expect(strip).toHaveCount(4)
+  await expect(strip.first()).toHaveAttribute('aria-current', 'true')
+  await page.getByRole('button', { name: 'Pubblica' }).click()
+  await expect(page.getByRole('button', { name: 'Pubblicata' })).toBeDisabled()
+  await strip.last().click()
+  await expect(page.locator('[data-day]').last()).toBeInViewport()
+  await expect(strip.last()).toHaveAttribute('aria-current', 'true')
+  const before = (await names(page, 3)).length
+  await page.getByRole('searchbox', { name: 'Cerca un esercizio' }).fill('croci ai cavi')
+  await page.getByRole('complementary').getByRole('button', { name: 'Croci ai cavi' }).click()
+  await expect.poll(async () => (await names(page, 3)).length).toBe(before + 1)
+  await expect(page.getByText('vede ancora la versione precedente')).toBeVisible()
+  await page.getByRole('button', { name: 'Pubblica' }).click()
+  await expect(page.getByText('vede ancora la versione precedente')).toHaveCount(0)
+})
+
 test('editor: libreria con un tocco, serie scritte tutte insieme, settimana dopo con carichi aumentati', async ({ coach }) => {
   const { page, clientId, api } = coach
   const { id } = await post(api, '/api/v1/programs', { name: 'Veloce', clientId })
   await page.goto(`/schede/${id}`)
-  await page.getByRole('button', { name: 'petto', exact: true }).click()
+  await page.getByRole('combobox', { name: 'Muscolo' }).click()
+  await page.getByRole('option', { name: 'Petto' }).click()
   await page.getByRole('button', { name: 'Panca piana con bilanciere' }).click()
   await page.getByRole('button', { name: 'Croci ai cavi' }).click()
   await expect(page.getByLabel('Nome del giorno 1')).toBeVisible()

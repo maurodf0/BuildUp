@@ -1,14 +1,10 @@
 <script setup lang="ts">
 import type { Brand, Day } from '@buildup/shared'
-import { Capacitor, SystemBars, SystemBarsStyle } from '@capacitor/core'
 
 /** Testata nel colore del giorno, con la pila di serie come copertina. */
 defineProps<{ title: string, day?: Day, done: Record<string, number>, brand?: Brand | null }>()
 
-// Sul campo colorato orologio e batteria del telefono devono restare chiari.
-const native = Capacitor.isNativePlatform()
-onMounted(() => { if (native) void SystemBars.setStyle({ style: SystemBarsStyle.Dark }) })
-onBeforeUnmount(() => { if (native) void SystemBars.setStyle({ style: SystemBarsStyle.Default }) })
+useLightBars()
 </script>
 
 <template>

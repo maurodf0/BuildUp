@@ -3,6 +3,7 @@ import {
   addDay, addSlot, bestSet, daySlots, duplicateDay, duplicateWeek, emptyLoads, estimateMinutes, fillLoads, formatClock, formatEffort, formatTarget, groupSlots, hasEquipment, lightenWeek, limitFor, insertBlocks, moveDay, moveSlots, nudgeSlots,
   parseDecimal, parseEffort, parseQuickAdd, parseRest, parseTarget, pickBlocks, raiseLoads, removeDay, removeSlots, removeWeek, ruleAll, slugify, ungroupSlots, updateDay, updateRest, updateSlots, weekCount,
 } from '@buildup/shared'
+import { useElementSize } from '@vueuse/core'
 import type { Block, Day, Days, Slot, SlotPatch } from '@buildup/shared'
 
 const props = defineProps<{ program: ProgramData }>()
@@ -21,6 +22,16 @@ async function pdf() {
   // Il PDF parte dalla copia del server: se non è aggiornata, l'avviso di salvataggio è già in vista.
   if (save.value !== 'saved') return
   await attempt(() => downloadPdf(`/api/v1/programs/${props.program.id}/pdf`, slugify(state.value.name) || 'scheda'))
+}
+
+/* Testata e striscia dei giorni restano in vista: la loro altezza cambia con la larghezza della finestra. */
+const bar = useTemplateRef<HTMLElement>('bar')
+const strip = useTemplateRef<HTMLElement>('strip')
+const { height: barHeight } = useElementSize(bar, undefined, { box: 'border-box' })
+const { height: stripHeight } = useElementSize(strip, undefined, { box: 'border-box' })
+function jump(day: Day) {
+  lastDay.value = day.id
+  grid.value?.querySelector(`[data-day="${day.id}"]`)?.scrollIntoView({ block: 'start', behavior: 'smooth' })
 }
 
 /* Settimane */
@@ -107,9 +118,14 @@ function add(day: Day, exercise: LibraryExercise, value: SlotPatch) {
 const side = ref<'library' | 'details'>('library')
 const browsing = ref(false)
 const lastDay = ref<string>()
-const targetDay = computed({ get: () => (shown.value.find(d => d.id === lastDay.value) ?? shown.value.at(-1))?.id, set: (v) => { lastDay.value = v } })
+const targetDay = computed({ get: () => (shown.value.find(d => d.id === lastDay.value) ?? shown.value.find(d => !d.blocks.length) ?? shown.value[0])?.id, set: (v) => { lastDay.value = v } })
+function newDay() {
+  const next = addDay(days.value, week.value)
+  change(next)
+  lastDay.value = next.findLast(d => d.week === week.value)!.id
+}
 function addFromLibrary(exercise: LibraryExercise) {
-  if (!targetDay.value) { const next = addDay(days.value, week.value); change(next); lastDay.value = next.findLast(d => d.week === week.value)!.id }
+  if (!targetDay.value) newDay()
   const day = days.value.find(d => d.id === targetDay.value)!
   const added = addSlot(days.value, day.id, exercise.id)
   change(added.days)
@@ -313,6 +329,7 @@ const missing = computed(() => {
   return unnamed ? t('editor.unnamedDay', { week: unnamed.week }) : problems.value.size ? t('editor.fixCells') : undefined
 })
 const isPublished = computed(() => editor.publishedRev.value === editor.rev.value && !['saving', 'offline'].includes(save.value))
+const unpublished = computed(() => !!props.program.clientId && editor.publishedRev.value !== null && !isPublished.value)
 const publishing = ref(false)
 async function publish() {
   if (missing.value) { toast.add({ title: missing.value, color: 'error', icon: 'i-lucide-triangle-alert' }); return }
@@ -379,14 +396,15 @@ const shortcuts = computed(() => ([
 </script>
 
 <template>
-  <div class="tone-halo min-h-dvh">
-    <header class="sticky top-0 z-20 bg-(--ui-bg) border-b border-default px-4 md:px-6 py-2.5 flex flex-wrap items-center gap-x-3 gap-y-1">
+  <div class="tone-halo min-h-dvh" :style="{ '--bar': `${barHeight}px`, '--head': `${barHeight + stripHeight}px` }">
+    <header ref="bar" class="sticky top-0 z-20 bg-(--ui-bg) border-b border-default px-4 md:px-6 py-2.5 flex flex-wrap items-center gap-x-3 gap-y-1">
       <UButton :to="program.clientId ? `/clienti/${program.clientId}` : '/schede'" variant="ghost" color="neutral" icon="i-lucide-arrow-left" :aria-label="t('editor.back')" class="-ml-2" />
       <div class="min-w-0 flex-1 basis-56">
         <input :value="state.name" :aria-label="t('editor.name')" maxlength="120" class="w-full bg-transparent font-bold text-lg text-highlighted truncate rounded-md px-1 -mx-1 hover:bg-muted" @change="editor.commit({ name: ($event.target as HTMLInputElement).value.trim() || state.name })" @keydown.enter="($event.target as HTMLInputElement).blur()">
         <p class="flex flex-wrap items-center gap-x-3 text-sm text-muted">
           <NuxtLink v-if="program.clientId" :to="`/clienti/${program.clientId}`" class="hover:underline underline-offset-4">{{ program.clientName }}</NuxtLink><span v-else>{{ t('editor.template') }}</span>
           <SaveStatus :state="save === 'saved' ? 'saved' : save === 'saving' ? 'saving' : 'error'" :label="t(`save.${save}`)" />
+          <span v-if="unpublished && save === 'saved'" class="font-medium text-(--selected-text)">{{ t('editor.unpublished', { name: program.clientName }) }}</span>
         </p>
       </div>
       <div class="flex items-center gap-1">
@@ -395,7 +413,7 @@ const shortcuts = computed(() => ([
         <UButton variant="ghost" color="neutral" icon="i-lucide-keyboard" class="max-md:hidden" :aria-label="t('editor.shortcuts')" @click="help = true" />
         <UTooltip :text="t('editor.pdf')"><UButton variant="ghost" color="neutral" icon="i-lucide-file-down" :aria-label="t('editor.pdf')" loading-auto @click="pdf" /></UTooltip>
         <UButton v-if="program.clientId" variant="ghost" color="neutral" icon="i-lucide-bookmark-plus" class="max-lg:hidden" @click="copyAs(null, state.name)">{{ t('editor.saveTemplate') }}</UButton>
-        <UButton v-if="program.clientId" :loading="publishing" :disabled="isPublished" :icon="isPublished ? 'i-lucide-check' : 'i-lucide-send'" class="ml-1" @click="publish">{{ t(isPublished ? 'program.published' : 'editor.publish') }}</UButton>
+        <UButton v-if="program.clientId" :loading="publishing" :disabled="isPublished" :icon="isPublished ? 'i-lucide-check' : 'i-lucide-send'" :variant="isPublished ? 'soft' : 'solid'" :color="isPublished ? 'neutral' : 'primary'" class="ml-1 disabled:opacity-100" @click="publish">{{ t(isPublished ? 'program.published' : 'editor.publish') }}</UButton>
         <UButton v-if="!program.clientId" variant="ghost" color="neutral" icon="i-lucide-users" @click="apply"><span class="max-md:hidden">{{ t('apply.short') }}</span></UButton>
         <UButton v-if="!program.clientId" class="ml-1" @click="assigning = true">{{ t('templates.assignAction') }}</UButton>
       </div>
@@ -407,9 +425,20 @@ const shortcuts = computed(() => ([
       <UButton color="neutral" variant="outline" class="ring-(--rest-text) text-(--rest-text) hover:bg-black/10" @click="editor.close(); emit('reload')">{{ t('editor.useOther') }}</UButton>
     </div>
 
+    <nav v-if="shown.length" ref="strip" :aria-label="t('editor.days')" class="md:sticky md:top-(--bar) z-10 bg-(--ui-bg) border-b border-default">
+      <ul class="flex gap-1.5 overflow-x-auto px-4 md:px-6 py-2 [scrollbar-width:thin]">
+        <li v-for="(day, di) in shown" :key="day.id" :data-tone="di % 5" class="shrink-0">
+          <button type="button" :aria-current="targetDay === day.id ? 'true' : undefined" class="flex items-center gap-2.5 h-12 pl-3 pr-4 rounded-xl text-left transition-colors duration-100" :class="targetDay === day.id ? 'tone-button text-white' : 'bg-(--ui-bg-muted) text-highlighted hover:bg-(--selected)'" @click="jump(day)">
+            <WorkoutStack small :day="{ blocks: day.blocks.slice(0, 6) }" :done="{}" :lit="true" class="w-9 shrink-0" :class="{ 'text-(--ui-primary)': targetDay !== day.id }" />
+            <span class="leading-tight"><span class="block max-w-44 truncate font-semibold">{{ day.name }}</span><span class="num block text-[0.8125rem]">{{ t('editor.setCount', { n: daySlots(day).reduce((n, s) => n + s.sets, 0) }) }}</span></span>
+          </button>
+        </li>
+      </ul>
+    </nav>
+
     <div class="xl:grid xl:grid-cols-[minmax(0,1fr)_19rem]">
       <div ref="grid" class="@container px-4 md:px-6 pt-4 pb-40 min-w-0" @keydown="onGridKey" @focusin="onFocus">
-        <div class="flex flex-wrap items-center gap-x-6 gap-y-2 mb-4">
+        <div class="flex flex-wrap items-center gap-x-3 sm:gap-x-6 gap-y-2 mb-4">
           <div class="flex items-center gap-1 min-w-0">
             <span class="text-sm text-muted mr-1">{{ t('editor.week') }}</span>
             <button v-for="n in weeks" :key="n" type="button" :aria-pressed="n === week" :aria-label="t('editor.weekN', { n })" class="num min-w-9 h-9 px-2 rounded-full font-semibold transition-colors duration-100" :class="n === week ? 'tone-button text-white' : 'text-toned hover:bg-muted'" @click="week = n; selected = new Set()">{{ n }}</button>
@@ -428,7 +457,7 @@ const shortcuts = computed(() => ([
 
         <EmptyState v-if="!shown.length" :title="t('editor.emptyTitle')" :text="t('editor.emptyText')" />
 
-        <section v-for="(day, di) in shown" :key="day.id" :data-tone="di % 5" :data-day="day.id" class="mb-7 text-(--ui-text)" :aria-label="day.name">
+        <section v-for="(day, di) in shown" :key="day.id" :data-tone="di % 5" :data-day="day.id" class="mb-7 text-(--ui-text) scroll-mt-[calc(var(--head)+0.75rem)]" :aria-label="day.name">
           <div class="tone-button text-white rounded-xl flex items-center gap-3 pl-3 pr-1.5 min-h-12">
             <input :value="day.name" :aria-label="t('editor.dayName', { n: di + 1 })" maxlength="80" class="min-w-0 flex-1 bg-transparent font-bold text-[1.0625rem] rounded-md px-1 h-9 focus-visible:outline-white" @change="change(updateDay(days, day.id, { name: ($event.target as HTMLInputElement).value.trim() || day.name }))" @keydown.enter="($event.target as HTMLInputElement).blur()">
             <p v-if="day.blocks.length" class="num text-sm font-medium shrink-0"><span class="max-sm:hidden">{{ t('editor.setCount', { n: daySlots(day).reduce((n, s) => n + s.sets, 0) }) }}, </span>{{ t('editor.minutes', { n: estimateMinutes(day.blocks) }) }}</p>
@@ -461,9 +490,9 @@ const shortcuts = computed(() => ([
                 <ExerciseInput v-if="replacing === slot.id" autofocus :flag="flag" :exercises="exercises" :label="t('editor.replace')" :placeholder="byId.get(slot.exerciseId)?.name ?? ''" @pick="replace" @created="refreshLibrary()" @cancel="replacing = undefined; focusCell(slot.id, 'exercise')" />
                 <button v-else type="button" :data-row="slot.id" data-col="exercise" class="w-full text-left min-h-9 px-2 py-1.5 rounded-md hover:bg-(--ui-bg-muted)" :title="t('editor.replace')" @click="replacing = slot.id">
                   <span class="block font-semibold text-highlighted leading-snug">{{ byId.get(slot.exerciseId)?.name ?? t('editor.unknown') }}</span>
-                  <span v-if="lastText(slot.exerciseId)" class="num block text-[0.8125rem] text-muted leading-snug">{{ lastText(slot.exerciseId) }}</span>
-                  <span v-if="slot.technique" class="num flex items-start gap-1 text-[0.8125rem] font-medium leading-snug text-(--selected-text)"><UIcon name="i-lucide-zap" class="mt-0.5 size-3.5 shrink-0" />{{ describeTechnique(slot.technique) }}</span>
-                  <span v-if="flag(byId.get(slot.exerciseId))" class="flex items-start gap-1 text-[0.8125rem] font-medium leading-snug text-highlighted"><UIcon name="i-lucide-triangle-alert" class="mt-0.5 size-3.5 shrink-0" />{{ flag(byId.get(slot.exerciseId)) }}</span>
+                  <span class="flex flex-wrap gap-x-3 text-[0.8125rem] leading-snug"><span v-if="lastText(slot.exerciseId)" class="num text-muted">{{ lastText(slot.exerciseId) }}</span>
+                    <span v-if="slot.technique" class="num flex items-start gap-1 font-medium text-(--selected-text)"><UIcon name="i-lucide-zap" class="mt-0.5 size-3.5 shrink-0" />{{ describeTechnique(slot.technique) }}</span>
+                    <span v-if="flag(byId.get(slot.exerciseId))" class="flex items-start gap-1 font-medium text-highlighted"><UIcon name="i-lucide-triangle-alert" class="mt-0.5 size-3.5 shrink-0" />{{ flag(byId.get(slot.exerciseId)) }}</span></span>
                 </button>
               </div>
               <UDropdownMenu :items="rowMenu(slot, block)" :class="more ? '@min-[54rem]:order-last' : '@min-[40rem]:order-last'"><UButton variant="ghost" color="neutral" icon="i-lucide-ellipsis" :aria-label="t('editor.rowMenu', { name: byId.get(slot.exerciseId)?.name })" /></UDropdownMenu>
@@ -487,11 +516,11 @@ const shortcuts = computed(() => ([
             </div>
           </div>
         </section>
-        <UButton variant="soft" icon="i-lucide-plus" @click="change(addDay(days, week))">{{ t('editor.addDay') }}</UButton>
+        <UButton variant="soft" icon="i-lucide-plus" @click="newDay">{{ t('editor.addDay') }}</UButton>
       </div>
 
       <aside class="hidden xl:block border-l border-default" :aria-label="t('editor.details')">
-        <div class="sticky top-[4.25rem] h-[calc(100dvh-4.25rem)] flex flex-col p-4">
+        <div class="sticky top-(--head) h-[calc(100dvh-var(--head))] flex flex-col p-4">
           <div role="group" :aria-label="t('editor.side')" class="mb-4 flex p-1 rounded-full bg-muted">
             <button v-for="s in ['library', 'details'] as const" :key="s" type="button" :aria-pressed="side === s" class="flex-1 min-h-9 rounded-full font-medium" :class="side === s ? 'tone-button text-white' : 'text-toned'" @click="side = s">{{ t(`editor.sides.${s}`) }}</button>
           </div>

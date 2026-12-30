@@ -16,7 +16,7 @@ Dal sesto giorno si ricomincia. Tre colori non cambiano mai: **verde** per fatto
 
 **La pila** (`WorkoutStack`) è la firma visiva, la stessa dell'icona: una barra per esercizio, un segmento per serie, lungo quanto le ripetizioni previste. I segmenti si accendono quando la serie è registrata. È disegnata dai dati, mai decorativa.
 
-**Le sfumature** (`tone-field`, `tone-halo`, `tone-button`) nascono da tre valori per colore: tono, luce, profondità. Testata piena in Oggi e nel riepilogo; durante l'allenamento resta solo un alone, perché lì comandano i numeri. `e2e/contrast.mjs` misura il contrasto del testo sui pixel reali.
+**Le sfumature** (`tone-field`, `tone-halo`, `tone-button`) nascono da tre valori per colore: tono, luce, profondità. Testata piena in Oggi e nel riepilogo; durante l'allenamento la testata è piena (`tone-bar`, `tone-cover`) e le serie sono barre: tinta quando è fatta, bordo pieno quella di adesso, bordo sottile quelle che mancano. L'arancio resta solo al recupero. `e2e/contrast.mjs` misura il contrasto del testo sui pixel reali.
 
 Il colore non è mai l'unico segnale: c'è sempre un testo o un'icona.
 
@@ -28,7 +28,7 @@ Il colore non è mai l'unico segnale: c'è sempre un testo o un'icona.
 
 ## Pannello
 
-Denso e calmo: il colore non riempie, segna. In Oggi una persona compare una volta sola, con tutto ciò che la riguarda, dalla cosa più urgente; i filtri servono a chi vuole sbrigare insieme tutte le risposte. Nei modelli ogni giorno si riconosce dalla sua pila. Una fascia (`tone-rail`) e la pila dicono di quale giorno o cliente si parla. Nell'editor ogni giorno ha lo stesso colore che il cliente vedrà nell'app, e lo mantiene di settimana in settimana.
+Denso e calmo: il colore non riempie, segna. In Oggi una persona compare una volta sola, con tutto ciò che la riguarda, dalla cosa più urgente; i filtri servono a chi vuole sbrigare insieme tutte le risposte. Nei modelli ogni giorno si riconosce dalla sua pila. Una fascia (`tone-rail`) e la pila dicono di quale giorno o cliente si parla. Nell'editor ogni giorno ha lo stesso colore che il cliente vedrà nell'app, e lo mantiene di settimana in settimana. Nell'editor una striscia fissa porta a ogni giorno e indica dove finisce ciò che si aggiunge; una cella tratteggiata è vuota, anche se mostra un suggerimento.
 
 ## Sito promozionale
 

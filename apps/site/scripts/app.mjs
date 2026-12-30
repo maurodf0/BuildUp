@@ -10,9 +10,9 @@ await Promise.all([['light', 'chiaro'], ['dark', 'scuro']].map(async ([colorSche
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, colorScheme, locale: 'it-IT', timezoneId: 'Europe/Rome' })
   const page = await context.newPage()
   page.setDefaultTimeout(10_000)
-  const shot = async (name) => {
-    await page.waitForTimeout(500)
-    const png = (await page.screenshot()).toString('base64')
+  const shot = async (name, from = page) => {
+    await from.waitForTimeout(500)
+    const png = (await from.screenshot()).toString('base64')
     const encoder = await context.newPage()
     const webp = await encoder.evaluate(async (data) => {
       const image = await createImageBitmap(await (await fetch(`data:image/png;base64,${data}`)).blob())
@@ -33,7 +33,8 @@ await Promise.all([['light', 'chiaro'], ['dark', 'scuro']].map(async ([colorSche
   await page.getByLabel('Password').fill('dimostrazione')
   await page.keyboard.press('Enter')
   await page.getByRole('button', { name: /Inizia|Riprendi/ }).waitFor()
-  if (light) await shot('oggi-chiaro')
+  // Nell'apertura del sito sta accanto alla schermata blu: va rifatta solo quando il coach di prova non ha un colore suo.
+  if (light && process.env.OGGI) await shot('oggi-chiaro')
   await page.getByRole('button', { name: /Inizia|Riprendi/ }).click()
   const list = page.getByRole('button', { name: /apri l'elenco/ })
   const later = page.getByRole('button', { name: /Non ora|dopo/i })
@@ -59,7 +60,6 @@ await Promise.all([['light', 'chiaro'], ['dark', 'scuro']].map(async ([colorSche
   await page.getByTestId('register').click()
   if (!light) await shot('sforzo')
   await page.getByRole('button', { name: /^2/ }).first().click().catch(() => undefined)
-  await shot(`allenamento-${theme}`)
   if (light) {
     for (let i = 0; i < 12 && !(await page.getByTestId('register-mini').count()); i++) {
       if (await page.getByTestId('register').count()) await page.getByTestId('register').click()
@@ -67,6 +67,15 @@ await Promise.all([['light', 'chiaro'], ['dark', 'scuro']].map(async ([colorSche
     }
     await shot('drop')
   }
+  // L'apertura usa la scheda di esempio: è quella blu, il colore del sito.
+  const sample = await (await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, colorScheme, locale: 'it-IT', timezoneId: 'Europe/Rome' })).newPage()
+  await sample.goto(app)
+  await sample.getByRole('button', { name: 'Prova con dati di esempio' }).click()
+  await sample.getByRole('button', { name: 'Inizia allenamento' }).click()
+  await sample.getByRole('button', { name: 'Aggiungi 2,5 kg' }).click()
+  await sample.getByTestId('register').click()
+  await sample.getByRole('button', { name: '2 di riserva' }).click()
+  await shot(`allenamento-${theme}`, sample)
   await context.close()
 }))
 await browser.close()

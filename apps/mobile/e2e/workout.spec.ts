@@ -84,6 +84,18 @@ test('due tocchi ravvicinati registrano una serie sola', async ({ page }) => {
   await expect(page.getByRole('button', { name: /^Modifica serie/ })).toHaveCount(1)
 })
 
+test('un tocco su Registra mentre si salva lo sforzo non si perde', async ({ page }) => {
+  await start(page)
+  await register(page)
+  await page.evaluate(() => {
+    document.querySelector<HTMLElement>('[aria-label="2 di riserva"]')!.click()
+    document.querySelector<HTMLElement>('[data-testid=register]')!.click()
+  })
+  await expect(page.getByTestId('register')).toHaveText('Registra serie 3')
+  await expect(page.getByTestId('set-row').first()).toContainText('2 di riserva')
+  await expect(page.getByRole('button', { name: /^Modifica serie/ })).toHaveCount(2)
+})
+
 test('modifica, eliminazione e riempimento della serie mancante', async ({ page }) => {
   await start(page)
   await register(page)

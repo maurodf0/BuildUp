@@ -62,7 +62,27 @@ export const useWorkoutStore = defineStore('workout', () => {
   const shortRest = (technique: Technique, now: number): RestTimer | null => technique.kind === 'drop' ? null : { sessionId: session.value!.id, endsAt: now + technique.seconds * 1000, durationSeconds: technique.seconds }
 
   /** Ogni scrittura passa da qui: si rilegge dal database e lo stato mostrato è sempre quello vero. */
-  async function write(job: (repo: Repository) => Promise<unknown>): Promise<boolean> {
+  let writing: Promise<unknown> = Promise.resolve()
+  function write(job: (repo: Repository) => Promise<unknown>): Promise<boolean> {
+    const run = perform(job)
+    writing = run
+    return run
+  }
+  let registering = false
+  /**
+   * Un tocco su Registra non si perde mai: se l'app sta ancora salvando altro (sforzo, timer, nota) aspetta e poi registra.
+   * Un secondo tocco sulla stessa serie, invece, non conta.
+   */
+  async function once(job: () => Promise<boolean>): Promise<boolean> {
+    if (registering) return false
+    registering = true
+    try {
+      await writing
+      return await job()
+    }
+    finally { registering = false }
+  }
+  async function perform(job: (repo: Repository) => Promise<unknown>): Promise<boolean> {
     saving.value = 'saving'
     try {
       const db = await repo()
@@ -151,8 +171,8 @@ export const useWorkoutStore = defineStore('workout', () => {
     return { weightKg: weight?.ok ? weight.value : null, amount }
   }
 
-  async function register(): Promise<boolean> {
-    if (saving.value === 'saving' || !session.value || !slot.value || openIndex.value === undefined) return false
+  const register = () => once(async () => {
+    if (!session.value || !slot.value || openIndex.value === undefined) return false
     const values = readInput()
     if (!values) return false
     const now = Date.now()
@@ -171,16 +191,16 @@ export const useWorkoutStore = defineStore('workout', () => {
     if (!ok) return false
     settle()
     return true
-  }
+  })
   function settle() {
     fillInput()
     const saved = session.value?.timer
     void (saved ? alert.schedule(saved.endsAt) : alert.cancel()).catch(() => undefined)
   }
 
-  async function registerMini(): Promise<boolean> {
+  const registerMini = () => once(async () => {
     const current = mini.value
-    if (saving.value === 'saving' || !session.value || !current) return false
+    if (!session.value || !current) return false
     const values = readInput()
     if (!values) return false
     const now = Date.now()
@@ -190,7 +210,7 @@ export const useWorkoutStore = defineStore('workout', () => {
     if (!await write(db => db.saveDetail(session.value!.id, set, { rir: set.rir ?? null, extra }, now, next))) return false
     settle()
     return true
-  }
+  })
   /** Basta mini-serie: da adesso si recupera. */
   async function stopMini() {
     const current = mini.value

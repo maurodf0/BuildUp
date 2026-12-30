@@ -63,6 +63,7 @@ async function run(colorScheme) {
     await page.evaluate((t) => { document.documentElement.dataset.tone = String(t) }, tone)
     await page.waitForTimeout(250)
     await page.screenshot({ path: `${out}/allenamento-${tone}-${colorScheme}.png` })
+    await measure(page, `${colorScheme} ${tone} allenamento`, 'header p, header button, main > div:first-child', 4.5)
   }
   await context.close()
 }

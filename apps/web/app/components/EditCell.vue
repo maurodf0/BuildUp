@@ -30,7 +30,7 @@ onBeforeUnmount(() => emit('problem', key, false))
     <input
       v-model="text" type="text" autocomplete="off" spellcheck="false" :data-row="row" :data-col="col" :data-dirty="text !== value || undefined"
       :inputmode="numeric ? 'decimal' : undefined" :placeholder="placeholder" :aria-invalid="bad" :title="bad ? invalid : undefined"
-      class="num w-full h-9 px-2 rounded-lg bg-(--ui-bg-muted)/70 text-highlighted placeholder:text-dimmed hover:bg-(--ui-bg-accented)/60 focus:bg-(--ui-bg-elevated) focus:outline-2 focus:outline-primary outline-offset-0 transition-colors duration-75"
+      class="num w-full h-9 px-2 rounded-lg bg-(--ui-bg-muted)/70 text-highlighted placeholder:text-dimmed hover:bg-(--ui-bg-accented)/60 focus:bg-(--ui-bg-elevated) focus:outline-2 focus:outline-primary outline-offset-0 transition-colors duration-75 pointer-coarse:h-11 [&:placeholder-shown:not(:focus)]:bg-transparent [&:placeholder-shown:not(:focus)]:border border-dashed border-accented"
       :class="[align === 'center' ? wide ? 'text-center font-medium' : '@min-[54rem]:text-center' : '', bad && '!bg-error/10 outline-2 outline-error text-error']"
       @focus="($event.target as HTMLInputElement).select()" @change="apply" @keydown.esc="cancel"
     >

@@ -723,7 +723,10 @@
       "avoid": "Da non usare",
       "area": "Attenzione: {areas}",
       "equipment": "Non ha: {name}"
-    }
+    },
+    "unpublished": "{name} vede ancora la versione precedente",
+    "days": "Giorni della settimana",
+    "muscle": "Muscolo"
   },
   "invalid": {
     "sets": "Da 1 a 20",

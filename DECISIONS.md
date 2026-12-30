@@ -97,3 +97,7 @@ Scelte minori, prese senza chiedere conferma. Quelle costose da cambiare sono in
 | 2026-12-30 | Il quinto colore passa da acciaio a oceano | Era spento accanto agli altri quattro |
 | 2026-12-30 | Le chiavi dei testi si controllano con un test | Un testo mancante si vedeva come codice interno, e nessun altro controllo lo segnalava |
 | 2026-12-30 | Il sito non elenca più le foto dei progressi | Finché non c'è un archivio file la funzione è spenta |
+| 2026-12-30 | Lo sforzo si chiede sotto la serie appena fatta, non nella barra in basso | Su un telefono piccolo, durante il recupero, le serie sparivano |
+| 2026-12-30 | Un tocco su Registra durante un altro salvataggio aspetta invece di essere ignorato | Il tocco si perdeva senza avviso; il doppio tocco resta bloccato |
+| 2026-12-30 | Un carico vuoto ha il bordo tratteggiato | Il suggerimento in grigio sembrava un valore già scritto |
+| 2026-12-30 | L'editor dice quando il cliente vede ancora la versione precedente | "Salvato" faceva pensare che le modifiche fossero già arrivate |
