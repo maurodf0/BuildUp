@@ -5,8 +5,8 @@ import { withOrganization } from '../db/client.ts'
 import type { Tx } from '../db/client.ts'
 import { client, member, organization } from '../db/schema.ts'
 
-export interface CoachContext { event: H3Event, tx: Tx, userId: string, organizationId: string }
-export interface ClientContext extends CoachContext { clientId: string }
+export interface CoachContext { event: H3Event, tx: Tx, userId: string, organizationId: string, isOwner: boolean }
+export interface ClientContext extends Omit<CoachContext, 'isOwner'> { clientId: string }
 type Input<P extends z.ZodType, B extends z.ZodType, Q extends z.ZodType> = { params: z.infer<P>, body: z.infer<B>, query: z.infer<Q> }
 interface Options<P extends z.ZodType, B extends z.ZodType, Q extends z.ZodType> { params?: P, body?: B, query?: Q }
 
@@ -39,19 +39,26 @@ export async function readInput<P extends z.ZodType, B extends z.ZodType, Q exte
 export const isWritable = (o: Pick<typeof organization.$inferSelect, 'trialEndsAt' | 'subscriptionStatus' | 'subscriptionEndsAt'>) =>
   o.trialEndsAt > new Date() || ['active', 'trialing', 'past_due'].includes(o.subscriptionStatus ?? '') || (!!o.subscriptionEndsAt && o.subscriptionEndsAt > new Date())
 
+/** Marchio nell'app e collaboratori sono del piano Studio. La prova comprende tutto, così si vede prima di scegliere. */
+export const canUseStudio = (o: Pick<typeof organization.$inferSelect, 'trialEndsAt' | 'subscriptionStatus' | 'subscriptionEndsAt' | 'plan'>): boolean => isWritable(o) && (o.plan === 'studio' || !o.subscriptionStatus)
+
 export function coachHandler<R, P extends z.ZodType = z.ZodUndefined, B extends z.ZodType = z.ZodUndefined, Q extends z.ZodType = z.ZodUndefined>(
-  options: Options<P, B, Q> & { always?: boolean },
+  options: Options<P, B, Q> & { always?: boolean, owner?: boolean },
   job: (context: CoachContext, input: Input<P, B, Q>) => Promise<R>,
 ) {
   return defineEventHandler(async (event) => {
     const user = await requireUser(event)
     const db = useDatabase()
-    const [found] = await db.select({ organization }).from(member).innerJoin(organization, eq(organization.id, member.organizationId)).where(eq(member.userId, user.id))
+    const [found] = await db.select({ organization, role: member.role }).from(member).innerJoin(organization, eq(organization.id, member.organizationId)).where(eq(member.userId, user.id))
     if (!found) throw createError({ statusCode: 403, statusMessage: 'coach_only' })
+    const isOwner = found.role === 'owner'
+    if (options.owner && !isOwner) throw createError({ statusCode: 403, statusMessage: 'owner_only' })
     // Abbonamento scaduto: il coach legge tutto ma non modifica. Il cliente non è mai toccato.
     if (event.method !== 'GET' && !options.always && !isWritable(found.organization)) throw createError({ statusCode: 402, statusMessage: 'subscription_required' })
+    // I collaboratori sono del piano Studio. Se il titolare lo lascia, leggono e non modificano.
+    if (event.method !== 'GET' && !options.always && !isOwner && !canUseStudio(found.organization)) throw createError({ statusCode: 402, statusMessage: 'studio_required' })
     const input = await readInput(event, options)
-    return withOrganization(db, found.organization.id, tx => job({ event, tx, userId: user.id, organizationId: found.organization.id }, input))
+    return withOrganization(db, found.organization.id, tx => job({ event, tx, userId: user.id, organizationId: found.organization.id, isOwner }, input), isOwner ? '' : user.id)
   })
 }
 

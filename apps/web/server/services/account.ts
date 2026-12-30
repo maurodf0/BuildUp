@@ -4,6 +4,7 @@ import type { Tx } from '../db/client.ts'
 import { auditLog, check, client, consent, measurement, photo, programVersion, review } from '../db/schema.ts'
 import { dailyOf } from './daily.ts'
 import { formVideosOf } from './form-videos.ts'
+import { calendarOf } from './groups.ts'
 import { activitiesOf, sessionsOf } from './history.ts'
 import { nutritionOf } from './nutrition.ts'
 import { maxesOf } from './maxes.ts'
@@ -29,6 +30,7 @@ export async function exportClient(tx: Tx, organizationId: string, clientId: str
     pains: await painsOf(tx, organizationId, clientId, 10_000),
     skinfolds: await foldsOf(tx, organizationId, clientId),
     maxes: await maxesOf(tx, organizationId, clientId),
+    groupEvents: await calendarOf(tx, organizationId, clientId, new Date(0)),
     techniqueVideos: hasStorage() ? await formVideosOf(tx, organizationId, clientId) : [],
     nutrition: await nutritionOf(tx, organizationId, clientId),
     review: (await tx.select({ text: review.text, shownName: review.shownName, askedAt: review.askedAt, sentAt: review.sentAt, publishedAt: review.publishedAt, consentVersion: review.consentVersion }).from(review).where(mine(review)))[0] ?? null,

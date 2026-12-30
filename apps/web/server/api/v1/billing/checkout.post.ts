@@ -4,7 +4,7 @@ import { organization, user } from '../../../db/schema.ts'
 import { useStripe } from '../../../services/billing.ts'
 
 /** Apre il pagamento, o la gestione se l'abbonamento esiste già. */
-export default coachHandler({ always: true, body: z.object({ plan: z.enum(['pro', 'studio']).default('pro') }).default({ plan: 'pro' }) }, async ({ tx, organizationId, userId }, { body }) => {
+export default coachHandler({ owner: true, always: true, body: z.object({ plan: z.enum(['pro', 'studio']).default('pro') }).default({ plan: 'pro' }) }, async ({ tx, organizationId, userId }, { body }) => {
   const stripe = useStripe()
   const config = useRuntimeConfig()
   const price = body.plan === 'studio' ? config.stripe.studioPriceId : config.stripe.priceId

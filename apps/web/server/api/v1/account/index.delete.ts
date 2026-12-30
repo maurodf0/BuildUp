@@ -2,6 +2,7 @@ import { and, eq } from 'drizzle-orm'
 import { z } from 'zod'
 import { client, exercise, formVideo, member, organization, photo, user as userTable } from '../../../db/schema.ts'
 import { deleteFiles } from '../../../services/jobs.ts'
+import { handOver } from '../../../services/team.ts'
 
 /** Eliminazione definitiva. La password si richiede di nuovo: un telefono sbloccato non basta. */
 export default defineEventHandler(async (event) => {
@@ -12,7 +13,10 @@ export default defineEventHandler(async (event) => {
   if (!status) throw createError({ statusCode: 403, statusMessage: 'wrong_password' })
   const keys = await useDatabase().transaction(async (tx) => {
     const [trainee] = await tx.select().from(client).where(eq(client.userId, user.id))
-    const [coach] = await tx.select().from(member).where(eq(member.userId, user.id))
+    const [belongs] = await tx.select().from(member).where(eq(member.userId, user.id))
+    // Un collaboratore se ne va da solo: i clienti restano allo studio e passano al titolare.
+    if (belongs?.role === 'coach') await handOver(tx, belongs.organizationId, user.id)
+    const coach = belongs?.role === 'owner' ? belongs : undefined
     const photos = trainee
       ? await tx.select({ key: photo.storageKey }).from(photo).where(eq(photo.clientId, trainee.id))
       : coach ? await tx.select({ key: photo.storageKey }).from(photo).where(eq(photo.organizationId, coach.organizationId)) : []

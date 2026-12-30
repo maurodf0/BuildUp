@@ -16,6 +16,11 @@ const view = computed<View>(() => VIEWS.find(v => v === route.query.vista) ?? 'p
 /** Sul telefono le sezioni scorrono: quella aperta deve restare in vista. */
 const tabs = useTemplateRef<HTMLElement>('tabs')
 watch([view, tabs], () => tabs.value?.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'center' }), { flush: 'post' })
+const { me } = useMe()
+/** Con dei collaboratori il titolare sceglie chi segue il cliente. */
+const isOwner = computed(() => me.value?.coach?.role === 'owner')
+const { data: team, execute: loadTeam } = useFetch<{ members: Teammate[] }>('/api/v1/team', { key: 'team', immediate: false })
+watch(view, v => v === 'note' && isOwner.value && me.value!.coach!.colleagues > 0 && loadTeam(), { immediate: true })
 const inviting = ref(route.query.invita === '1')
 const programming = ref(false)
 const deleting = ref(false)
@@ -120,7 +125,7 @@ const menu = computed(() => [[
   { label: t('report.menu'), icon: 'i-lucide-file-down', children: [28, 84, 182].map(n => ({ label: t(`report.days.${n}`), onSelect: () => report(n) })) },
   { label: t('client.edit'), icon: 'i-lucide-pencil', onSelect: () => navigateTo({ query: { vista: 'note' } }) },
   { label: t(data.value?.archivedAt ? 'client.restore' : 'client.archive'), icon: 'i-lucide-archive', onSelect: () => patch({ archived: !data.value?.archivedAt }) },
-], [{ label: t('client.delete'), icon: 'i-lucide-trash-2', color: 'error' as const, onSelect: () => { deleting.value = true } }]])
+], ...isOwner.value ? [[{ label: t('client.delete'), icon: 'i-lucide-trash-2', color: 'error' as const, onSelect: () => { deleting.value = true } }]] : []])
 const openPains = computed(() => data.value?.pains.filter(p => !p.handled).length ?? 0)
 const pendingChecks = computed(() => data.value?.checks.filter(c => c.submittedAt && !c.repliedAt).length ?? 0)
 const report = (days: number) => attempt(() => downloadPdf(`/api/v1/clients/${id}/report?days=${days}`, `progressi-${slugify(data.value!.name)}`))
@@ -258,6 +263,7 @@ const report = (days: number) => attempt(() => downloadPdf(`/api/v1/clients/${id
                   <UInput v-if="data.tags.length < 10" v-model="tag" maxlength="30" class="w-44" :placeholder="t('client.addTag')" @keydown.enter.prevent="addTag" @blur="addTag" />
                 </div>
               </UFormField>
+              <UFormField v-if="team && team.members.length > 1" :label="t('team.followedBy')" :help="t('team.giveHelp')"><USelect :model-value="data.coachId" :items="team.members.map(m => ({ label: m.name, value: m.id }))" class="w-full max-w-sm" @update:model-value="v => patch({ coachId: v })" /></UFormField>
               <USwitch :model-value="data.freeWorkouts" :label="t('client.freeWorkouts')" :description="t('client.freeWorkoutsHelp')" @update:model-value="v => patch({ freeWorkouts: v })" />
               <UFormField :label="t('client.privateNote')" :help="t('client.privateHelp')"><UTextarea v-model="note" autoresize :rows="8" class="w-full" maxlength="10000" @update:model-value="noteState = 'saving'; saveNote()" /></UFormField>
               <SaveStatus :state="noteState" :label="t(`save.${noteState}`)" />

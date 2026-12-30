@@ -4,7 +4,7 @@ import type { H3Event } from 'h3'
 import { withOrganization } from '../db/client.ts'
 import { member, profile, review } from '../db/schema.ts'
 import type { PageData } from '../services/coach-page.ts'
-import { canBrand, profileOf } from '../services/profile.ts'
+import { profileOf } from '../services/profile.ts'
 
 export const addressOf = (event: H3Event) => getRequestHeader(event, useRuntimeConfig().ipHeader) ?? getRequestIP(event) ?? 'unknown'
 
@@ -34,5 +34,5 @@ export async function publicPage(event: H3Event): Promise<{ organizationId: stri
   }
   if (!preview && (!all.page.published || !isWritable(all.organization))) return undefined
   const source = sourceSchema.safeParse(getQuery(event).da)
-  return { organizationId, preview, data: { ...all.brand, contact: all.contact, page: all.page, reviews: reviews.flatMap(r => r.text && r.name ? [{ text: r.text, name: r.name }] : []), url: `${useRuntimeConfig().publicUrl}/c/${slug}`, source: source.success ? source.data : 'diretto', branded: canBrand(all.organization) } }
+  return { organizationId, preview, data: { ...all.brand, contact: all.contact, page: all.page, reviews: reviews.flatMap(r => r.text && r.name ? [{ text: r.text, name: r.name }] : []), url: `${useRuntimeConfig().publicUrl}/c/${slug}`, source: source.success ? source.data : 'diretto', branded: canUseStudio(all.organization) } }
 }

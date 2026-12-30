@@ -3,7 +3,7 @@ import {
   boolean, date, foreignKey, index, integer, jsonb, numeric, pgTable, primaryKey, text, timestamp, unique, uniqueIndex, uuid,
 } from 'drizzle-orm/pg-core'
 import type { AnyPgColumn } from 'drizzle-orm/pg-core'
-import { LEAD_STATES, MAX_SOURCES, PAY_METHODS } from '@buildup/shared'
+import { ANSWERS, LEAD_STATES, MAX_SOURCES, PAY_METHODS } from '@buildup/shared'
 import type { Block, Folds, Limits, Pain, Person, PhasePlan, SetExtra, ActivityKind, CheckAnswers, CheckQuestion, Contact, DailyKind, DaySnapshot, HabitGoals, NutritionPlan, ProgramContent, PublicPage, SyncOutcome } from '@buildup/shared'
 
 const at = (name: string) => timestamp(name, { withTimezone: true, mode: 'date' })
@@ -74,6 +74,15 @@ export const member = pgTable('member', {
   userId: text('user_id').notNull().unique().references(() => user.id, { onDelete: 'cascade' }),
   role: text('role', { enum: ['owner', 'coach'] }).notNull(),
 }, t => [primaryKey({ columns: [t.organizationId, t.userId] })])
+/** Invito per un collaboratore. Come per i clienti, resta l'impronta e non il codice. */
+export const coachInvite = pgTable('coach_invite', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  organizationId: uuid('organization_id').notNull().references(() => organization.id, { onDelete: 'cascade' }),
+  name: text('name').notNull(),
+  codeHash: text('code_hash').notNull().unique(),
+  expiresAt: at('expires_at').notNull(),
+  createdAt: createdAt(),
+})
 
 const org = () => uuid('organization_id').notNull().references(() => organization.id, { onDelete: 'cascade' })
 
@@ -337,6 +346,45 @@ export const savedBlock = pgTable('saved_block', {
   blocks: jsonb('blocks').$type<Block[]>().notNull(),
   createdAt: createdAt(),
 }, t => [index().on(t.organizationId, t.name)])
+
+/** Persone che si allenano insieme: una scheda in comune e un calendario. */
+export const clientGroup = pgTable('client_group', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  organizationId: org(),
+  coachId: text('coach_id').notNull(),
+  name: text('name').notNull(),
+  note: text('note').notNull().default(''),
+  /** Il modello da cui nascono le schede del gruppo. */
+  templateId: uuid('template_id').references((): AnyPgColumn => program.id, { onDelete: 'set null' }),
+  createdAt: createdAt(),
+}, t => [unique('client_group_org_id').on(t.organizationId, t.id)])
+const groupKey = (t: { organizationId: AnyPgColumn, groupId: AnyPgColumn }) =>
+  foreignKey({ columns: [t.organizationId, t.groupId], foreignColumns: [clientGroup.organizationId, clientGroup.id] }).onDelete('cascade')
+export const groupMember = pgTable('group_member', {
+  groupId: uuid('group_id').notNull(),
+  ...clientColumns(),
+  joinedAt: at('joined_at').notNull().defaultNow(),
+}, t => [primaryKey({ columns: [t.groupId, t.clientId] }), clientKey(t), groupKey(t), index().on(t.clientId)])
+export const groupEvent = pgTable('group_event', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  organizationId: org(),
+  groupId: uuid('group_id').notNull(),
+  /** Incontri creati insieme: si possono togliere tutti da uno in poi. */
+  seriesId: uuid('series_id').notNull(),
+  title: text('title').notNull().default(''),
+  startsAt: at('starts_at').notNull(),
+  minutes: integer('minutes').notNull(),
+  place: text('place').notNull().default(''),
+  createdAt: createdAt(),
+}, t => [unique('group_event_org_id').on(t.organizationId, t.id), groupKey(t), index().on(t.groupId, t.startsAt)])
+/** `answer` lo dice il cliente prima, `present` lo segna il coach. */
+export const groupAttendance = pgTable('group_attendance', {
+  eventId: uuid('event_id').notNull(),
+  ...clientColumns(),
+  answer: text('answer', { enum: ANSWERS }),
+  present: boolean('present'),
+  updatedAt: at('updated_at').notNull().defaultNow(),
+}, t => [primaryKey({ columns: [t.eventId, t.clientId] }), clientKey(t), foreignKey({ columns: [t.organizationId, t.eventId], foreignColumns: [groupEvent.organizationId, groupEvent.id] }).onDelete('cascade'), index().on(t.clientId)])
 
 /** Recensione chiesta dal coach. Si vede sulla pagina pubblica solo con il testo e il consenso del cliente, e l'approvazione del coach. */
 export const review = pgTable('review', {

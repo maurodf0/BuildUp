@@ -11,7 +11,7 @@ import { nutritionOf } from '../../../../services/nutrition.ts'
 
 export default coachHandler({ params: idParams }, async (context, { params }) => {
   const { tx, organizationId, userId } = context
-  const { userId: account, organizationId: _, coachId: __, ...found } = await findClient(context, params.id)
+  const { userId: account, organizationId: _, ...found } = await findClient(context, params.id)
   await audit(tx, organizationId, userId, 'client.read', params.id)
   const [asked] = await tx.select({ askedAt: review.askedAt, text: review.text, shownName: review.shownName, sentAt: review.sentAt, publishedAt: review.publishedAt }).from(review).where(and(eq(review.organizationId, organizationId), eq(review.clientId, params.id)))
   return {

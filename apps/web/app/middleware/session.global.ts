@@ -1,6 +1,6 @@
 const PUBLIC = ['/accesso', '/password-dimenticata']
 /** Si aprono da un link: valgono sia con sia senza accesso. */
-const OPEN = ['/invito', '/apri', '/nuova-password', '/verifica']
+const OPEN = ['/invito', '/apri', '/nuova-password', '/verifica', '/squadra']
 
 export default defineNuxtRouteMiddleware(async (to) => {
   const { me, refresh } = useMe()
@@ -13,5 +13,7 @@ export default defineNuxtRouteMiddleware(async (to) => {
   const home = me.value.coach ? '/' : me.value.client ? '/account' : '/benvenuto'
   if (PUBLIC.includes(to.path) || to.path === '/benvenuto') return to.path === home ? undefined : navigateTo(home)
   if (!me.value.coach && to.path !== home) return navigateTo(home)
+  // Richieste, marchio e numeri dello studio sono del titolare.
+  if (me.value.coach?.role === 'coach' && to.path === '/crescita') return navigateTo('/')
   if (me.value.coach && to.path === '/account') return navigateTo('/impostazioni')
 })

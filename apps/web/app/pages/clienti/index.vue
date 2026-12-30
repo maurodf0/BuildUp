@@ -1,5 +1,5 @@
 <script setup lang="ts">
-interface Row { id: string, name: string, goal: string, archived: boolean, joined: boolean, tags: string[], renewsOn: string | null, lastWorkoutAt: string | null, program: string | null }
+interface Row { id: string, name: string, goal: string, archived: boolean, joined: boolean, tags: string[], renewsOn: string | null, lastWorkoutAt: string | null, coachId: string, coach: string | null, program: string | null }
 type State = 'active' | 'idle' | 'waiting' | 'archived'
 const { t } = useI18n()
 const route = useRoute()
@@ -13,7 +13,10 @@ const filters = computed(() => (['all', 'active', 'idle', 'waiting', 'archived']
   .map(id => ({ id, n: data.value.filter(c => id === 'all' ? !c.archived : stateOf(c) === id).length })))
 const tag = ref('')
 const tags = computed(() => [...new Set(data.value.filter(c => !c.archived).flatMap(c => c.tags))].sort())
-const rows = computed(() => data.value.filter(c => (!tag.value || c.tags.includes(tag.value))
+/** Solo per il titolare con dei collaboratori: chi segue chi. */
+const coach = ref('')
+const coaches = computed(() => [...new Map(data.value.filter(c => !c.archived).map(c => [c.coachId, c.coach ?? ''])).entries()].sort((a, b) => a[1].localeCompare(b[1])))
+const rows = computed(() => data.value.filter(c => (!coach.value || c.coachId === coach.value) && (!tag.value || c.tags.includes(tag.value))
   && (filter.value === 'all' ? !c.archived : stateOf(c) === filter.value) && `${c.name} ${c.goal} ${c.program ?? ''} ${c.tags.join(' ')}`.toLowerCase().includes(query.value.trim().toLowerCase())))
 
 const creating = ref(false)
@@ -38,6 +41,7 @@ const dot: Record<State, string> = { active: 'i-lucide-circle-check', idle: 'i-l
 <template>
   <div class="px-5 md:px-8 xl:px-12 pb-12 max-w-7xl">
     <PageHead :title="t('nav.clients')"><UButton to="/clienti/importa" variant="ghost" color="neutral" icon="i-lucide-file-spreadsheet">{{ t('clients.import') }}</UButton><UButton icon="i-lucide-user-round-plus" @click="creating = true">{{ t('clients.add') }}</UButton></PageHead>
+    <PeopleTabs />
     <PageState :pending="status === 'pending'" :error="error" :has-data="data.length > 0 || status === 'success'" @retry="refresh()">
       <EmptyState v-if="!data.length" :title="t('clients.emptyTitle')" :text="t('clients.emptyText')">
         <UButton icon="i-lucide-user-round-plus" @click="creating = true">{{ t('clients.add') }}</UButton>
@@ -56,11 +60,12 @@ const dot: Record<State, string> = { active: 'i-lucide-circle-check', idle: 'i-l
             </button>
           </div>
         </div>
+        <div v-if="coaches.length > 1" role="group" :aria-label="t('team.followedBy')" class="-mt-1 mb-4 flex flex-wrap gap-1.5"><button v-for="[x, label] in coaches" :key="x" type="button" :aria-pressed="coach === x" class="min-h-9 px-3 rounded-full text-sm font-medium ring ring-inset inline-flex items-center gap-1.5" :class="coach === x ? 'bg-(--selected) text-(--selected-text) ring-transparent' : 'text-toned ring-default hover:bg-muted'" @click="coach = coach === x ? '' : x"><UIcon name="i-lucide-user-round-cog" class="size-4" />{{ label }}</button></div>
         <div v-if="tags.length" role="group" :aria-label="t('client.tags')" class="-mt-2 mb-4 flex flex-wrap gap-1.5"><button v-for="x in tags" :key="x" type="button" :aria-pressed="tag === x" class="min-h-8 px-3 rounded-full text-sm font-medium ring ring-inset" :class="tag === x ? 'bg-(--selected) text-(--selected-text) ring-transparent' : 'text-toned ring-default hover:bg-muted'" @click="tag = tag === x ? '' : x">{{ x }}</button></div>
-        <EmptyState v-if="!rows.length" :title="t('clients.noMatch')"><UButton variant="soft" @click="query = ''; filter = 'all'; tag = ''">{{ t('clients.reset') }}</UButton></EmptyState>
+        <EmptyState v-if="!rows.length" :title="t('clients.noMatch')"><UButton variant="soft" @click="query = ''; filter = 'all'; tag = ''; coach = ''">{{ t('clients.reset') }}</UButton></EmptyState>
         <table v-else class="w-full text-left">
           <thead class="text-sm text-muted max-md:sr-only">
-            <tr class="border-b border-default"><th class="py-2 font-medium">{{ t('clients.name') }}</th><th class="py-2 font-medium">{{ t('clients.program') }}</th><th class="py-2 font-medium">{{ t('clients.last') }}</th><th class="py-2 font-medium">{{ t('clients.status') }}</th></tr>
+            <tr class="border-b border-default"><th class="py-2 font-medium">{{ t('clients.name') }}</th><th class="py-2 font-medium">{{ t('clients.program') }}</th><th v-if="coaches.length > 1" class="py-2 font-medium">{{ t('team.followedBy') }}</th><th class="py-2 font-medium">{{ t('clients.last') }}</th><th class="py-2 font-medium">{{ t('clients.status') }}</th></tr>
           </thead>
           <tbody>
             <tr v-for="c in rows" :key="c.id" class="relative border-b border-default hover:bg-muted transition-colors duration-100 max-md:flex max-md:flex-wrap max-md:items-center max-md:gap-x-3 max-md:py-2.5">
@@ -71,6 +76,7 @@ const dot: Record<State, string> = { active: 'i-lucide-circle-check', idle: 'i-l
                 </NuxtLink>
               </td>
               <td class="pr-4 text-toned max-md:text-sm max-md:pl-12" :class="{ 'max-md:hidden': !c.program }">{{ c.program ?? t('clients.noProgram') }}</td>
+              <td v-if="coaches.length > 1" class="pr-4 text-toned max-md:text-sm max-md:pl-12">{{ c.coach }}</td>
               <td class="pr-4 text-toned max-md:text-sm max-md:hidden">{{ c.lastWorkoutAt ? relative(c.lastWorkoutAt) : '–' }}</td>
               <td class="text-toned text-sm max-md:pl-12" :class="{ 'max-md:!pl-0': c.program }"><span class="inline-flex items-center gap-1.5"><UIcon :name="dot[stateOf(c)]" class="size-4" :class="stateOf(c) === 'active' ? 'text-(--done)' : 'text-muted'" />{{ t(`clients.is.${stateOf(c)}`) }}</span></td>
             </tr>

@@ -1,15 +1,16 @@
 <script setup lang="ts">
 /** Un modello, più clienti. Chi ha già la scheda nata da qui è preselezionato. */
-const props = defineProps<{ source: { id: string, name: string } }>()
+const props = defineProps<{ source: { id: string, name: string }, only?: string[] }>()
+const emit = defineEmits<{ done: [] }>()
 const open = defineModel<boolean>('open', { required: true })
 interface Row { id: string, name: string, tags: string[], program: { id: string, name: string, updatedAt: string, pending: boolean } | null }
 const { t } = useI18n()
 const { attempt } = useErrors()
 const { relative } = useWhen()
 const toast = useToast()
-const { data, error, status, refresh } = useFetch<Row[]>(`/api/v1/programs/${props.source.id}/clients` as string, { key: `apply-${props.source.id}`, getCachedData: () => undefined, default: () => [] })
+const { data, error, status, refresh } = useFetch<Row[]>(`/api/v1/programs/${props.source.id}/clients` as string, { key: `apply-${props.source.id}`, getCachedData: () => undefined, default: () => [], transform: list => props.only ? list.filter(c => props.only!.includes(c.id)) : list })
 const picked = ref(new Set<string>())
-watch(data, (d) => { picked.value = new Set(d.filter(c => c.program).map(c => c.id)) }, { immediate: true })
+watch(data, (d) => { picked.value = new Set(d.filter(c => props.only || c.program).map(c => c.id)) }, { immediate: true })
 const publish = ref(true)
 const keepLoads = ref(true)
 const busy = ref(false)
@@ -21,6 +22,7 @@ async function apply() {
   const n = picked.value.size
   if (await attempt(() => $fetch(`/api/v1/programs/${props.source.id}/apply` as string, { method: 'POST', body: { clientIds: [...picked.value], publish: publish.value, keepLoads: keepLoads.value } }))) {
     toast.add({ title: t(publish.value ? 'apply.published' : 'apply.done', { n }, n), icon: 'i-lucide-circle-check' })
+    emit('done')
     open.value = false
   }
   busy.value = false

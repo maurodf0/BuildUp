@@ -31,7 +31,11 @@ async function billing(chosen: typeof PLANS[number] = 'pro') {
   <div class="px-5 md:px-8 xl:px-12 pb-12 max-w-3xl">
     <PageHead :title="t('nav.settings')" />
     <VerifyNotice class="mb-8" />
-    <section class="pb-8 border-b border-default">
+    <section v-if="coach.role === 'coach'" class="pb-8 border-b border-default">
+      <h2 class="text-lg font-semibold text-highlighted">{{ coach.name }}</h2>
+      <p class="mt-1 text-muted max-w-prose">{{ t('team.memberText') }}</p>
+    </section>
+    <section v-else class="pb-8 border-b border-default">
       <h2 class="text-lg font-semibold text-highlighted">{{ t('settings.subscription') }}</h2>
       <p class="mt-1 mb-4 text-muted max-w-prose">{{ plan }}</p>
       <UButton v-if="paying || !coach.studioAvailable" :loading="busy" @click="billing()">{{ t(paying ? 'settings.manage' : 'settings.subscribe') }}</UButton>
@@ -40,6 +44,7 @@ async function billing(chosen: typeof PLANS[number] = 'pro') {
       </div>
       <p class="mt-3 text-sm text-muted">{{ t('settings.clientsKeep') }}</p>
     </section>
+    <TeamSettings v-if="coach.role === 'owner'" />
     <section class="py-8 border-b border-default">
       <h2 class="text-lg font-semibold text-highlighted mb-3">{{ t('settings.appearance') }}</h2>
       <div role="group" :aria-label="t('settings.appearance')" class="inline-flex gap-1 p-1 rounded-full bg-muted">
@@ -54,7 +59,7 @@ async function billing(chosen: typeof PLANS[number] = 'pro') {
     <section class="py-8">
       <h2 class="text-lg font-semibold text-highlighted">{{ t('settings.account') }}</h2>
       <p class="mt-1 mb-6 text-muted">{{ me?.user.name }}, {{ me?.user.email }}</p>
-      <AccountDanger :delete-text="t('account.deleteCoach')" />
+      <AccountDanger :delete-text="t(coach.role === 'coach' ? 'team.deleteMember' : coach.colleagues ? 'team.deleteOwner' : 'account.deleteCoach')" />
       <UButton class="mt-8 -ml-2" variant="ghost" color="neutral" icon="i-lucide-log-out" @click="signOut">{{ t('account.signOut') }}</UButton>
     </section>
   </div>

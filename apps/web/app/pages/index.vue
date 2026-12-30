@@ -8,6 +8,7 @@ import type { Steps } from '~/components/FirstSteps.vue'
 interface Person { id: string, name: string }
 interface Today {
   steps: Steps
+  events: CalendarEvent[]
   reviews: (Person & { sentAt: string })[]
   clients: number
   waiting: Person[]
@@ -130,6 +131,17 @@ const row = 'group flex items-center gap-3 min-h-11 py-1.5 -mx-3 px-3 rounded-xl
             </section>
 
             <div class="space-y-11">
+              <section v-if="data.events.length" aria-labelledby="meetings">
+                <h2 id="meetings" class="text-lg font-semibold text-highlighted mb-1">{{ t('groups.today') }}</h2>
+                <ul>
+                  <li v-for="e in data.events" :key="e.id" :data-tone="toneOf(e.groupId)">
+                    <NuxtLink :to="`/gruppi/${e.groupId}`" :class="row">
+                      <span class="num w-28 shrink-0 font-semibold text-(--selected-text)">{{ relative(e.startsAt) }} {{ time(e.startsAt) }}</span>
+                      <span class="min-w-0 flex-1"><span class="block truncate font-medium text-highlighted">{{ e.group }}</span><span class="num block truncate text-sm text-toned">{{ [answersOf(e).yes + answersOf(e).no ? t('groups.answers', answersOf(e)) : t('groups.noAnswers'), e.place].filter(Boolean).join(', ') }}</span></span>
+                    </NuxtLink>
+                  </li>
+                </ul>
+              </section>
               <section v-if="people.length" aria-labelledby="rhythm">
                 <h2 id="rhythm" class="text-lg font-semibold text-highlighted">{{ t('today.rhythm') }}</h2>
                 <p class="num mb-2 text-muted">{{ t('today.weekTotal', { n: weekTotal }, weekTotal) }}</p>

@@ -2,6 +2,7 @@ import { and, desc, eq, inArray, isNull } from 'drizzle-orm'
 import type { AnyPgColumn } from 'drizzle-orm/pg-core'
 import { check, client, consent, exercise, measurement, organization, programVersion, review } from '../../../db/schema.ts'
 import { activitiesOf, sessionsOf } from '../../../services/history.ts'
+import { calendarOf } from '../../../services/groups.ts'
 import { dailyOf } from '../../../services/daily.ts'
 import { maxesOf } from '../../../services/maxes.ts'
 import { nutritionOf } from '../../../services/nutrition.ts'
@@ -62,6 +63,7 @@ export default clientHandler({}, async ({ tx, organizationId, clientId }) => {
     activities: await activitiesOf(tx, organizationId, clientId),
     nutrition: target && target.until === null ? { kcal: target.kcal, protein: target.protein, carbs: target.carbs, fat: target.fat, note: target.note, plan: target.plan, since: target.since } : null,
     consents: await tx.select({ kind: consent.kind, textVersion: consent.textVersion, grantedAt: consent.grantedAt }).from(consent).where(and(mine(consent), isNull(consent.revokedAt))),
+    events: await calendarOf(tx, organizationId, clientId),
     photosAvailable: hasStorage(),
   }
 })

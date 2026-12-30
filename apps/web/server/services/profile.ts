@@ -4,8 +4,6 @@ import type { Tx } from '../db/client.ts'
 import { organization, profile } from '../db/schema.ts'
 
 type Organization = typeof organization.$inferSelect
-/** Il marchio nell'app è del piano Studio. La prova comprende tutto, così si vede prima di scegliere. */
-export const canBrand = (o: Organization): boolean => isWritable(o) && (o.plan === 'studio' || !o.subscriptionStatus)
 
 const EMPTY_CONTACT: Contact = { phone: '', email: '', instagram: '', website: '' }
 const EMPTY_PAGE: Omit<PublicPage, 'slug' | 'published'> = { headline: '', bio: '', city: '', online: false, services: [], privacyUrl: '' }
@@ -24,5 +22,5 @@ export async function profileOf(tx: Tx, organizationId: string): Promise<Profile
 /** Ciò che vede il cliente: contatti sempre, marchio solo con il piano giusto. */
 export async function appBrandOf(tx: Tx, organizationId: string) {
   const { brand, contact, organization: o } = await profileOf(tx, organizationId)
-  return { brand: canBrand(o) && (brand.logo || brand.accent) ? brand : null, contact }
+  return { brand: canUseStudio(o) && (brand.logo || brand.accent) ? brand : null, contact }
 }

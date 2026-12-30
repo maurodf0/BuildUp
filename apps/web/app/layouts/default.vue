@@ -8,7 +8,7 @@ defineShortcuts({ meta_k: { usingInput: true, handler: () => { command.value = !
 const items = computed(() => [
   { to: '/', icon: 'i-lucide-sun-medium', label: t('nav.today') },
   { to: '/clienti', icon: 'i-lucide-users-round', label: t('nav.clients') },
-  { to: '/crescita', icon: 'i-lucide-sprout', label: t('nav.growth') },
+  ...me.value?.coach?.role === 'coach' ? [] : [{ to: '/crescita', icon: 'i-lucide-sprout', label: t('nav.growth') }],
   { to: '/schede', icon: 'i-lucide-rows-3', label: t('nav.templates') },
   { to: '/esercizi', icon: 'i-lucide-dumbbell', label: t('nav.exercises'), wide: true },
   { to: '/check', icon: 'i-lucide-clipboard-check', label: t('nav.checks') },
@@ -16,11 +16,11 @@ const items = computed(() => [
 ])
 // La scheda di un cliente appartiene a Clienti, quella di un modello a Modelli.
 const section = useState<string>('nav-section', () => '')
-const current = computed(() => /^\/schede\/./.test(route.path) ? section.value : route.path)
+const current = computed(() => /^\/schede\/./.test(route.path) ? section.value : route.path.replace(/^\/gruppi/, '/clienti'))
 const isActive = (to: string) => to === '/' ? current.value === '/' : current.value.startsWith(to)
 const trial = computed(() => {
   const coach = me.value?.coach
-  if (!coach || coach.subscriptionStatus === 'active') return undefined
+  if (!coach || coach.role === 'coach' || coach.subscriptionStatus === 'active') return undefined
   if (!coach.writable) return t('trial.over')
   const end = new Date(coach.trialEndsAt).getTime()
   return !coach.subscriptionStatus && end - Date.now() < 7 * 86_400_000 ? t('trial.ending', { when: relative(coach.trialEndsAt) }) : undefined

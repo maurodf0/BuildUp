@@ -14,7 +14,7 @@ let a: Team
 let b: Team
 let ids: Record<string, string>
 
-const TABLES = ['client', 'invite', 'program', 'program_version', 'workout_session', 'set_log', 'set_log_revision', 'sync_op', 'check_template', 'check', 'measurement', 'activity', 'nutrition_target', 'lead', 'page_visit', 'profile', 'photo', 'consent', 'client_package', 'daily_log', 'progression_decision', 'form_video', 'device', 'pain_report', 'skinfold', 'review', 'client_max', 'saved_block', 'exercise', 'organization']
+const TABLES = ['client', 'invite', 'program', 'program_version', 'workout_session', 'set_log', 'set_log_revision', 'sync_op', 'check_template', 'check', 'measurement', 'activity', 'nutrition_target', 'lead', 'page_visit', 'profile', 'photo', 'consent', 'client_package', 'daily_log', 'progression_decision', 'form_video', 'device', 'pain_report', 'skinfold', 'review', 'client_max', 'saved_block', 'client_group', 'group_member', 'group_event', 'group_attendance', 'coach_invite', 'member', 'exercise', 'organization']
 const orgOf = async (team: Team) => (await db.execute<{ id: string }>(sql`select organization_id as id from client where id = ${team.clientId}`)).rows[0]!.id
 /** Fotografia di tutti i dati di un'organizzazione, per provare che nessuna richiesta li ha cambiati. */
 async function fingerprint(team: Team) {
@@ -54,7 +54,14 @@ beforeAll(async () => {
   await a.coach.ok('POST', `/api/v1/clients/${a.clientId}/review`)
   await a.coach.ok('POST', `/api/v1/clients/${a.clientId}/maxes`, { maxes: [{ exerciseId: 'base-squat-con-bilanciere', weightKg: '71.5', measuredOn: '2026-12-01' }] })
   await a.trainee.ok('PUT', '/api/v1/client/review', { text: 'Recensione segreta di Anna', shownName: 'A.', consent: true })
-  ids = { 'blocks': block.id, 'pains': report, 'folds': fold.id, 'packages': pack.id, 'form-videos': video, 'client/videos': video, 'leads': lead.id, 'clients': a.clientId, 'programs': a.programId, 'check-templates': template.id, 'checks': check.id, 'client/checks': check.id, 'client/photos': newId(), 'exercises': exercise.id, 'videos': exercise.id }
+  const group = await a.coach.ok('POST', '/api/v1/groups', { name: 'Gruppo segreto' })
+  await a.coach.ok('PUT', `/api/v1/groups/${group.id}/members`, { clientIds: [a.clientId] })
+  await a.coach.ok('POST', `/api/v1/groups/${group.id}/events`, { title: 'Incontro segreto', minutes: 60, place: 'Sala segreta', dates: [Date.now() + 86_400_000] })
+  const { events: [event] } = await a.coach.ok('GET', `/api/v1/groups/${group.id}`)
+  await a.trainee.ok('PUT', `/api/v1/client/events/${event.id}`, { answer: 'yes' })
+  const coachInvite = await a.coach.ok('POST', '/api/v1/team/invites', { name: 'Collega segreto' })
+  const { user } = await a.coach.ok('GET', '/api/v1/me')
+  ids = { 'groups': group.id, 'events': event.id, 'client/events': event.id, 'team/invites': coachInvite.id, 'team': user.id, 'blocks': block.id, 'pains': report, 'folds': fold.id, 'packages': pack.id, 'form-videos': video, 'client/videos': video, 'leads': lead.id, 'clients': a.clientId, 'programs': a.programId, 'check-templates': template.id, 'checks': check.id, 'client/checks': check.id, 'client/photos': newId(), 'exercises': exercise.id, 'videos': exercise.id }
 })
 
 /** Le rotte con un id si leggono dai file: una rotta nuova entra da sola nel test. */
@@ -76,6 +83,12 @@ const bodies: Record<string, () => unknown> = {
   'PUT packages/[id]': () => ({ title: 'Rubato', sessions: 1, price: null, startsOn: '2027-01-01', endsOn: null }),
   'POST packages/[id]/uses': () => ({ day: '2027-01-01' }),
   'PUT clients/[id]/folds': () => ({ measuredOn: '2026-12-01', values: { chest: 5 } }),
+  'PATCH groups/[id]': () => ({ name: 'Rubato' }),
+  'PUT groups/[id]/members': () => ({ clientIds: [b.clientId] }),
+  'POST groups/[id]/events': () => ({ minutes: 60, dates: [Date.now() + 1000] }),
+  'PATCH events/[id]': () => ({ startsAt: Date.now(), minutes: 5 }),
+  'PUT events/[id]/attendance': () => ({ present: { [b.clientId]: true } }),
+  'PUT client/events/[id]': () => ({ answer: 'no' }),
   'PATCH pains/[id]': () => ({ handled: true }),
   'POST programs/[id]/apply': () => ({ clientIds: [b.clientId], publish: false }),
   'POST form-videos/[id]/reply': () => ({ reply: 'Rubato' }),
@@ -87,7 +100,7 @@ const bodies: Record<string, () => unknown> = {
 }
 
 describe('accettazione 7: un coach non raggiunge i dati di un altro', () => {
-  it('trova tutte le rotte con un id', () => expect(routes.length).toBeGreaterThanOrEqual(33))
+  it('trova tutte le rotte con un id', () => expect(routes.length).toBeGreaterThanOrEqual(58))
 
   it.each(routes)('$method $path', async ({ path, method }) => {
     const prefix = path.split('/[id]')[0]!
@@ -108,7 +121,7 @@ describe('accettazione 7: un coach non raggiunge i dati di un altro', () => {
   })
 
   it('gli elenchi non mescolano le organizzazioni', async () => {
-    for (const path of ['today', 'clients', 'programs', 'exercises', 'check-templates', 'leads', 'numbers', 'profile']) {
+    for (const path of ['today', 'clients', 'programs', 'exercises', 'check-templates', 'leads', 'numbers', 'profile', 'groups', 'team']) {
       expect((await b.coach.call('GET', `/api/v1/${path}`)).text).not.toMatch(/Anna|segreto/i)
     }
     expect((await b.trainee.call('GET', '/api/v1/client/state')).text).not.toMatch(/Anna/)

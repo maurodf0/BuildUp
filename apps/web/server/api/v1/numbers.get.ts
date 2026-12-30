@@ -3,7 +3,7 @@ import { check, client, lead, organization, workoutSession } from '../../db/sche
 
 const DAY = 86_400_000
 /** L'attività del coach nel complesso. I conti si fanno nel pannello, nel fuso di chi guarda. */
-export default coachHandler({}, async ({ tx, organizationId }) => {
+export default coachHandler({ owner: true }, async ({ tx, organizationId }) => {
   const since = new Date(Date.now() - 366 * DAY)
   const [org] = await tx.select({ createdAt: organization.createdAt }).from(organization).where(eq(organization.id, organizationId))
   const [checks] = await tx.select({
