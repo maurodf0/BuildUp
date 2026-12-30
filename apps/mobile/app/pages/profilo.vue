@@ -29,7 +29,7 @@ const setNotices = (value: boolean) => act('notices', async () => {
   await sync.run(true)
   if (value) await push.start(true)
 })
-const consents = [{ kind: 'health' as const, ...health }, { kind: 'photos' as const, ...photos }, ...account.extras?.photosAvailable ? [{ kind: 'videos' as const, ...videos }] : [], ...hasHealth() ? [{ kind: 'import' as const, ...imports }] : []]
+const consents = computed(() => [{ kind: 'health' as const, ...health }, { kind: 'photos' as const, ...photos }, ...account.extras?.photosAvailable && !account.solo ? [{ kind: 'videos' as const, ...videos }] : [], ...hasHealth() ? [{ kind: 'import' as const, ...imports }] : []])
 const error = ref('')
 const busy = ref('')
 const leaving = ref(false)
@@ -73,7 +73,7 @@ const row = 'flex items-center justify-between gap-4 min-h-16 py-2 border-t bord
 
 <template>
   <div class="flex-1 flex flex-col">
-    <PageField :title="account.user?.name ?? t('profile.demoTitle')" :done="{}" :brand="brand"><p v-if="account.mode === 'account'">{{ t('profile.coach', { coach: account.extras?.coach ?? '' }) }}</p><p v-else class="text-pretty">{{ t('profile.demoText') }}</p></PageField>
+    <PageField :title="account.user?.name ?? t('profile.demoTitle')" :done="{}" :brand="brand"><p v-if="account.mode === 'account'">{{ account.solo ? t('solo.profile') : t('profile.coach', { coach: account.extras?.coach ?? '' }) }}</p><p v-else class="text-pretty">{{ t('profile.demoText') }}</p></PageField>
     <main class="flex-1 w-full mx-auto max-w-xl px-5 pb-10 -mt-6 space-y-9">
       <p v-if="error" role="alert" class="text-error">{{ error }}</p>
 
@@ -88,7 +88,7 @@ const row = 'flex items-center justify-between gap-4 min-h-16 py-2 border-t bord
 
       <section v-if="pack" aria-labelledby="pack"><h2 id="pack" class="text-xl font-semibold text-highlighted">{{ pack.title }}</h2><p class="num mt-1 text-lg text-toned">{{ pack.text }}</p></section>
 
-      <NuxtLink v-if="account.mode === 'account'" to="/partenza" class="flex items-center gap-4 min-h-18 px-4 py-2 rounded-3xl bg-muted active:brightness-95"><UIcon name="i-lucide-clipboard-list" class="size-6 shrink-0 text-(--selected-text)" /><span class="flex-1"><span class="block text-lg font-semibold text-highlighted">{{ t('person.link') }}</span><span class="block text-sm text-toned">{{ t('person.linkText') }}</span></span><UIcon name="i-lucide-chevron-right" class="size-5 shrink-0 text-muted" /></NuxtLink>
+      <NuxtLink v-if="account.mode === 'account' && !account.solo" to="/partenza" class="flex items-center gap-4 min-h-18 px-4 py-2 rounded-3xl bg-muted active:brightness-95"><UIcon name="i-lucide-clipboard-list" class="size-6 shrink-0 text-(--selected-text)" /><span class="flex-1"><span class="block text-lg font-semibold text-highlighted">{{ t('person.link') }}</span><span class="block text-sm text-toned">{{ t('person.linkText') }}</span></span><UIcon name="i-lucide-chevron-right" class="size-5 shrink-0 text-muted" /></NuxtLink>
 
       <CoachContacts />
 
@@ -101,7 +101,7 @@ const row = 'flex items-center justify-between gap-4 min-h-16 py-2 border-t bord
           <span><span class="block text-lg font-medium text-highlighted">{{ t('alert.askTitle') }}</span><span class="block text-sm text-muted">{{ t(`profile.alert.${alert.permission.value}`) }}</span></span>
           <UButton v-if="alert.permission.value === 'unknown' || alert.permission.value === 'inexact'" variant="soft" :label="t('profile.enable')" @click="alert.request()" />
         </div>
-        <div v-if="account.mode === 'account' && account.extras?.noticesAvailable" class="mt-3" :class="row">
+        <div v-if="account.mode === 'account' && !account.solo && account.extras?.noticesAvailable" class="mt-3" :class="row">
           <span class="flex-1"><span class="block text-lg font-medium text-highlighted">{{ t('push.title') }}</span><span class="block text-sm text-muted text-pretty">{{ t(push.possible.value ? 'push.text' : 'push.mail') }}</span></span>
           <USwitch size="xl" :model-value="account.extras.notify" :disabled="busy === 'notices'" :aria-label="t('push.title')" class="p-3 -mr-3" @update:model-value="setNotices" />
         </div>

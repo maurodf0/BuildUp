@@ -2,7 +2,7 @@
 import { ApiError } from '~/db/sync'
 
 definePageMeta({ layout: 'focus' })
-type Step = 'start' | 'code' | 'signup' | 'signin' | 'forgot'
+type Step = 'start' | 'code' | 'signup' | 'solo' | 'signin' | 'forgot'
 const { t } = useI18n()
 const route = useRoute()
 const account = useAccountStore()
@@ -17,6 +17,8 @@ const url = ref(account.apiUrl)
 const error = ref('')
 const mailSent = ref(false)
 const busy = ref(false)
+/** Entrato, ma senza un coach: può proseguire da solo. */
+const alone = ref(false)
 watch(() => route.query.codice, (value) => {
   if (typeof value !== 'string') return
   code.value = value
@@ -33,7 +35,10 @@ async function attempt(job: () => Promise<unknown>) {
     }
     await job()
   }
-  catch (e) { error.value = problem(e) }
+  catch (e) {
+    error.value = problem(e)
+    alone.value = e instanceof ApiError && e.code === 'no_invite'
+  }
   finally { busy.value = false }
 }
 const check = () => attempt(async () => {
@@ -42,14 +47,15 @@ const check = () => attempt(async () => {
   form.name = found.client
   step.value = 'signup'
 })
-async function enter() {
-  await account.connect(invite.value && code.value)
+async function enter(withoutCoach = false) {
+  await account.connect(invite.value && code.value, withoutCoach)
   await sync.run(true)
   await store.loadToday()
   if (store.today?.active) await store.resume(store.today.active.id)
   await navigateTo('/', { replace: true })
 }
-const signUp = () => attempt(async () => { await account.signUp(form.name, form.email, form.password); await enter() })
+const signUp = () => attempt(async () => { await account.signUp(form.name, form.email, form.password); await enter(step.value === 'solo') })
+const goAlone = () => attempt(() => enter(true))
 const signIn = () => attempt(async () => { await account.signIn(form.email, form.password); await enter() })
 async function demo() {
   busy.value = true
@@ -61,7 +67,13 @@ const forgot = () => attempt(async () => {
   await account.requestReset(form.email)
   mailSent.value = true
 })
-const go = (to: Step) => { error.value = ''; step.value = to }
+const creating = computed(() => step.value === 'signup' || step.value === 'solo')
+const go = (to: Step) => {
+  error.value = ''
+  alone.value = false
+  if (to === 'solo') invite.value = undefined
+  step.value = to
+}
 const back = () => go(step.value === 'signup' ? 'code' : step.value === 'forgot' ? 'signin' : 'start')
 const input = 'w-full h-14 rounded-2xl bg-muted px-4 text-lg text-highlighted focus:outline-2 outline-primary'
 </script>
@@ -82,6 +94,7 @@ const input = 'w-full h-14 rounded-2xl bg-muted px-4 text-lg text-highlighted fo
 
       <div v-if="step === 'start'" class="mt-auto space-y-3">
         <UButton size="xl" block :label="t('access.haveCode')" @click="go('code')" />
+        <UButton size="xl" block variant="soft" :label="t('solo.start')" @click="go('solo')" />
         <UButton size="xl" block variant="outline" color="neutral" :label="t('access.haveAccount')" @click="go('signin')" />
         <UButton size="xl" block variant="ghost" color="neutral" :loading="busy" :label="t('access.demo')" @click="demo" />
       </div>
@@ -101,14 +114,15 @@ const input = 'w-full h-14 rounded-2xl bg-muted px-4 text-lg text-highlighted fo
         </template>
       </form>
 
-      <form v-else class="flex-1 flex flex-col gap-4" @submit.prevent="step === 'signup' ? signUp() : signIn()">
-        <label v-if="step === 'signup'"><span class="block mb-1 text-sm text-muted">{{ t('access.name') }}</span><input v-model="form.name" required maxlength="80" autocomplete="name" :class="input"></label>
+      <form v-else class="flex-1 flex flex-col gap-4" @submit.prevent="creating ? signUp() : signIn()">
+        <label v-if="creating"><span class="block mb-1 text-sm text-muted">{{ t('access.name') }}</span><input v-model="form.name" required maxlength="80" autocomplete="name" :class="input"></label>
         <label><span class="block mb-1 text-sm text-muted">{{ t('access.email') }}</span><input v-model="form.email" type="email" required autocomplete="email" autocapitalize="none" :class="input"></label>
-        <label><span class="block mb-1 text-sm text-muted">{{ t(step === 'signup' ? 'access.newPassword' : 'access.password') }}</span><input v-model="form.password" type="password" required :minlength="step === 'signup' ? 10 : undefined" maxlength="128" :autocomplete="step === 'signup' ? 'new-password' : 'current-password'" :class="input"></label>
+        <label><span class="block mb-1 text-sm text-muted">{{ t(creating ? 'access.newPassword' : 'access.password') }}</span><input v-model="form.password" type="password" required :minlength="creating ? 10 : undefined" maxlength="128" :autocomplete="creating ? 'new-password' : 'current-password'" :class="input"></label>
         <p v-if="error" role="alert" class="text-error">{{ error }}</p>
-        <button v-if="step === 'signup'" type="button" class="self-start min-h-12 font-semibold text-(--selected-text) underline underline-offset-4" @click="go('signin')">{{ t('access.already') }}</button>
+        <UButton v-if="alone" size="xl" block variant="soft" :loading="busy" :label="t('solo.continue')" @click="goAlone" />
+        <button v-if="creating" type="button" class="self-start min-h-12 font-semibold text-(--selected-text) underline underline-offset-4" @click="go('signin')">{{ t('access.already') }}</button>
         <button v-if="step === 'signin'" type="button" class="self-start min-h-12 font-semibold text-(--selected-text) underline underline-offset-4" @click="mailSent = false; go('forgot')">{{ t('access.forgot') }}</button>
-        <UButton class="mt-auto" type="submit" size="xl" block :loading="busy" :label="t(step === 'signup' ? 'access.create' : 'access.enter')" />
+        <UButton class="mt-auto" type="submit" size="xl" block :loading="busy" :label="t(creating ? 'access.create' : 'access.enter')" />
       </form>
     </main>
   </div>

@@ -1,5 +1,5 @@
 import {
-  adjustTimer, blockOf, buildSteps, daySlots, formatDecimal, newId, extraRounds, nextSetIndex, nextStep, parseDecimal, stepDecimal, stepKey, suggestExtra, suggestSet, techniqueAt,
+  adjustTimer, blockOf, buildSteps, canRemove, daySlots, formatDecimal, freeSnapshot, newId, extraRounds, nextSetIndex, nextStep, parseDecimal, stepDecimal, stepKey, suggestExtra, suggestSet, techniqueAt,
 } from '@buildup/shared'
 import type { Area, DecimalError, Exercise, LoggedSet, RestTimer, SetExtra, Slot, Technique } from '@buildup/shared'
 import type { Draft, PastPerformance, Repository, SessionDetail, Today } from '~/db/repository'
@@ -152,13 +152,41 @@ export const useWorkoutStore = defineStore('workout', () => {
     if (loaded.timer && loaded.timer.endsAt > Date.now()) void alert.schedule(loaded.timer.endsAt).catch(() => undefined)
   }
 
-  async function start(): Promise<boolean> {
-    const plan = today.value
-    if (!plan) return false
+  async function begin(open: (db: Repository) => Promise<string>): Promise<boolean> {
     let id: string | undefined
-    const ok = await write(async (db) => { id = await db.startSession(plan.programVersionId, plan.content, plan.day.id, Date.now()) })
+    const ok = await write(async (db) => { id = await open(db) })
     if (ok) await resume(id!)
     return ok
+  }
+  async function start(): Promise<boolean> {
+    const plan = today.value
+    if (!plan?.programVersionId) return false
+    return begin(db => db.startSession(plan.programVersionId!, plan.content, plan.day.id, Date.now()))
+  }
+
+  /* Fuori scheda. La scheda non cambia mai: cambia solo la copia del giorno di questo allenamento. */
+  const account = useAccountStore()
+  const mayAdd = computed(() => account.mode !== 'account' || account.extras?.freeWorkouts !== false)
+  const startFree = (exercises: Exercise[]) => begin(db => db.startFree(freeSnapshot(nuxt.$i18n.t('free.name'), exercises), Date.now()))
+  async function addExercises(exercises: Exercise[]): Promise<boolean> {
+    if (!session.value || !exercises.length) return false
+    const { startedAt } = session.value
+    const db = await repo()
+    past.value = { ...past.value, ...Object.fromEntries(await Promise.all(exercises.map(async e => [e.id, await db.history(e.id, startedAt, 6)] as const))) }
+    if (!await write(db => db.addExercises(session.value!.id, exercises, Date.now()))) return false
+    edit(null)
+    return true
+  }
+  /** Serie che si possono togliere: solo quelle in più e non ancora registrate. */
+  const spare = computed(() => !!slot.value && slot.value.sets > Math.max(slot.value.added ? 1 : slot.value.planned ?? slot.value.sets, (setsOf(slot.value.id).at(-1)?.setIndex ?? -1) + 1))
+  const removable = computed(() => !!slot.value && canRemove(session.value!.snapshot, slot.value.id) && !setsOf(slot.value.id).length)
+  async function changeSets(by: 1 | -1) {
+    const current = slot.value
+    if (current && await write(db => db.changeSets(session.value!.id, current.id, current.sets + by, Date.now()))) edit(null)
+  }
+  async function removeSlot() {
+    const current = slot.value
+    if (current && await write(db => db.removeSlot(session.value!.id, current.id, Date.now()))) edit(null)
   }
 
   function readInput(): { weightKg: string | null, amount: number } | null {
@@ -302,6 +330,6 @@ export const useWorkoutStore = defineStore('workout', () => {
     today, session, past, saving, editing, input, errors, steps, slots, slot, block, exercise, previousSets, openIndex, upcoming, remaining, last, mini,
     registerMini, stopMini, rate, dropExtra, reportPain, slotById,
     setsOf, exerciseOf, exerciseById, loadToday, refresh, resume, start, register, edit, saveEdit, removeEdited, type, step, goTo,
-    adjustRest, skipRest, saveNote, substitute, finish,
+    adjustRest, skipRest, saveNote, substitute, finish, mayAdd, startFree, addExercises, spare, removable, changeSets, removeSlot,
   }
 })

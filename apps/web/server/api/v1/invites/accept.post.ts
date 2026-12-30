@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import { and, eq, gt, isNull } from 'drizzle-orm'
 import { z } from 'zod'
-import { client, invite, member } from '../../../db/schema.ts'
+import { client, invite, member, organization } from '../../../db/schema.ts'
 
 export default defineEventHandler(async (event) => {
   const user = await requireUser(event)
@@ -10,8 +10,8 @@ export default defineEventHandler(async (event) => {
   return useDatabase().transaction(async (tx) => {
     const [coach] = await tx.select().from(member).where(eq(member.userId, user.id))
     if (coach) throw conflict('already_coach')
-    const [mine] = await tx.select({ id: client.id }).from(client).where(eq(client.userId, user.id))
-    if (mine) throw conflict('already_client')
+    const [mine] = await tx.select({ kind: organization.kind }).from(client).innerJoin(organization, eq(organization.id, client.organizationId)).where(eq(client.userId, user.id))
+    if (mine) throw conflict(mine.kind === 'solo' ? 'solo_account' : 'already_client')
     const [used] = await tx.update(invite).set({ usedAt: new Date() })
       .where(and(eq(invite.codeHash, createHash('sha256').update(body.code).digest('hex')), isNull(invite.usedAt), gt(invite.expiresAt, new Date())))
       .returning({ clientId: invite.clientId })

@@ -5,7 +5,7 @@ import { client } from '../../../../db/schema.ts'
 
 const body = z.object({ name: z.string().trim().min(1).max(80), goal: z.string().trim().max(500), privateNote: z.string().max(10_000), archived: z.boolean(),
   phone: z.string().trim().regex(/^(?:\+?[\d ().-]{6,30})?$/), tags: z.array(z.string().trim().toLowerCase().min(1).max(30)).max(10), renewsOn: z.iso.date().nullable(), habits: habitGoalsSchema.nullable(),
-  person: personSchema, limits: limitsSchema, phases: phasePlanSchema.nullable() }).partial()
+  person: personSchema, limits: limitsSchema, phases: phasePlanSchema.nullable(), freeWorkouts: z.boolean() }).partial()
 export default coachHandler({ params: idParams, body }, async (context, { params, body: { archived, ...changes } }) => {
   await findClient(context, params.id)
   await context.tx.update(client).set({ ...changes, ...(archived === undefined ? {} : { archivedAt: archived ? new Date() : null }), id: params.id })

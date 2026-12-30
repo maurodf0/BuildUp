@@ -1,8 +1,8 @@
 import { sourceSchema } from '@buildup/shared'
-import { eq } from 'drizzle-orm'
+import { and, desc, eq, isNotNull } from 'drizzle-orm'
 import type { H3Event } from 'h3'
 import { withOrganization } from '../db/client.ts'
-import { member, profile } from '../db/schema.ts'
+import { member, profile, review } from '../db/schema.ts'
 import type { PageData } from '../services/coach-page.ts'
 import { canBrand, profileOf } from '../services/profile.ts'
 
@@ -24,6 +24,8 @@ export async function publicPage(event: H3Event): Promise<{ organizationId: stri
   const { organizationId } = found
   const all = await withOrganization(db, organizationId, tx => profileOf(tx, organizationId))
   if (!all.page) return undefined
+  const reviews = await withOrganization(db, organizationId, tx => tx.select({ text: review.text, name: review.shownName }).from(review)
+    .where(and(eq(review.organizationId, organizationId), isNotNull(review.publishedAt))).orderBy(desc(review.publishedAt)).limit(12))
   let preview = false
   if (getQuery(event).anteprima !== undefined) {
     const session = await useAuth().api.getSession({ headers: event.headers })
@@ -32,5 +34,5 @@ export async function publicPage(event: H3Event): Promise<{ organizationId: stri
   }
   if (!preview && (!all.page.published || !isWritable(all.organization))) return undefined
   const source = sourceSchema.safeParse(getQuery(event).da)
-  return { organizationId, preview, data: { ...all.brand, contact: all.contact, page: all.page, url: `${useRuntimeConfig().publicUrl}/c/${slug}`, source: source.success ? source.data : 'diretto', branded: canBrand(all.organization) } }
+  return { organizationId, preview, data: { ...all.brand, contact: all.contact, page: all.page, reviews: reviews.flatMap(r => r.text && r.name ? [{ text: r.text, name: r.name }] : []), url: `${useRuntimeConfig().publicUrl}/c/${slug}`, source: source.success ? source.data : 'diretto', branded: canBrand(all.organization) } }
 }

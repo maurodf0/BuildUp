@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { formatClock } from '@buildup/shared'
+import type { Exercise } from '@buildup/shared'
 import { Capacitor } from '@capacitor/core'
 import { Haptics, ImpactStyle } from '@capacitor/haptics'
 import type { Sheet } from '~/components/WorkoutSheets.vue'
@@ -44,6 +45,12 @@ const technique = computed(() => store.slot?.technique)
 const account = useAccountStore()
 const loading = ref(false)
 const pain = ref(false)
+const picking = ref(false)
+async function addPicked(exercises: Exercise[]) {
+  if (!await store.addExercises(exercises)) return
+  picking.value = false
+  sheet.value = null
+}
 /** Sforzo dell'ultima serie: si chiede finché non si risponde o non se ne registra un'altra. */
 const asked = computed(() => {
   const set = store.last
@@ -59,7 +66,8 @@ const tools = computed(() => {
   if (store.exercise?.videoUrl) list.push({ icon: 'i-lucide-play', label: t('video.action'), href: store.exercise.videoUrl })
   if (store.slot?.alternatives.length) list.push({ icon: 'i-lucide-arrow-left-right', label: t('substitute.action'), run: () => { sheet.value = 'substitute' } })
   list.push({ icon: 'i-lucide-pencil-line', label: t('note.action'), run: () => { sheet.value = 'note' } })
-  if (account.mode === 'account') list.push({ icon: 'i-lucide-bandage', label: t('pain.action'), run: () => { pain.value = true } })
+  if (account.mode === 'account' && !account.solo) list.push({ icon: 'i-lucide-bandage', label: t('pain.action'), run: () => { pain.value = true } })
+  if (store.removable) list.push({ icon: 'i-lucide-trash-2', label: t('free.remove'), run: () => void store.removeSlot() })
   return list
 })
 /** La serie da fare resta in vista anche quando recupero e campi occupano mezzo schermo. */
@@ -105,6 +113,7 @@ async function finish() {
         <div class="mx-auto max-w-xl px-5 pt-3 pb-5">
           <h1 class="text-[1.75rem] leading-tight font-bold tracking-tight">{{ store.exercise.name }}</h1>
           <p class="num mt-1 font-medium">{{ prescription }}</p>
+          <p v-if="store.slot.added && !store.session.free" class="mt-1 font-medium">{{ $t('free.added') }}</p>
           <p v-if="technique" class="num mt-1 flex items-start gap-1.5 font-medium"><UIcon name="i-lucide-zap" class="mt-1 size-4 shrink-0" />{{ $t(`intensity.${technique.kind}`, { n: technique.rounds, percent: technique.percent, seconds: technique.seconds, sets: $t(`intensity.sets.${technique.sets}`) }, technique.rounds) }}</p>
           <p v-if="partners" class="mt-1 flex items-start gap-1.5">
             <UIcon name="i-lucide-repeat" class="mt-1 size-4 shrink-0" />{{ $t('workout.supersetWith', { names: partners }) }}
@@ -123,6 +132,10 @@ async function finish() {
         >
           <template #ask><EffortPicker v-if="asked" :label="$t('effort.ask')" @pick="store.rate(asked.set, $event)" /></template>
         </SetTable>
+        <div v-if="store.mayAdd && !store.editing && (store.slot.sets < 20 || store.spare)" class="flex">
+          <button v-if="store.slot.sets < 20" type="button" class="flex-1 flex items-center gap-2 min-h-12 pl-3.5 rounded-2xl text-left font-medium text-(--selected-text) active:bg-muted" @click="store.changeSets(1)"><UIcon name="i-lucide-plus" class="size-5" />{{ $t('free.addSet') }}</button>
+          <button v-if="store.spare" type="button" class="min-h-12 px-4 rounded-2xl font-medium text-toned active:bg-muted" @click="store.changeSets(-1)">{{ $t('free.removeSet') }}</button>
+        </div>
 
         <p v-if="note" class="mt-3 px-2 text-toned whitespace-pre-line"><span class="font-medium text-highlighted">{{ $t('note.yours') }}</span> {{ note }}</p>
 
@@ -178,12 +191,16 @@ async function finish() {
         <UButton v-else-if="store.mini" size="xl" block class="num" data-testid="register-mini" :label="$t('mini.register', { n: store.mini.round + 1 })" @click="register" />
         <UButton v-else-if="store.openIndex !== undefined" size="xl" block class="num" data-testid="register" :label="$t('workout.register', { n: store.openIndex + 1 })" @click="register" />
         <UButton v-else-if="store.upcoming" size="xl" block :label="$t('workout.next', { name: store.exerciseOf(store.slots.find(s => s.id === store.upcoming!.slotId)!).name })" @click="store.goTo(store.upcoming.slotId)" />
-        <UButton v-else size="xl" block :label="$t('finish.action')" @click="finish" />
+        <template v-else>
+          <UButton size="xl" block :label="$t('finish.action')" @click="finish" />
+          <UButton v-if="store.mayAdd" class="mt-2" size="xl" block variant="ghost" color="neutral" icon="i-lucide-plus" :label="$t('free.add')" @click="picking = true" />
+        </template>
       </div>
     </footer>
 
     <LoadSheet v-model:open="loading" />
     <PainSheet v-model:open="pain" />
-    <WorkoutSheets v-model="sheet" @finish="finish" />
+    <WorkoutSheets v-model="sheet" @finish="finish" @add="picking = true" />
+    <ExerciseSheet v-model:open="picking" :busy="store.saving === 'saving'" :confirm="n => $t('free.addN', { n }, n)" @pick="addPicked" />
   </div>
 </template>

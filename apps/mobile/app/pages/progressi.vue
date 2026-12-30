@@ -34,7 +34,9 @@ const sinceFirst = (list: { at: number, value: number }[], unit: string) => {
   return change ? t('progress.since', { change: `${format.signed(change)} ${unit}`, date: format.shortDay(list[0]!.at) }) : t('progress.sinceSame', { date: format.shortDay(list[0]!.at) })
 }
 const records = computed(() => lifts.value.map(l => ({ id: l.exerciseId, label: l.name, value: `${format.decimal(l.best.weightKg!)} × ${l.best.amount}`, detail: sinceFirst(l.points, 'kg'), values: l.points.map(p => p.value) })))
-const muscles = computed(() => setsPerMuscle(sessions.value, id => account.extras?.muscles?.[id], 6))
+/** Muscoli degli esercizi scritti da chi si allena: il server non li conosce. */
+const own = shallowRef(new Map<string, string>())
+const muscles = computed(() => setsPerMuscle(sessions.value, id => own.value.get(id) ?? account.extras?.muscles?.[id], 6))
 const estimate = computed(() => sessions.value.flatMap((s) => {
   const value = bestEstimate(s.sets.filter(x => x.exerciseId === lift.value?.exerciseId))
   return value === undefined ? [] : [{ at: s.startedAt, value }]
@@ -42,6 +44,7 @@ const estimate = computed(() => sessions.value.flatMap((s) => {
 async function load() {
   const db = await $database()
   sessions.value = await db.doneSets()
+  own.value = new Map((await db.knownExercises()).flatMap(e => e.muscle ? [[e.id, e.muscle]] : []))
   // Per primo chi è cresciuto di più: è la prima cosa che si vuole vedere.
   const growth = (l: Lift) => l.points.length > 1 && l.points[0]!.value > 0 ? l.points.at(-1)!.value / l.points[0]!.value : 0
   lifts.value = (await db.lifts()).toSorted((a, b) => growth(b) - growth(a))
@@ -145,7 +148,7 @@ useTone(() => undefined)
         <div v-else class="py-4"><h2 class="text-xl font-semibold text-highlighted">{{ t('progress.none') }}</h2><p class="mt-1 text-toned">{{ t('progress.noneText') }}</p></div>
       </template>
 
-      <NuxtLink v-if="tab === 'lifts' && account.extras?.photosAvailable" to="/tecnica" class="mt-8 flex items-center gap-4 min-h-18 px-4 rounded-3xl bg-muted active:brightness-95"><UIcon name="i-lucide-video" class="size-6 shrink-0 text-(--selected-text)" /><span class="flex-1"><span class="block text-lg font-semibold text-highlighted">{{ t('technique.title') }}</span><span class="block text-sm text-toned">{{ t('technique.link') }}</span></span><UIcon name="i-lucide-chevron-right" class="size-5 shrink-0 text-muted" /></NuxtLink>
+      <NuxtLink v-if="tab === 'lifts' && !account.solo && account.extras?.photosAvailable" to="/tecnica" class="mt-8 flex items-center gap-4 min-h-18 px-4 rounded-3xl bg-muted active:brightness-95"><UIcon name="i-lucide-video" class="size-6 shrink-0 text-(--selected-text)" /><span class="flex-1"><span class="block text-lg font-semibold text-highlighted">{{ t('technique.title') }}</span><span class="block text-sm text-toned">{{ t('technique.link') }}</span></span><UIcon name="i-lucide-chevron-right" class="size-5 shrink-0 text-muted" /></NuxtLink>
 
       <ConsentGate v-if="tab === 'measures'" kind="health">
         <div class="-mx-5 px-5 mb-5 flex gap-2 overflow-x-auto" role="group" :aria-label="t('progress.measures')">

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 export type Sheet = 'history' | 'substitute' | 'note' | 'list' | 'finish'
 const open = defineModel<Sheet | null>({ required: true })
-const emit = defineEmits<{ finish: [] }>()
+const emit = defineEmits<{ finish: [], add: [] }>()
 const store = useWorkoutStore()
 const format = useFormat()
 
@@ -93,7 +93,7 @@ async function go(slotId: string) {
             type="button" class="flex w-full min-h-14 items-center justify-between gap-4 py-2 text-left active:bg-muted"
             :aria-current="s.id === store.slot?.id ? 'step' : undefined" @click="go(s.id)"
           >
-            <span class="text-lg" :class="s.id === store.slot?.id ? 'font-semibold text-primary' : 'font-medium text-highlighted'">{{ store.exerciseOf(s).name }}</span>
+            <span class="text-lg" :class="s.id === store.slot?.id ? 'font-semibold text-primary' : 'font-medium text-highlighted'">{{ store.exerciseOf(s).name }}<span v-if="s.added && !store.session?.free" class="block text-sm font-normal text-toned">{{ $t('free.added') }}</span></span>
             <span class="num flex shrink-0 items-center gap-1.5 text-toned">
               <UIcon v-if="store.setsOf(s.id).length >= s.sets" name="i-lucide-check" class="size-5 text-(--done)" />
               {{ $t('list.done', { done: store.setsOf(s.id).length, total: s.sets }) }}
@@ -103,7 +103,10 @@ async function go(slotId: string) {
       </ol>
     </template>
     <template #footer>
-      <UButton size="xl" block variant="outline" color="neutral" :label="$t('finish.action')" @click="open = 'finish'" />
+      <div class="w-full space-y-2">
+        <UButton v-if="store.mayAdd" size="xl" block variant="soft" icon="i-lucide-plus" :label="$t('free.add')" @click="emit('add')" />
+        <UButton size="xl" block variant="outline" color="neutral" :label="$t('finish.action')" @click="open = 'finish'" />
+      </div>
     </template>
   </USlideover>
 

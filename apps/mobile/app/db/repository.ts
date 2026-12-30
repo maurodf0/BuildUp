@@ -1,5 +1,5 @@
-import { bestSet, compareBest, daySlots, daySnapshotSchema, newId, nextDay, programContentSchema, snapshotDay, syncOperationSchema } from '@buildup/shared'
-import type { CheckAnswers, Day, DaySnapshot, LoggedSet, Pain, ProgramContent, RestTimer, SetExtra, SyncOperation, SyncOutcome } from '@buildup/shared'
+import { addedBlock, bestSet, compareBest, daySlots, daySnapshotSchema, newId, nextDay, programContentSchema, snapshotDay, syncOperationSchema, withExercise, withoutSlot, withSets } from '@buildup/shared'
+import type { CheckAnswers, Day, DaySnapshot, Exercise, LoggedSet, Pain, ProgramContent, RestTimer, SetExtra, SyncOperation, SyncOutcome } from '@buildup/shared'
 import type { SqlDriver, Statement } from './driver'
 import type { RemoteCheck, RemoteState } from './remote'
 
@@ -7,6 +7,8 @@ export interface SessionSummary { id: string, dayId: string, snapshot: DaySnapsh
 export interface Draft { weight: string, amount: string }
 export interface SlotState { note: string, substituteId: string | null }
 export interface SessionDetail extends SessionSummary {
+  /** Nato fuori da una scheda. */
+  free: boolean
   currentSlotId: string
   sets: LoggedSet[]
   drafts: Record<string, Draft>
@@ -14,8 +16,10 @@ export interface SessionDetail extends SessionSummary {
   timer: RestTimer | null
 }
 export interface PastPerformance { sessionId: string, startedAt: number, sets: LoggedSet[] }
+export interface OwnProgram { versionId: string, programId: string, content: ProgramContent, publishedAt: number }
 export interface Today {
-  programVersionId: string
+  /** Vuoto se non c'è una scheda, ma solo un allenamento libero aperto. */
+  programVersionId: string | null
   content: ProgramContent
   day: Day
   /** Serie registrate per ogni posto della scheda. */
@@ -33,7 +37,7 @@ export interface Lift { exerciseId: string, name: string, points: { at: number, 
 
 const UNCONTESTED = `entity_id NOT IN (SELECT entity_id FROM outbox WHERE state = 'conflict')`
 
-interface SessionRow { id: string, day_id: string, snapshot: string, started_at: number, ended_at: number | null, status: string, current_slot_id: string }
+interface SessionRow { program_version_id: string, id: string, day_id: string, snapshot: string, started_at: number, ended_at: number | null, status: string, current_slot_id: string }
 interface SetRow { id: string, session_id: string, slot_id: string, exercise_id: string, set_index: number, weight_kg: string | null, amount: number, performed_at: number, rev: number, rir: number | null, extra: string }
 
 const SET_COLUMNS = 's.id, s.session_id, s.slot_id, s.exercise_id, s.set_index, s.weight_kg, s.amount, s.performed_at, s.rev, s.rir, s.extra'
@@ -52,7 +56,7 @@ function enqueue(operation: SyncOperation): Statement {
   const op = syncOperationSchema.parse(operation)
   return {
     sql: 'INSERT INTO outbox (op_id, kind, entity_id, operation, created_at, session_id) VALUES (?, ?, ?, ?, ?, ?)',
-    params: [op.opId, op.kind, op.entityId, JSON.stringify(op), op.createdAt, op.kind.startsWith('session.') ? op.entityId : (op.payload as { sessionId: string | null }).sessionId],
+    params: [op.opId, op.kind, op.entityId, JSON.stringify(op), op.createdAt, op.kind.startsWith('session.') ? op.entityId : (op.payload as { sessionId?: string | null }).sessionId ?? null],
   }
 }
 
@@ -65,10 +69,29 @@ const timerStatement = (timer: RestTimer | null): Statement => timer
   : { sql: 'DELETE FROM rest_timer WHERE id = 1' }
 
 /** `apiUrl` si salva solo nelle versioni di prova, senza un indirizzo fissato in compilazione. */
-export type MetaKey = 'mode' | 'user' | 'clientId' | 'apiUrl' | 'remote' | 'syncedAt' | 'healthReadAt' | 'healthScope' | 'intake' | 'daily' | 'pushToken' | 'bar'
+export type MetaKey = 'mode' | 'user' | 'clientId' | 'apiUrl' | 'remote' | 'syncedAt' | 'healthReadAt' | 'healthScope' | 'intake' | 'daily' | 'pushToken' | 'bar' | 'programDraft' | 'reminder'
 const metaStatement = (key: MetaKey, value: string): Statement => ({ sql: 'INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value', params: [key, value] })
 
 export function createRepository(db: SqlDriver) {
+  const openSession = (id: string, programVersionId: string, snapshot: DaySnapshot, now: number): Statement[] => [
+    {
+      sql: `INSERT INTO workout_session (id, program_version_id, day_id, snapshot, started_at, status, current_slot_id)
+        VALUES (?, ?, ?, ?, ?, 'active', ?)`,
+      params: [id, programVersionId, snapshot.day.id, JSON.stringify(snapshot), now, snapshot.day.blocks[0]!.slots[0]!.id],
+    },
+    enqueue({ kind: 'session.start', opId: newId(), entityId: id, createdAt: now, payload: { programVersionId, startedAt: now, snapshot } }),
+  ]
+  /** Riga che soddisfa solo il riferimento: non compare mai come scheda, perché non ha una data di pubblicazione. */
+  const placeholder = (id: string, snapshot: DaySnapshot): Statement => ({
+    sql: 'INSERT OR IGNORE INTO program_version (id, program_id, number, content, published_at) VALUES (?, ?, 0, ?, 0)',
+    params: [id, '', JSON.stringify({ name: snapshot.day.name, exercises: snapshot.exercises, days: [snapshot.day] })],
+  })
+  async function snapshotOf(sessionId: string): Promise<DaySnapshot> {
+    const [row] = await db.query<{ snapshot: string }>('SELECT snapshot FROM workout_session WHERE id = ?', [sessionId])
+    return daySnapshotSchema.parse(JSON.parse(row!.snapshot))
+  }
+  const saveSnapshot = (sessionId: string, snapshot: DaySnapshot): Statement => ({ sql: 'UPDATE workout_session SET snapshot = ? WHERE id = ?', params: [JSON.stringify(snapshot), sessionId] })
+
   async function setsOf(sessionId: string): Promise<LoggedSet[]> {
     const rows = await db.query<SetRow>(
       `SELECT ${SET_COLUMNS} FROM set_log s WHERE s.session_id = ? AND s.deleted_at IS NULL ORDER BY s.performed_at, s.id`, [sessionId])
@@ -77,15 +100,19 @@ export function createRepository(db: SqlDriver) {
 
   return {
     async today(): Promise<Today | null> {
-      const [program] = await db.query<{ id: string, content: string }>('SELECT id, content FROM program_version ORDER BY published_at DESC, number DESC LIMIT 1')
-      if (!program) return null
-      const content = programContentSchema.parse(JSON.parse(program.content))
+      const [program] = await db.query<{ id: string, content: string }>('SELECT id, content FROM program_version WHERE published_at > 0 ORDER BY published_at DESC, number DESC LIMIT 1')
       const [last] = await db.query<SessionRow>(`SELECT * FROM workout_session WHERE status = 'completed' ORDER BY ended_at DESC LIMIT 1`)
       const [active] = await db.query<SessionRow>(`SELECT * FROM workout_session WHERE status = 'active'`)
+      if (!program && !active) return null
+      const content = program ? programContentSchema.parse(JSON.parse(program.content)) : { name: '', exercises: [], days: [] }
+      // Un allenamento libero, o di un'altra scheda, non sposta la sequenza.
+      const [step] = await db.query<{ day_id: string }>(
+        `SELECT day_id FROM workout_session WHERE status = 'completed' AND day_id IN (SELECT value FROM json_each(?)) ORDER BY ended_at DESC LIMIT 1`, [JSON.stringify(content.days.map(d => d.id))])
+      const open = active && toSummary(active).snapshot
       const done = active
         ? await db.query<{ slot_id: string, n: number }>('SELECT slot_id, count(*) AS n FROM set_log WHERE session_id = ? AND deleted_at IS NULL GROUP BY slot_id', [active.id])
         : []
-      const day = active ? toSummary(active).snapshot.day : nextDay(content, last?.day_id)
+      const day = open?.day ?? nextDay(content, step?.day_id)
       const bests: Record<string, LoggedSet> = {}
       for (const { exerciseId } of daySlots(day)) {
         const [past] = await this.history(exerciseId, active?.started_at ?? Date.now(), 1)
@@ -93,8 +120,8 @@ export function createRepository(db: SqlDriver) {
         if (best) bests[exerciseId] = best
       }
       return {
-        programVersionId: program.id,
-        content,
+        programVersionId: program?.id ?? null,
+        content: open ? { ...content, exercises: [...content.exercises, ...open.exercises.filter(e => !content.exercises.some(x => x.id === e.id))] } : content,
         bests,
         day,
         active: active ? { id: active.id, done: Object.fromEntries(done.map(d => [d.slot_id, d.n])) } : null,
@@ -104,16 +131,82 @@ export function createRepository(db: SqlDriver) {
 
     async startSession(programVersionId: string, content: ProgramContent, dayId: string, now: number): Promise<string> {
       const id = newId()
-      const snapshot = snapshotDay(content, dayId)
-      await db.transaction([
-        {
-          sql: `INSERT INTO workout_session (id, program_version_id, day_id, snapshot, started_at, status, current_slot_id)
-            VALUES (?, ?, ?, ?, ?, 'active', ?)`,
-          params: [id, programVersionId, dayId, JSON.stringify(snapshot), now, snapshot.day.blocks[0]!.slots[0]!.id],
-        },
-        enqueue({ kind: 'session.start', opId: newId(), entityId: id, createdAt: now, payload: { programVersionId, startedAt: now, snapshot } }),
-      ])
+      await db.transaction(openSession(id, programVersionId, snapshotDay(content, dayId), now))
       return id
+    },
+    /** Senza scheda: al posto della versione c'è l'id dell'allenamento stesso. */
+    async startFree(snapshot: DaySnapshot, now: number): Promise<string> {
+      const id = newId()
+      await db.transaction([placeholder(id, snapshot), ...openSession(id, id, snapshot, now)])
+      return id
+    },
+
+    /** Esercizi fuori scheda, in fondo. Si riparte dal primo aggiunto. */
+    async addExercises(sessionId: string, exercises: Exercise[], now: number): Promise<void> {
+      let snapshot = await snapshotOf(sessionId)
+      const blocks = exercises.map(addedBlock)
+      for (const [i, block] of blocks.entries()) snapshot = withExercise(snapshot, block, exercises[i]!)
+      await db.transaction([
+        saveSnapshot(sessionId, snapshot),
+        { sql: 'UPDATE workout_session SET current_slot_id = ? WHERE id = ?', params: [blocks[0]!.slots[0]!.id, sessionId] },
+        ...blocks.map((block, i) => enqueue({ kind: 'session.add', opId: newId(), entityId: sessionId, createdAt: now, payload: { block, exercise: exercises[i]! } })),
+      ])
+    },
+    async changeSets(sessionId: string, slotId: string, sets: number, now: number): Promise<void> {
+      const [logged] = await db.query<{ last: number | null }>('SELECT max(set_index) AS last FROM set_log WHERE session_id = ? AND slot_id = ? AND deleted_at IS NULL', [sessionId, slotId])
+      const snapshot = withSets(await snapshotOf(sessionId), slotId, sets, logged?.last == null ? 0 : logged.last + 1)
+      const count = daySlots(snapshot.day).find(s => s.id === slotId)!.sets
+      await db.transaction([saveSnapshot(sessionId, snapshot), enqueue({ kind: 'session.sets', opId: newId(), entityId: sessionId, createdAt: now, payload: { slotId, sets: count } })])
+    },
+    /** Toglie un esercizio aggiunto per sbaglio, se non ha serie. */
+    async removeSlot(sessionId: string, slotId: string, now: number): Promise<void> {
+      const before = await snapshotOf(sessionId)
+      const snapshot = withoutSlot(before, slotId)
+      if (snapshot === before) return
+      const at = daySlots(before.day).findIndex(s => s.id === slotId)
+      const slots = daySlots(snapshot.day)
+      await db.transaction([
+        saveSnapshot(sessionId, snapshot),
+        { sql: 'UPDATE workout_session SET current_slot_id = ? WHERE id = ?', params: [slots[Math.min(at, slots.length - 1)]!.id, sessionId] },
+        { sql: 'DELETE FROM input_draft WHERE session_id = ? AND slot_id = ?', params: [sessionId, slotId] },
+        enqueue({ kind: 'session.remove', opId: newId(), entityId: sessionId, createdAt: now, payload: { slotId } }),
+      ])
+    },
+
+    /** Schede di chi si allena da solo, ognuna nell'ultima versione. La prima è quella in uso. */
+    async programs(): Promise<OwnProgram[]> {
+      const rows = await db.query<{ id: string, program_id: string, content: string, published_at: number }>(
+        `SELECT id, program_id, content, published_at FROM program_version WHERE published_at > 0 AND program_id <> '' ORDER BY published_at DESC, number DESC`)
+      return [...new Map(rows.toReversed().map(r => [r.program_id, r])).values()].sort((a, b) => b.published_at - a.published_at)
+        .map(r => ({ versionId: r.id, programId: r.program_id, content: programContentSchema.parse(JSON.parse(r.content)), publishedAt: r.published_at }))
+    },
+    /** Ogni salvataggio è una versione nuova: gli allenamenti fatti con le precedenti non cambiano. */
+    async saveProgram(programId: string, content: ProgramContent, now: number): Promise<void> {
+      const id = newId()
+      const [last] = await db.query<{ number: number | null, at: number | null }>('SELECT max(number) AS number, max(published_at) AS at FROM program_version')
+      // Anche se l'orologio del telefono torna indietro, l'ultima salvata resta la più recente.
+      const at = Math.max(now, (last?.at ?? 0) + 1)
+      await db.transaction([
+        { sql: 'INSERT INTO program_version (id, program_id, number, content, published_at) VALUES (?, ?, ?, ?, ?)', params: [id, programId, (last?.number ?? 0) + 1, JSON.stringify(content), at] },
+        enqueue({ kind: 'program.put', opId: newId(), entityId: id, createdAt: at, payload: { programId, content } }),
+      ])
+    },
+    removeProgram: (programId: string, now: number) => db.transaction([
+      { sql: 'UPDATE program_version SET published_at = 0 WHERE program_id = ?', params: [programId] },
+      enqueue({ kind: 'program.remove', opId: newId(), entityId: programId, createdAt: now, payload: {} }),
+    ]),
+
+    /** Tutti gli esercizi già visti su questo telefono, dal più recente: anche quelli scritti a mano da chi si allena. */
+    async knownExercises(): Promise<Exercise[]> {
+      const rows = await db.query<{ data: string }>(`SELECT snapshot AS data, started_at AS at FROM workout_session
+        UNION ALL SELECT content AS data, published_at AS at FROM program_version WHERE published_at > 0 ORDER BY at DESC`)
+      const found = new Map<string, Exercise>()
+      for (const { data } of rows) for (const e of (JSON.parse(data) as { exercises: Exercise[] }).exercises) if (!found.has(e.id)) found.set(e.id, e)
+      return [...found.values()]
+    },
+    async recentExerciseIds(limit: number): Promise<string[]> {
+      const rows = await db.query<{ id: string }>('SELECT exercise_id AS id FROM set_log WHERE deleted_at IS NULL GROUP BY exercise_id ORDER BY max(performed_at) DESC LIMIT ?', [limit])
+      return rows.map(r => r.id)
     },
 
     async session(id: string): Promise<SessionDetail | null> {
@@ -122,9 +215,13 @@ export function createRepository(db: SqlDriver) {
       const drafts = await db.query<{ slot_id: string, set_index: number } & Draft>('SELECT * FROM input_draft WHERE session_id = ?', [id])
       const slots = await db.query<{ slot_id: string, note: string, substitute_id: string | null }>('SELECT * FROM slot_state WHERE session_id = ?', [id])
       const [timer] = await db.query<{ ends_at: number, duration_seconds: number }>('SELECT * FROM rest_timer WHERE session_id = ?', [id])
+      const summary = toSummary(row)
+      const places = daySlots(summary.snapshot.day)
       return {
-        ...toSummary(row),
-        currentSlotId: row.current_slot_id,
+        ...summary,
+        free: row.program_version_id === row.id,
+        // Il posto può essere stato tolto da un altro telefono.
+        currentSlotId: places.some(s => s.id === row.current_slot_id) ? row.current_slot_id : places[0]!.id,
         sets: await setsOf(id),
         drafts: Object.fromEntries(drafts.map(d => [`${d.slot_id}:${d.set_index}`, { weight: d.weight, amount: d.amount }])),
         slots: Object.fromEntries(slots.map(s => [s.slot_id, { note: s.note, substituteId: s.substitute_id }])),
@@ -329,21 +426,18 @@ export function createRepository(db: SqlDriver) {
     async merge(state: RemoteState): Promise<void> {
       const free = 'NOT EXISTS (SELECT 1 FROM outbox WHERE session_id = ?)'
       const statements: Statement[] = []
-      if (state.program) {
-        const p = state.program
+      for (const p of [...state.program ? [state.program] : [], ...state.programs]) {
         statements.push({ sql: 'INSERT OR IGNORE INTO program_version (id, program_id, number, content, published_at) VALUES (?, ?, ?, ?, ?)', params: [p.id, p.programId, p.number, JSON.stringify(p.content), p.publishedAt] })
       }
       for (const s of state.sessions) {
-        // Serve solo a soddisfare il riferimento: la sessione porta con sé la copia del giorno.
-        statements.push({
-          sql: 'INSERT OR IGNORE INTO program_version (id, program_id, number, content, published_at) VALUES (?, ?, 0, ?, 0)',
-          params: [s.programVersionId, '', JSON.stringify({ name: s.snapshot.day.name, exercises: s.snapshot.exercises, days: [s.snapshot.day] })],
-        })
+        statements.push(placeholder(s.programVersionId, s.snapshot))
         statements.push({
           sql: `INSERT OR IGNORE INTO workout_session (id, program_version_id, day_id, snapshot, started_at, ended_at, status, current_slot_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
           params: [s.id, s.programVersionId, s.dayId, JSON.stringify(s.snapshot), s.startedAt, s.endedAt, s.status, daySlots(s.snapshot.day)[0]!.id],
         })
         const known = 'EXISTS (SELECT 1 FROM workout_session WHERE id = ?)'
+        // Esercizi e serie aggiunti da un altro telefono.
+        statements.push({ sql: `UPDATE workout_session SET snapshot = ? WHERE id = ? AND snapshot <> ? AND ${free}`, params: [JSON.stringify(s.snapshot), s.id, JSON.stringify(s.snapshot), s.id] })
         // Una sessione conclusa altrove si chiude anche qui; una conclusa qui non si riapre.
         if (s.status === 'completed') statements.push({ sql: `UPDATE workout_session SET status = 'completed', ended_at = ? WHERE id = ? AND status = 'active' AND ${free}`, params: [s.endedAt, s.id, s.id] })
         statements.push({
@@ -373,8 +467,8 @@ export function createRepository(db: SqlDriver) {
       }
       statements.push({ sql: 'DELETE FROM remote_check' })
       for (const c of state.checks) statements.push({ sql: 'INSERT INTO remote_check (id, data) VALUES (?, ?)', params: [c.id, JSON.stringify(c)] })
-      const { coach, brand, contact, measurements, activities, nutrition, consents, photosAvailable, habits, daily, muscles, pack, notify, pushAvailable, noticesAvailable, person, phases, pains, folds } = state
-      statements.push(metaStatement('remote', JSON.stringify({ coach, brand, contact, measurements, activities, nutrition, consents, photosAvailable, habits, daily, muscles, pack, notify, pushAvailable, noticesAvailable, person, phases, pains, folds })), metaStatement('syncedAt', String(Date.now())))
+      const { coach, brand, contact, measurements, activities, nutrition, consents, photosAvailable, habits, daily, muscles, pack, notify, pushAvailable, noticesAvailable, person, phases, pains, folds, solo, freeWorkouts, library } = state
+      statements.push(metaStatement('remote', JSON.stringify({ coach, brand, contact, measurements, activities, nutrition, consents, photosAvailable, habits, daily, muscles, pack, notify, pushAvailable, noticesAvailable, person, phases, pains, folds, solo, freeWorkouts, library })), metaStatement('syncedAt', String(Date.now())))
       await db.transaction(statements)
     },
 

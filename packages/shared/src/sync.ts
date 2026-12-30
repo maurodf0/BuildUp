@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { painSchema } from './person.ts'
-import { daySnapshotSchema, decimalSchema } from './program.ts'
+import { blockSchema, daySnapshotSchema, decimalSchema, exerciseSchema, programContentSchema } from './program.ts'
 
 const uuid = z.uuid()
 const instant = z.int().positive()
@@ -11,6 +11,7 @@ export const setExtraSchema = z.object({ weightKg: decimalSchema.nullable(), amo
 export const syncOperationSchema = z.discriminatedUnion('kind', [
   z.object({
     kind: z.literal('session.start'), opId: uuid, entityId: uuid, createdAt: instant,
+    /** Allenamento libero: `programVersionId` è uguale a `entityId`. */
     payload: z.object({ programVersionId: z.string(), startedAt: instant, snapshot: daySnapshotSchema }),
   }),
   z.object({
@@ -43,6 +44,13 @@ export const syncOperationSchema = z.discriminatedUnion('kind', [
     kind: z.literal('set.detail'), opId: uuid, entityId: uuid, createdAt: instant,
     payload: z.object({ sessionId: uuid, rir: z.int().min(0).max(10).nullable(), extra: z.array(setExtraSchema).max(6) }),
   }),
+  /** Fuori scheda: cambiano solo la copia del giorno di questo allenamento, mai la scheda. */
+  z.object({ kind: z.literal('session.add'), opId: uuid, entityId: uuid, createdAt: instant, payload: z.object({ block: blockSchema, exercise: exerciseSchema }) }),
+  z.object({ kind: z.literal('session.sets'), opId: uuid, entityId: uuid, createdAt: instant, payload: z.object({ slotId: z.string(), sets: z.int().min(1).max(20) }) }),
+  z.object({ kind: z.literal('session.remove'), opId: uuid, entityId: uuid, createdAt: instant, payload: z.object({ slotId: z.string() }) }),
+  /** Schede scritte da chi si allena da solo. Ogni salvataggio è una versione nuova: `entityId` è il suo id. */
+  z.object({ kind: z.literal('program.put'), opId: uuid, entityId: uuid, createdAt: instant, payload: z.object({ programId: uuid, content: programContentSchema }) }),
+  z.object({ kind: z.literal('program.remove'), opId: uuid, entityId: uuid, createdAt: instant, payload: z.object({}) }),
   z.object({ kind: z.literal('pain.put'), opId: uuid, entityId: uuid, createdAt: instant, payload: painSchema }),
 ])
 export type SyncOperation = z.infer<typeof syncOperationSchema>

@@ -1,6 +1,6 @@
 import { and, desc, eq, inArray, isNull } from 'drizzle-orm'
 import type { AnyPgColumn } from 'drizzle-orm/pg-core'
-import { check, client, consent, exercise, measurement, organization, programVersion } from '../../../db/schema.ts'
+import { check, client, consent, exercise, measurement, organization, programVersion, review } from '../../../db/schema.ts'
 import { activitiesOf, sessionsOf } from '../../../services/history.ts'
 import { dailyOf } from '../../../services/daily.ts'
 import { nutritionOf } from '../../../services/nutrition.ts'
@@ -14,16 +14,28 @@ import { hasStorage } from '../../../services/storage.ts'
 /** Tutto ciò che serve al telefono per lavorare offline. Le note private del coach non ci sono. */
 export default clientHandler({}, async ({ tx, organizationId, clientId }) => {
   const mine = <T extends { organizationId: AnyPgColumn, clientId: AnyPgColumn }>(t: T) => and(eq(t.organizationId, organizationId), eq(t.clientId, clientId))
-  const [coach] = await tx.select({ name: organization.name }).from(organization).where(eq(organization.id, organizationId))
+  const [coach] = await tx.select({ name: organization.name, kind: organization.kind }).from(organization).where(eq(organization.id, organizationId))
   const [version] = await tx.select().from(programVersion).where(mine(programVersion)).orderBy(desc(programVersion.publishedAt)).limit(1)
   const [target] = await nutritionOf(tx, organizationId, clientId)
-  const [person] = await tx.select({ habits: client.habits, notify: client.notify, person: client.person, phases: client.phases }).from(client).where(and(eq(client.organizationId, organizationId), eq(client.id, clientId)))
+  const [person] = await tx.select({ habits: client.habits, notify: client.notify, freeWorkouts: client.freeWorkouts, person: client.person, phases: client.phases }).from(client).where(and(eq(client.organizationId, organizationId), eq(client.id, clientId)))
   const sessions = await sessionsOf(tx, organizationId, clientId, 90)
   const used = [...new Set(sessions.flatMap(s => s.sets.map(x => x.exerciseId)))]
   const muscles = used.length ? await tx.select({ id: exercise.id, muscle: exercise.muscle }).from(exercise).where(inArray(exercise.id, used)) : []
+  const [asked] = await tx.select({ text: review.text, shownName: review.shownName, sentAt: review.sentAt, publishedAt: review.publishedAt }).from(review).where(mine(review))
   const [current] = await packagesOf(tx, organizationId, clientId)
+  const own = await tx.select().from(exercise).where(and(eq(exercise.organizationId, organizationId), isNull(exercise.archivedAt)))
+  const solo = coach!.kind === 'solo'
+  const versions = solo
+    ? await tx.selectDistinctOn([programVersion.programId]).from(programVersion).where(mine(programVersion)).orderBy(programVersion.programId, desc(programVersion.publishedAt))
+    : []
   return {
-    coach: coach!.name,
+    coach: solo ? '' : coach!.name,
+    solo,
+    freeWorkouts: person!.freeWorkouts,
+    /** Esercizi del coach, per aggiungerne uno fuori scheda. Quelli di base sono già nell'app. */
+    library: own.map(e => ({ ...toExercise(e), muscle: e.muscle })),
+    /** Tutte le schede di chi si allena da solo, ognuna nella versione più recente. */
+    programs: versions.map(v => ({ id: v.id, programId: v.programId, number: v.number, content: v.content, publishedAt: v.publishedAt.getTime() })),
     ...await appBrandOf(tx, organizationId),
     program: version ? { id: version.id, programId: version.programId, number: version.number, content: version.content, publishedAt: version.publishedAt.getTime() } : null,
     sessions,
@@ -36,6 +48,7 @@ export default clientHandler({}, async ({ tx, organizationId, clientId }) => {
     folds: await foldsOf(tx, organizationId, clientId),
     daily: await dailyOf(tx, organizationId, clientId),
     /** Solo sedute e scadenza: i pagamenti restano tra il coach e il suo registro. */
+    review: asked ? { text: asked.text, shownName: asked.shownName, sent: !!asked.sentAt, published: !!asked.publishedAt } : null,
     pack: current ? { title: current.title, sessions: current.sessions, uses: current.uses, endsOn: current.endsOn } : null,
     notify: person!.notify,
     pushAvailable: hasPush(),

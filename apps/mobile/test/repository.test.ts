@@ -1,7 +1,7 @@
 import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { newId, stepKey, syncOperationSchema } from '@buildup/shared'
+import { freeSnapshot, newId, stepKey, syncOperationSchema } from '@buildup/shared'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { serialized } from '../app/db/driver'
 import { createRepository } from '../app/db/repository'
@@ -135,5 +135,80 @@ describe('database locale', () => {
     const id = await start()
     await Promise.all([0, 1, 2, 3].map(i => repo.logSet(id, set(i), next)))
     expect((await repo.session(id))!.sets).toHaveLength(4)
+  })
+})
+
+describe('fuori scheda', () => {
+  const extra = { id: 'mio-1', name: 'Calf a una gamba', measure: 'reps' as const, loaded: true, step: '2.5', muscle: 'polpacci' }
+  const operations = async () => (await repo.nextOperations(100)).map(o => syncOperationSchema.parse(o.operation).kind)
+
+  it('una serie e un esercizio in più entrano solo in questo allenamento, e sopravvivono alla chiusura', async () => {
+    const path = join(mkdtempSync(join(tmpdir(), 'buildup-')), 'db.sqlite')
+    await boot(path)
+    const id = await start()
+    await repo.changeSets(id, 's1a', 5, NOW)
+    await repo.addExercises(id, [extra], NOW)
+    driver.close()
+    await boot(path)
+    const session = (await repo.session(id))!
+    const slots = session.snapshot.day.blocks.flatMap(b => b.slots)
+    expect(slots[0]).toMatchObject({ sets: 5, planned: 4 })
+    expect(slots.at(-1)).toMatchObject({ exerciseId: 'mio-1', added: true })
+    expect(session.currentSlotId).toBe(slots.at(-1)!.id)
+    expect((await repo.today())!.content.exercises.some(e => e.id === 'mio-1')).toBe(true)
+    expect(await operations()).toEqual(['session.start', 'session.sets', 'session.add'])
+    await repo.finish(id, 'completed', NOW + 1)
+    // La volta dopo la scheda è quella di prima.
+    expect(sampleProgram.days[0]!.blocks[0]!.slots[0]!.sets).toBe(4)
+    expect((await repo.knownExercises()).map(e => e.id)).toContain('mio-1')
+  })
+
+  it('l\'esercizio aggiunto per sbaglio si toglie, quello della scheda no', async () => {
+    const id = await start()
+    await repo.addExercises(id, [extra], NOW)
+    const added = (await repo.session(id))!.currentSlotId
+    await repo.removeSlot(id, added, NOW)
+    await repo.removeSlot(id, 's1a', NOW)
+    const session = (await repo.session(id))!
+    expect(session.snapshot.day.blocks.flatMap(b => b.slots).map(s => s.id)).not.toContain(added)
+    expect(session.currentSlotId).toBe('s6a')
+    expect(await operations()).toEqual(['session.start', 'session.add', 'session.remove'])
+  })
+
+  it('un allenamento libero si registra e non sposta la sequenza della scheda', async () => {
+    const id = await repo.startFree(freeSnapshot('Allenamento libero', [extra]), NOW)
+    expect(await repo.today()).toMatchObject({ active: { id }, day: { name: 'Allenamento libero' } })
+    const session = (await repo.session(id))!
+    expect(session.free).toBe(true)
+    await repo.logSet(id, set(0, { slotId: session.currentSlotId, exerciseId: 'mio-1' }), { slotId: session.currentSlotId, timer: null })
+    await repo.finish(id, 'completed', NOW + 1000)
+    const today = (await repo.today())!
+    expect(today.day.id).toBe('spinta')
+    expect(today.last!.id).toBe(id)
+    expect((await repo.history('mio-1', NOW + 5000, 1))[0]!.sets).toHaveLength(1)
+    expect((await repo.lifts()).find(l => l.exerciseId === 'mio-1')!.name).toBe('Calf a una gamba')
+  })
+
+  it('senza scheda c\'è solo l\'allenamento libero, mai preso per una scheda', async () => {
+    await repo.wipe()
+    expect(await repo.today()).toBeNull()
+    const id = await repo.startFree(freeSnapshot('Allenamento libero', [extra]), NOW)
+    expect(await repo.today()).toMatchObject({ programVersionId: null, active: { id } })
+    await repo.finish(id, 'discarded', NOW + 1)
+    expect(await repo.today()).toBeNull()
+  })
+
+  it('le schede scritte dal telefono: l\'ultima salvata è in uso, quella tolta non torna', async () => {
+    await repo.wipe()
+    const [a, b] = [newId(), newId()]
+    await repo.saveProgram(a, sampleProgram, NOW)
+    await repo.saveProgram(b, { ...sampleProgram, name: 'Seconda' }, NOW - 5000)
+    expect((await repo.programs()).map(p => p.programId)).toEqual([b, a])
+    expect((await repo.today())!.content.name).toBe('Seconda')
+    await repo.saveProgram(a, { ...sampleProgram, name: 'Prima, rivista' }, NOW)
+    expect((await repo.programs()).map(p => p.content.name)).toEqual(['Prima, rivista', 'Seconda'])
+    await repo.removeProgram(a, NOW)
+    expect((await repo.today())!.content.name).toBe('Seconda')
+    expect((await operations()).at(-1)).toBe('program.remove')
   })
 })

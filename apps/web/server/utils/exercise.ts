@@ -1,5 +1,6 @@
 import { decimalSchema, measureSchema } from '@buildup/shared'
 import { z } from 'zod'
+import type { exercise } from '../db/schema.ts'
 import { useStorageBucket } from '../services/storage.ts'
 
 export const exerciseBody = z.object({
@@ -28,3 +29,9 @@ export async function checkVideo(organizationId: string, key: string | null | un
 /** Indirizzo stabile: porta sempre al video attuale, anche dalle schede già pubblicate. */
 export const videoLink = (e: { id: string, videoKey: string | null, videoUrl: string | null }): string | null =>
   e.videoKey ? `${useRuntimeConfig().publicUrl}/api/v1/videos/${e.id}` : e.videoUrl
+
+/** L'esercizio come viaggia nelle schede e sul telefono. */
+export const toExercise = (e: typeof exercise.$inferSelect) => ({
+  id: e.id, name: e.name, measure: e.measure, loaded: e.loaded, step: String(Number(e.step)), equipment: e.equipment,
+  ...(e.loadNote ? { loadNote: e.loadNote } : {}), ...(videoLink(e) ? { videoUrl: videoLink(e)! } : {}),
+})

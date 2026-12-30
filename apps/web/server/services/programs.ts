@@ -13,7 +13,7 @@ export async function publishProgram(tx: Tx, organizationId: string, id: string)
   const known = ids.length ? await tx.select().from(exercise).where(and(inArray(exercise.id, ids), or(isNull(exercise.organizationId), eq(exercise.organizationId, organizationId)))) : []
   const parsed = programContentSchema.safeParse({
     name: found.draft.name,
-    exercises: known.map(e => ({ id: e.id, name: e.name, measure: e.measure, loaded: e.loaded, step: String(Number(e.step)), equipment: e.equipment, ...(e.loadNote ? { loadNote: e.loadNote } : {}), ...(videoLink(e) ? { videoUrl: videoLink(e) } : {}) })),
+    exercises: known.map(toExercise),
     days: found.draft.days.map(d => ({ ...d, estimatedMinutes: d.blocks.length ? estimateMinutes(d.blocks) : 1 })),
   })
   if (!parsed.success) throw createError({ statusCode: 422, statusMessage: 'program_incomplete', data: { fields: parsed.error.issues.map(i => i.path.join('.')) } })

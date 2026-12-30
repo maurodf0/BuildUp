@@ -1,7 +1,7 @@
 import { attendance, datedPhases, packageState } from '@buildup/shared'
 import type { Day } from '@buildup/shared'
 import { and, asc, desc, eq, gte, isNotNull, isNull, lte, max, sql } from 'drizzle-orm'
-import { check, client, formVideo, lead, painReport, program, programVersion, workoutSession } from '../../db/schema.ts'
+import { check, client, formVideo, invite, lead, painReport, program, programVersion, review, workoutSession } from '../../db/schema.ts'
 import { increasesOf } from '../../services/increases.ts'
 import { packagesOf } from '../../services/packages.ts'
 
@@ -57,6 +57,13 @@ export default coachHandler({}, async ({ tx, organizationId }) => {
   const days = await tx.selectDistinctOn([programVersion.clientId], { clientId: programVersion.clientId, n: sql<number>`(select count(*)::int from jsonb_array_elements(${programVersion.content} -> 'days') d where coalesce(d ->> 'week', '1') = '1')` })
     .from(programVersion).where(eq(programVersion.organizationId, organizationId)).orderBy(programVersion.clientId, desc(programVersion.publishedAt))
   const today = utcDay()
+  const reviews = await tx.select({ id: client.id, name: client.name, sentAt: review.sentAt }).from(review)
+    .innerJoin(client, and(eq(client.organizationId, organizationId), eq(client.id, review.clientId), isNull(client.archivedAt)))
+    .where(and(eq(review.organizationId, organizationId), isNotNull(review.sentAt), isNull(review.publishedAt))).orderBy(asc(review.sentAt)).limit(50)
+  /** Primi passi: si ricavano da ciò che esiste, non da un segno messo a mano. */
+  const [made] = await tx.select({ id: program.id, clientId: program.clientId }).from(program).where(and(eq(program.organizationId, organizationId), isNotNull(program.clientId))).orderBy(desc(program.updatedAt)).limit(1)
+  const [sent] = await tx.select({ id: invite.id }).from(invite).where(eq(invite.organizationId, organizationId)).limit(1)
+  const steps = { client: people[0]?.id ?? null, program: made?.id ?? null, published: days.length > 0, invited: !!sent || people.some(p => p.joined) }
   const certificates = people.flatMap(p => p.person?.certificateOn && p.person.certificateOn <= new Date(Date.now() + 30 * DAY).toISOString().slice(0, 10) ? [{ id: p.id, name: p.name, on: p.person.certificateOn, expired: p.person.certificateOn < today }] : [])
   /** Una fase che comincia nei prossimi sette giorni: è il momento di preparare la scheda. */
   const phases = people.flatMap((p) => {
@@ -72,7 +79,7 @@ export default coachHandler({}, async ({ tx, organizationId }) => {
     const a = attendance((byClient.get(p.id) ?? []).map(r => r.startedAt.getTime()), p.person?.days ?? days.find(d => d.clientId === p.id)?.n ?? null)
     return a.slowing ? [{ id: p.id, name: p.name, recent: a.recent, before: a.before }] : []
   })
-  return { pains, certificates, phases, slowing, clients: people.length, waiting: people.filter(p => !p.joined).map(p => ({ id: p.id, name: p.name })), trained, idle, checks, expiring, renewals, requests, videos, packages,
+  return { steps, reviews, pains, certificates, phases, slowing, clients: people.length, waiting: people.filter(p => !p.joined).map(p => ({ id: p.id, name: p.name })), trained, idle, checks, expiring, renewals, requests, videos, packages,
     increases: [...increases].map(([id, list]) => ({ id, name: list[0]!.client, count: list.length })),
     rhythm: people.filter(p => p.joined).map(p => ({ id: p.id, name: p.name, times: (byClient.get(p.id) ?? []).map(r => r.startedAt.getTime()) })) }
 })

@@ -1,8 +1,8 @@
-import { CONSENT_VERSIONS, syncOperationSchema } from '@buildup/shared'
+import { CONSENT_VERSIONS, daySnapshotSchema, syncOperationSchema, withExercise, withoutSlot, withSets } from '@buildup/shared'
 import type { SyncOperation, SyncOutcome } from '@buildup/shared'
-import { and, eq, gte, isNull, sql } from 'drizzle-orm'
+import { and, eq, gte, isNull, max, sql } from 'drizzle-orm'
 import type { Tx } from '../db/client.ts'
-import { consent, painReport, programVersion, setLog, setLogRevision, syncOp, workoutSession } from '../db/schema.ts'
+import { consent, organization, painReport, program, programVersion, setLog, setLogRevision, syncOp, workoutSession } from '../db/schema.ts'
 
 export interface SyncScope { tx: Tx, organizationId: string, clientId: string }
 const reject = (reason: Extract<SyncOutcome, { status: 'rejected' }>['reason']): SyncOutcome => ({ status: 'rejected', reason })
@@ -40,13 +40,16 @@ async function apply(scope: SyncScope, op: SyncOperation): Promise<SyncOutcome> 
   if (op.kind === 'session.start') {
     const [version] = await tx.select({ id: programVersion.id }).from(programVersion).where(and(
       eq(programVersion.organizationId, organizationId), eq(programVersion.clientId, clientId), eq(programVersion.id, op.payload.programVersionId)))
-    if (!version) return reject('unknown_program')
+    // Un allenamento libero si salva sempre, anche se nel frattempo il coach ha tolto il permesso: ciò che è stato fatto non si perde.
+    if (!version && op.payload.programVersionId !== op.entityId) return reject('unknown_program')
     await tx.insert(workoutSession).values({
       ...own, id: op.entityId, programVersionId: op.payload.programVersionId, dayId: op.payload.snapshot.day.id,
       snapshot: op.payload.snapshot, startedAt: new Date(op.payload.startedAt),
     }).onConflictDoNothing()
     return await findSession(op.entityId) ? { status: 'applied' } : reject('invalid')
   }
+
+  if (op.kind === 'program.put' || op.kind === 'program.remove') return ownProgram(scope, op)
 
   if (op.kind === 'pain.put') {
     const [allowed] = await tx.select({ id: consent.id }).from(consent).where(and(eq(consent.organizationId, organizationId), eq(consent.clientId, clientId), eq(consent.kind, 'health'), gte(consent.textVersion, CONSENT_VERSIONS.health), isNull(consent.revokedAt)))
@@ -97,6 +100,7 @@ async function apply(scope: SyncScope, op: SyncOperation): Promise<SyncOutcome> 
   }
 
   if (!await findSession(op.entityId)) return reject('unknown_session')
+  if (op.kind === 'session.add' || op.kind === 'session.sets' || op.kind === 'session.remove') return offProgram(scope, op)
   const where = and(eq(workoutSession.clientId, clientId), eq(workoutSession.id, op.entityId))
   if (op.kind === 'session.finish') {
     await tx.update(workoutSession).set({ status: op.payload.status, endedAt: new Date(op.payload.endedAt) }).where(where)
@@ -107,5 +111,50 @@ async function apply(scope: SyncScope, op: SyncOperation): Promise<SyncOutcome> 
   await tx.update(workoutSession).set({
     slots: sql`${workoutSession.slots} || jsonb_build_object(${slotId}::text, coalesce(${workoutSession.slots} -> ${slotId}::text, '{}'::jsonb) || ${JSON.stringify(change)}::jsonb)`,
   }).where(where)
+  return { status: 'applied' }
+}
+
+/** Serie ed esercizi in più: si aggiorna la copia del giorno, con la sessione già bloccata da chi chiama. */
+async function offProgram({ tx, organizationId, clientId }: SyncScope, op: Extract<SyncOperation, { kind: 'session.add' | 'session.sets' | 'session.remove' }>): Promise<SyncOutcome> {
+  const where = and(eq(workoutSession.organizationId, organizationId), eq(workoutSession.clientId, clientId), eq(workoutSession.id, op.entityId))
+  const [session] = await tx.select({ snapshot: workoutSession.snapshot }).from(workoutSession).where(where)
+  const before = daySnapshotSchema.parse(session!.snapshot)
+  const save = async (snapshot: typeof before): Promise<SyncOutcome> => {
+    if (snapshot !== before) await tx.update(workoutSession).set({ snapshot }).where(where)
+    return { status: 'applied' }
+  }
+  if (op.kind === 'session.add') return save(withExercise(before, op.payload.block, op.payload.exercise))
+  const { slotId } = op.payload
+  const [logged] = await tx.select({ last: max(setLog.setIndex) }).from(setLog)
+    .where(and(eq(setLog.organizationId, organizationId), eq(setLog.sessionId, op.entityId), eq(setLog.slotId, slotId), isNull(setLog.deletedAt)))
+  const count = logged?.last == null ? 0 : logged.last + 1
+  if (op.kind === 'session.sets') return save(withSets(before, slotId, op.payload.sets, count))
+  // Un'altra serie è arrivata nel frattempo: l'esercizio resta, con la sua serie.
+  return save(count ? before : withoutSlot(before, slotId))
+}
+
+/** Le schede si scrivono dal telefono solo se non c'è un coach. */
+async function ownProgram({ tx, organizationId, clientId }: SyncScope, op: Extract<SyncOperation, { kind: 'program.put' | 'program.remove' }>): Promise<SyncOutcome> {
+  const [own] = await tx.select({ kind: organization.kind }).from(organization).where(eq(organization.id, organizationId))
+  if (own?.kind !== 'solo') return reject('invalid')
+  const mine = (id: string) => and(eq(program.organizationId, organizationId), eq(program.clientId, clientId), eq(program.id, id))
+  if (op.kind === 'program.remove') {
+    // Gli allenamenti già fatti restano: portano con sé la copia del giorno.
+    await tx.delete(program).where(mine(op.entityId))
+    return { status: 'applied' }
+  }
+  const { programId, content } = op.payload
+  await tx.insert(program).values({ id: programId, organizationId, clientId, name: content.name, draft: content }).onConflictDoNothing()
+  const [found] = await tx.select({ rev: program.draftRev }).from(program).where(mine(programId)).for('update')
+  if (!found) return reject('invalid')
+  const [previous] = await tx.select({ number: max(programVersion.number) }).from(programVersion).where(and(eq(programVersion.organizationId, organizationId), eq(programVersion.programId, programId)))
+  const [latest] = await tx.select({ at: max(programVersion.publishedAt) }).from(programVersion).where(and(eq(programVersion.organizationId, organizationId), eq(programVersion.clientId, clientId)))
+  // L'ultima arrivata è quella in uso, anche se l'orologio di un telefono è sbagliato.
+  const publishedAt = new Date(Math.max(Math.min(Date.now(), op.createdAt), (latest?.at?.getTime() ?? 0) + 1))
+  const created = await tx.insert(programVersion).values({
+    id: op.entityId, organizationId, clientId, programId, number: (previous?.number ?? 0) + 1, content, publishedAt,
+  }).onConflictDoNothing().returning({ id: programVersion.id })
+  if (!created.length) return reject('invalid')
+  await tx.update(program).set({ name: content.name, draft: content, draftRev: found.rev + 1, publishedRev: found.rev + 1, updatedAt: new Date() }).where(mine(programId))
   return { status: 'applied' }
 }

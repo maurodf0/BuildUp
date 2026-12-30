@@ -1,4 +1,4 @@
-import { eq } from 'drizzle-orm'
+import { and, eq } from 'drizzle-orm'
 import { z } from 'zod'
 import { client, exercise, formVideo, member, organization, photo, user as userTable } from '../../../db/schema.ts'
 import { deleteFiles } from '../../../services/jobs.ts'
@@ -21,6 +21,8 @@ export default defineEventHandler(async (event) => {
       : coach ? await tx.select({ key: formVideo.storageKey }).from(formVideo).where(eq(formVideo.organizationId, coach.organizationId)) : []
     const videos = coach ? await tx.select({ key: exercise.videoKey }).from(exercise).where(eq(exercise.organizationId, coach.organizationId)) : []
     if (trainee) await tx.delete(client).where(eq(client.id, trainee.id))
+    // Chi si allena da solo ha uno spazio tutto suo: sparisce con lui.
+    if (trainee) await tx.delete(organization).where(and(eq(organization.id, trainee.organizationId), eq(organization.kind, 'solo')))
     if (coach) await tx.delete(organization).where(eq(organization.id, coach.organizationId))
     await tx.delete(userTable).where(eq(userTable.id, user.id))
     return [...photos, ...technique, ...videos].flatMap(f => f.key ?? [])

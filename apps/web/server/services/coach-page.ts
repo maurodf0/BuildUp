@@ -2,7 +2,7 @@ import type { Contact, PublicPage } from '@buildup/shared'
 import { brandTones, toneStyle, whatsappLink } from '@buildup/shared'
 
 /** Pagina pubblica del coach: HTML dal server, senza JavaScript. Si apre subito anche con poca rete e si legge nelle anteprime dei link. */
-export interface PageData { name: string, accent: string | null, logo: string | null, contact: Contact, page: PublicPage, url: string, source: string, branded: boolean }
+export interface PageData { name: string, accent: string | null, logo: string | null, contact: Contact, page: PublicPage, url: string, source: string, branded: boolean, reviews: { text: string, name: string }[] }
 export interface FormState { sent?: boolean, error?: string, values?: Record<string, string> }
 
 const escape = (v: string) => v.replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`)
@@ -26,6 +26,7 @@ h1{margin-top:3.5rem;font-size:clamp(2.35rem,6.4vw,4.4rem);line-height:1.04;font
 .go{display:inline-flex;align-items:center;min-height:3.25rem;margin-top:2rem;padding:0 1.6rem;border-radius:9rem;background:#fff;color:var(--tone-deep);font-weight:700;text-decoration:none}
 main.wrap{display:grid;gap:3.5rem;padding-top:3.5rem;padding-bottom:4.5rem}
 h2{font-size:1.6rem;line-height:1.2;letter-spacing:-.015em;margin-bottom:1rem;text-wrap:balance}
+blockquote{padding:1.35rem 0;border-top:1px solid var(--line)}blockquote p{font-size:1.2rem;line-height:1.5}blockquote footer{border:0;padding:.55rem 0 0;font-weight:600;color:var(--text)}
 section p+p{margin-top:1em}.about{max-width:65ch}
 .services{list-style:none;padding:0}.services li{padding:1.15rem 0;border-top:1px solid var(--line)}.services strong{display:block;font-size:1.2rem}.services span{color:var(--soft)}
 label{display:block;margin-top:1.05rem;font-weight:600}label small{font-weight:400;color:var(--soft);font-size:.95rem}
@@ -73,6 +74,7 @@ ${input('goal', 'Obiettivo', 'maxlength="120"', 'facoltativo')}
 <section class="ask" id="contatto">${ask}</section>
 ${d.page.bio ? `<section class="about"><h2>Chi sono</h2>${paragraphs(d.page.bio)}</section>` : ''}
 ${d.page.services.length ? `<section><h2>Come lavoriamo insieme</h2><ul class="services">${d.page.services.map(s => `<li><strong>${escape(s.title)}</strong>${s.text ? `<span>${escape(s.text)}</span>` : ''}</li>`).join('')}</ul></section>` : ''}
+${d.reviews.length ? `<section class="about"><h2>Cosa dice chi si allena con ${escape(d.name)}</h2>${d.reviews.map(r => `<blockquote>${paragraphs(r.text)}<footer>${escape(r.name)}</footer></blockquote>`).join('')}<p class="note">Recensioni scritte nell'app da clienti seguiti da ${escape(d.name)}, che sceglie quali pubblicare.</p></section>` : ''}
 ${contacts.length ? `<section><h2>Contatti</h2><ul class="contacts">${contacts.map(c => `<li>${c}</li>`).join('')}</ul></section>` : ''}
 </main>${d.branded ? '' : '<footer><div class="wrap">Pagina creata con BUILDUP</div></footer>'}</body></html>`
 }

@@ -64,6 +64,13 @@
       "when": 1798639240699,
       "tag": "0008_allenatore",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798661542039,
+      "tag": "0009_liberi",
+      "breakpoints": true
     }
   ]
 }

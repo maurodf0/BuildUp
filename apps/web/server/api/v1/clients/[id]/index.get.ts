@@ -1,5 +1,5 @@
 import { and, desc, eq } from 'drizzle-orm'
-import { check, measurement, program } from '../../../../db/schema.ts'
+import { check, measurement, program, review } from '../../../../db/schema.ts'
 import { audit } from '../../../../services/account.ts'
 import { activitiesOf, sessionsOf } from '../../../../services/history.ts'
 import { dailyOf } from '../../../../services/daily.ts'
@@ -12,8 +12,10 @@ export default coachHandler({ params: idParams }, async (context, { params }) =>
   const { tx, organizationId, userId } = context
   const { userId: account, organizationId: _, coachId: __, ...found } = await findClient(context, params.id)
   await audit(tx, organizationId, userId, 'client.read', params.id)
+  const [asked] = await tx.select({ askedAt: review.askedAt, text: review.text, shownName: review.shownName, sentAt: review.sentAt, publishedAt: review.publishedAt }).from(review).where(and(eq(review.organizationId, organizationId), eq(review.clientId, params.id)))
   return {
     ...found,
+    review: asked ?? null,
     joined: account !== null,
     programs: await tx.select({ id: program.id, name: program.name, draftRev: program.draftRev, publishedRev: program.publishedRev, endsOn: program.endsOn, updatedAt: program.updatedAt })
       .from(program).where(and(eq(program.organizationId, organizationId), eq(program.clientId, params.id))).orderBy(desc(program.updatedAt)),

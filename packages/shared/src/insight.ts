@@ -66,7 +66,7 @@ export function weekStart(at: number): number {
   d.setDate(d.getDate() - (d.getDay() + 6) % 7)
   return d.getTime()
 }
-const addDays = (at: number, days: number) => {
+export const addDays = (at: number, days: number) => {
   const d = new Date(at)
   d.setDate(d.getDate() + days)
   return d.getTime()
@@ -91,3 +91,24 @@ export function weekly(items: { at: number, value: number }[], weeks: number, no
 }
 /** Giorni trascorsi, contati a mezzanotte. */
 export const daysSince = (at: number, now = Date.now()): number => Math.round((midnight(now) - midnight(at)) / DAY)
+
+export interface WeekSession extends TrainingRecord { snapshot: { exercises: { id: string, name: string }[] }, sets: (TrainingRecord['sets'][number] & { exerciseId: string })[] }
+export interface Better { exerciseId: string, name: string, from: string, to: string }
+export interface WeekRecap { from: number, to: number, now: TrainingTotals, before: TrainingTotals, better: Better[] }
+/** Una settimana da lunedì a domenica, quella prima, e dove il carico migliore ha superato tutti i precedenti. */
+export function weekRecap(sessions: WeekSession[], start: number): WeekRecap {
+  const [from, to, previous] = [weekStart(start), addDays(weekStart(start), 7) - 1, addDays(weekStart(start), -7)]
+  const heaviest = (list: WeekSession[]) => {
+    const best = new Map<string, number>()
+    for (const x of list.filter(s => s.status === 'completed').flatMap(s => s.sets)) if (x.weightKg !== null && x.amount > 0) best.set(x.exerciseId, Math.max(best.get(x.exerciseId) ?? 0, Number(x.weightKg)))
+    return best
+  }
+  const week = sessions.filter(s => s.startedAt >= from && s.startedAt <= to)
+  const old = heaviest(sessions.filter(s => s.startedAt < from))
+  const names = new Map(week.flatMap(s => s.snapshot.exercises).map(e => [e.id, e.name]))
+  const better = [...heaviest(week)].flatMap(([exerciseId, kg]) => {
+    const then = old.get(exerciseId)
+    return then && kg > then ? [{ exerciseId, name: names.get(exerciseId) ?? '', from: String(then), to: String(kg), gain: kg / then }] : []
+  }).sort((a, b) => b.gain - a.gain).map(({ gain: _, ...x }) => x)
+  return { from, to, now: trainingBetween(sessions, from - 1, to), before: trainingBetween(sessions, previous - 1, from - 1), better }
+}

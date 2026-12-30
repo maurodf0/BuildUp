@@ -38,7 +38,7 @@ const waterDays = computed(() => habits.days('water'))
 
 <template>
   <div class="flex-1 flex flex-col">
-    <PageField :title="t('habits.title')" :done="{}"><p class="text-pretty">{{ t('habits.text', { coach: account.extras?.coach ?? '' }) }}</p></PageField>
+    <PageField :title="t('habits.title')" :done="{}"><p class="text-pretty">{{ account.solo ? t('solo.habits') : t('habits.text', { coach: account.extras?.coach ?? '' }) }}</p></PageField>
     <main class="flex-1 w-full mx-auto max-w-xl px-5 pb-10 -mt-4">
       <ConsentGate kind="health" current :since="HABITS_CONSENT">
         <section class="rounded-3xl tone-button text-white p-5" aria-labelledby="water">

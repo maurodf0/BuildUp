@@ -10,7 +10,7 @@ definePageMeta({ layout: 'focus' })
 const format = useFormat()
 const id = useRoute().params.id as string
 
-interface Line { key: string, exercise: Exercise, sets: LoggedSet[], change?: string }
+interface Line { key: string, exercise: Exercise, sets: LoggedSet[], change?: string, added: boolean }
 const session = shallowRef<SessionDetail | null>(null)
 const lines = shallowRef<Line[]>([])
 
@@ -19,13 +19,15 @@ session.value = await repo.session(id)
 if (session.value) {
   const { snapshot, sets, startedAt } = session.value
   for (const slot of daySlots(snapshot.day)) {
+    // Aggiunto e mai iniziato: non è un esercizio saltato.
+    if (slot.added && !sets.some(s => s.slotId === slot.id)) continue
     // Con una sostituzione a metà, lo stesso posto contiene due esercizi: si mostrano separati.
     const ids = [...new Set(sets.filter(s => s.slotId === slot.id).map(s => s.exerciseId))]
     for (const exerciseId of ids.length ? ids : [slot.exerciseId]) {
       const exercise = snapshot.exercises.find(e => e.id === exerciseId)!
       const done = sets.filter(s => s.slotId === slot.id && s.exerciseId === exerciseId).sort((a, b) => a.setIndex - b.setIndex)
       const [before] = await repo.history(exerciseId, startedAt, 1)
-      lines.value = [...lines.value, { key: slot.id + exerciseId, exercise, sets: done, change: describe(exercise, done, before?.sets ?? []) }]
+      lines.value = [...lines.value, { key: slot.id + exerciseId, exercise, sets: done, change: describe(exercise, done, before?.sets ?? []), added: !!slot.added && !session.value.free }]
     }
   }
 }
@@ -55,7 +57,7 @@ const minutes = computed(() => (session.value && workoutMinutes(session.value)) 
       <ul class="space-y-7">
         <li v-for="line in lines" :key="line.key">
           <div class="flex items-baseline justify-between gap-4">
-            <h2 class="text-lg leading-snug font-semibold text-highlighted">{{ line.exercise.name }}</h2>
+            <h2 class="text-lg leading-snug font-semibold text-highlighted">{{ line.exercise.name }}<span v-if="line.added" class="block text-sm font-normal text-toned">{{ $t('free.added') }}</span></h2>
             <span v-if="line.change" class="num shrink-0 font-semibold text-(--selected-text)">{{ line.change }}</span>
           </div>
           <ul v-if="line.sets.length" class="num mt-2 flex flex-wrap gap-2">

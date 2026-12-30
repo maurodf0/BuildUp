@@ -13,7 +13,7 @@ export interface LibraryExercise {
   own: boolean
   videoOwn: boolean
 }
-export const MUSCLES = ['petto', 'schiena', 'spalle', 'bicipiti', 'tricipiti', 'quadricipiti', 'femorali', 'glutei', 'adduttori', 'polpacci', 'addome', 'corpo intero', 'cardio']
+export { MUSCLES } from '@buildup/shared'
 export const EQUIPMENT = ['bilanciere', 'manubri', 'macchina', 'cavi', 'multipower', 'kettlebell', 'corpo libero', 'attrezzi vari']
 
 export function useExercises() {

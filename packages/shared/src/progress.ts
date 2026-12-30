@@ -36,9 +36,11 @@ export function proposeLoads(session: DoneSession, days: Day[]): LoadProposal[] 
   if (session.status !== 'completed') return []
   return daySlots(session.snapshot.day).flatMap((slot) => {
     const rule = slot.progression
-    const sets = session.sets.filter(s => s.slotId === slot.id)
+    // Le serie fatte in più non contano: spesso sono più leggere o più stanche.
+    const planned = slot.planned ?? slot.sets
+    const sets = session.sets.filter(s => s.slotId === slot.id && s.setIndex < planned)
     // Con un esercizio sostituito o serie saltate il risultato non dice nulla su questo carico.
-    if (!rule || sets.length < slot.sets || sets.some(s => s.exerciseId !== slot.exerciseId || s.weightKg === null)) return []
+    if (!rule || sets.length < planned || sets.some(s => s.exerciseId !== slot.exerciseId || s.weightKg === null)) return []
     const wanted = rule.when === 'top' ? slot.target.max : slot.target.min
     if (sets.some(s => s.amount < wanted)) return []
     // Arrivato all'obiettivo ma con meno margine del previsto: il peso è già quello giusto.

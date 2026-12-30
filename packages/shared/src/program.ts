@@ -21,6 +21,8 @@ export const exerciseSchema = z.object({
   /** "each" quando il peso è riferito al singolo manubrio. */
   loadNote: z.enum(['each']).optional(),
   equipment: z.string().max(40).optional(),
+  /** Presente solo negli esercizi scritti da chi si allena: gli altri lo prendono dalla libreria. */
+  muscle: z.string().max(40).optional(),
   videoUrl: z.url({ protocol: /^https$/ }).optional(),
 })
 export type Exercise = z.infer<typeof exerciseSchema>
@@ -42,6 +44,10 @@ export const slotSchema = z.object({
   alternatives: z.array(z.string()).default([]),
   progression: progressionSchema.optional(),
   technique: techniqueSchema.optional(),
+  /** Aggiunto da chi si allena, fuori dalla scheda. */
+  added: z.literal(true).optional(),
+  /** Serie previste dalla scheda, quando chi si allena ne ha aggiunte altre. */
+  planned: z.int().min(1).max(20).optional(),
 })
 export type Slot = z.infer<typeof slotSchema>
 

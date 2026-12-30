@@ -1,4 +1,4 @@
-import { AREAS, activitySchema, appBrandSchema, foldsSchema, personSchema, phasePlanSchema, setExtraSchema, CONSENT_KINDS, dailySchema, habitGoalsSchema, checkAnswersSchema, checkQuestionsSchema, daySnapshotSchema, decimalSchema, measurementKindSchema, nutritionTargetSchema, programContentSchema } from '@buildup/shared'
+import { AREAS, activitySchema, appBrandSchema, foldsSchema, personSchema, phasePlanSchema, setExtraSchema, CONSENT_KINDS, dailySchema, habitGoalsSchema, checkAnswersSchema, checkQuestionsSchema, daySnapshotSchema, decimalSchema, exerciseSchema, measurementKindSchema, nutritionTargetSchema, programContentSchema } from '@buildup/shared'
 import { z } from 'zod'
 
 /** Ciò che il server manda al telefono. Una risposta malformata non entra nel database. */
@@ -12,12 +12,13 @@ export const remoteCheckSchema = z.object({
   submittedAt: z.string().nullable(), reply: z.string().nullable(), repliedAt: z.string().nullable(),
 })
 export type RemoteCheck = z.infer<typeof remoteCheckSchema>
+const versionSchema = z.object({ id: z.uuid(), programId: z.uuid(), number: z.int(), content: programContentSchema, publishedAt: z.number() })
 export const remoteStateSchema = z.object({
   coach: z.string(),
   /** Marchio e contatti assenti nei server precedenti. */
   brand: appBrandSchema.shape.brand.default(null).catch(null),
   contact: appBrandSchema.shape.contact.nullable().default(null).catch(null),
-  program: z.object({ id: z.uuid(), programId: z.uuid(), number: z.int(), content: programContentSchema, publishedAt: z.number() }).nullable(),
+  program: versionSchema.nullable(),
   sessions: z.array(z.object({
     id: z.uuid(), dayId: z.string(), programVersionId: z.uuid(), snapshot: daySnapshotSchema, startedAt: z.number(), endedAt: z.number().nullable(),
     status: z.enum(['active', 'completed']), slots: z.record(z.string(), z.object({ note: z.string().optional(), substituteId: z.string().optional() })), sets: z.array(setSchema),
@@ -41,6 +42,12 @@ export const remoteStateSchema = z.object({
   folds: z.array(foldsSchema).default([]).catch([]),
   consents: z.array(z.object({ kind: z.enum(CONSENT_KINDS), textVersion: z.string(), grantedAt: z.string() })),
   photosAvailable: z.boolean(),
+  /** Chi si allena da solo scrive le proprie schede. */
+  solo: z.boolean().default(false),
+  programs: z.array(versionSchema).default([]).catch([]),
+  /** Può andare fuori scheda: lo decide il coach. */
+  freeWorkouts: z.boolean().default(true).catch(true),
+  library: z.array(exerciseSchema).default([]).catch([]),
 })
 export type RemoteState = z.infer<typeof remoteStateSchema>
-export type RemoteExtras = Pick<RemoteState, 'coach' | 'brand' | 'contact' | 'measurements' | 'activities' | 'nutrition' | 'consents' | 'photosAvailable' | 'habits' | 'daily' | 'muscles' | 'pack' | 'notify' | 'pushAvailable' | 'noticesAvailable' | 'person' | 'phases' | 'pains' | 'folds'>
+export type RemoteExtras = Pick<RemoteState, 'coach' | 'brand' | 'contact' | 'measurements' | 'activities' | 'nutrition' | 'consents' | 'photosAvailable' | 'habits' | 'daily' | 'muscles' | 'pack' | 'notify' | 'pushAvailable' | 'noticesAvailable' | 'person' | 'phases' | 'pains' | 'folds' | 'solo' | 'freeWorkouts' | 'library'>

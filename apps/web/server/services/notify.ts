@@ -10,6 +10,7 @@ export const NOTICES = {
   program: { title: 'La tua scheda è aggiornata', body: 'Aprila per vedere cosa cambia.', open: '/' },
   check: { title: 'Hai un check da compilare', body: 'Bastano pochi minuti.', open: '/check' },
   reply: { title: 'Il tuo coach ha risposto', body: 'Trovi la risposta nei check.', open: '/check' },
+  review: { title: 'Il tuo coach ti chiede una recensione', body: 'Se ti va, bastano due righe.', open: '/recensione' },
   video: { title: 'Il tuo coach ha commentato un video', body: 'Trovi il commento in Tecnica.', open: '/tecnica' },
 } as const
 export type Notice = keyof typeof NOTICES

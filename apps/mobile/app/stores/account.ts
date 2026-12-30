@@ -5,7 +5,7 @@ import { ApiError } from '~/db/sync'
 
 const TOKEN = 'session-token'
 export type Mode = 'none' | 'demo' | 'account'
-interface Me { user: { name: string, email: string }, coach: unknown, client: { id: string, name: string } | null }
+interface Me { user: { name: string, email: string }, coach: unknown, client: { id: string, name: string, solo?: boolean } | null }
 
 export const useAccountStore = defineStore('account', () => {
   const nuxt = useNuxtApp()
@@ -16,6 +16,8 @@ export const useAccountStore = defineStore('account', () => {
   const apiUrl = ref(built)
   /** Sessione scaduta: i dati restano sul telefono, serve solo rientrare. */
   const expired = ref(false)
+  /** Nessun coach: le schede le scrive chi si allena. */
+  const solo = computed(() => mode.value === 'account' && !!extras.value?.solo)
   let token: string | null = null
 
   const api = createApi({
@@ -58,11 +60,15 @@ export const useAccountStore = defineStore('account', () => {
   const requestReset = (email: string) => api.call('POST', '/api/auth/request-password-reset', { email })
 
   /** Collega il telefono all'account appena aperto. Con un codice accetta prima l'invito. */
-  async function connect(code?: string) {
+  async function connect(code?: string, alone = false) {
     let me = await api.call<Me>('GET', '/api/v1/me')
     if (me.coach) throw new ApiError(409, 'coach_account')
     if (!me.client && code) {
       await api.call('POST', '/api/v1/invites/accept', { code })
+      me = await api.call<Me>('GET', '/api/v1/me')
+    }
+    if (!me.client && alone) {
+      await api.call('POST', '/api/v1/solo', {})
       me = await api.call<Me>('GET', '/api/v1/me')
     }
     if (!me.client) throw new ApiError(409, 'no_invite')
@@ -99,5 +105,5 @@ export const useAccountStore = defineStore('account', () => {
     await api.call('DELETE', '/api/v1/account', { password })
     await forget()
   }
-  return { mode, user, extras, apiUrl, needsUrl: !built, expired, api, boot, loadExtras, startDemo, lookup, signIn, signUp, requestReset, connect, signOut, deleteAccount }
+  return { mode, user, extras, solo, apiUrl, needsUrl: !built, expired, api, boot, loadExtras, startDemo, lookup, signIn, signUp, requestReset, connect, signOut, deleteAccount }
 })

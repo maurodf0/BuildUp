@@ -1,7 +1,7 @@
 import { and, eq } from 'drizzle-orm'
 import type { AnyPgColumn } from 'drizzle-orm/pg-core'
 import type { Tx } from '../db/client.ts'
-import { auditLog, check, client, consent, measurement, photo, programVersion } from '../db/schema.ts'
+import { auditLog, check, client, consent, measurement, photo, programVersion, review } from '../db/schema.ts'
 import { dailyOf } from './daily.ts'
 import { formVideosOf } from './form-videos.ts'
 import { activitiesOf, sessionsOf } from './history.ts'
@@ -29,6 +29,7 @@ export async function exportClient(tx: Tx, organizationId: string, clientId: str
     skinfolds: await foldsOf(tx, organizationId, clientId),
     techniqueVideos: hasStorage() ? await formVideosOf(tx, organizationId, clientId) : [],
     nutrition: await nutritionOf(tx, organizationId, clientId),
+    review: (await tx.select({ text: review.text, shownName: review.shownName, askedAt: review.askedAt, sentAt: review.sentAt, publishedAt: review.publishedAt, consentVersion: review.consentVersion }).from(review).where(mine(review)))[0] ?? null,
     consents: await tx.select({ kind: consent.kind, textVersion: consent.textVersion, grantedAt: consent.grantedAt, revokedAt: consent.revokedAt }).from(consent).where(mine(consent)),
     photos: await Promise.all(photos.filter(p => p.uploadedAt).map(async p => ({ pose: p.pose, takenOn: p.takenOn, url: hasStorage() ? await useStorageBucket().downloadUrl(p.storageKey) : null }))),
   }

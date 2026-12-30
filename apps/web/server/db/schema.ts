@@ -4,7 +4,7 @@ import {
 } from 'drizzle-orm/pg-core'
 import type { AnyPgColumn } from 'drizzle-orm/pg-core'
 import { LEAD_STATES, PAY_METHODS } from '@buildup/shared'
-import type { Folds, Limits, Pain, Person, PhasePlan, SetExtra, ActivityKind, CheckAnswers, CheckQuestion, Contact, DailyKind, DaySnapshot, HabitGoals, NutritionPlan, ProgramContent, PublicPage, SyncOutcome } from '@buildup/shared'
+import type { Block, Folds, Limits, Pain, Person, PhasePlan, SetExtra, ActivityKind, CheckAnswers, CheckQuestion, Contact, DailyKind, DaySnapshot, HabitGoals, NutritionPlan, ProgramContent, PublicPage, SyncOutcome } from '@buildup/shared'
 
 const at = (name: string) => timestamp(name, { withTimezone: true, mode: 'date' })
 const createdAt = () => at('created_at').notNull().defaultNow()
@@ -57,6 +57,8 @@ export const verification = pgTable('verification', {
 export const organization = pgTable('organization', {
   id: uuid('id').primaryKey().defaultRandom(),
   name: text('name').notNull(),
+  /** 'solo': una persona che si allena senza coach. Nessun membro, un solo cliente. */
+  kind: text('kind', { enum: ['coach', 'solo'] }).notNull().default('coach'),
   trialEndsAt: at('trial_ends_at').notNull().default(sql`now() + interval '14 days'`),
   stripeCustomerId: text('stripe_customer_id').unique(),
   subscriptionStatus: text('subscription_status'),
@@ -95,6 +97,8 @@ export const client = pgTable('client', {
   phases: jsonb('phases').$type<PhasePlan>(),
   /** Avvisi su telefono ed email. Li spegne il cliente dal profilo. */
   notify: boolean('notify').notNull().default(true),
+  /** Può aggiungere serie, esercizi e allenamenti fuori scheda. Nasconde i pulsanti: ciò che arriva si salva sempre. */
+  freeWorkouts: boolean('free_workouts').notNull().default(true),
   archivedAt: at('archived_at'),
   createdAt: createdAt(),
 }, t => [unique('client_org_id').on(t.organizationId, t.id)])
@@ -313,6 +317,28 @@ export const progressionDecision = pgTable('progression_decision', {
   accepted: boolean('accepted').notNull(),
   createdAt: createdAt(),
 }, t => [primaryKey({ columns: [t.sessionId, t.slotId] }), clientKey(t)])
+
+/** Pezzi di scheda da riusare: un riscaldamento, una superserie. */
+export const savedBlock = pgTable('saved_block', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  organizationId: org(),
+  name: text('name').notNull(),
+  blocks: jsonb('blocks').$type<Block[]>().notNull(),
+  createdAt: createdAt(),
+}, t => [index().on(t.organizationId, t.name)])
+
+/** Recensione chiesta dal coach. Si vede sulla pagina pubblica solo con il testo e il consenso del cliente, e l'approvazione del coach. */
+export const review = pgTable('review', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  ...clientColumns(),
+  askedAt: at('asked_at').notNull().defaultNow(),
+  text: text('text'),
+  /** Come il cliente vuole comparire: lo scrive lui. */
+  shownName: text('shown_name'),
+  consentVersion: text('consent_version'),
+  sentAt: at('sent_at'),
+  publishedAt: at('published_at'),
+}, t => [clientKey(t), unique().on(t.clientId), index().on(t.organizationId, t.publishedAt)])
 
 /** Fastidi segnalati durante l'allenamento, anche senza rete. */
 export const painReport = pgTable('pain_report', {

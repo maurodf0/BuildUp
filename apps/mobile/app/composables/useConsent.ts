@@ -14,7 +14,7 @@ export function useConsent(kind: ConsentKind, since = CONSENT_VERSIONS[kind]) {
     busy.value = true
     error.value = ''
     try {
-      await account.api.call('POST', '/api/v1/client/consents', { kind, granted: value, textVersion: CONSENT_VERSIONS[kind] })
+      await account.api.call('POST', '/api/v1/client/consents', { kind, granted: value, textVersion: CONSENT_VERSIONS[kind] + (account.solo ? '-solo' : '') })
       await sync.run(true)
       return true
     }
