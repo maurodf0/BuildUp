@@ -29,5 +29,6 @@ export default defineNuxtConfig({
     detectBrowserLanguage: false,
     locales: [{ code: 'it', language: 'it-IT', name: 'Italiano', file: 'it.json' }],
   },
-  icon: { clientBundle: { scan: true, icons: ['check', 'chevron-down', 'search'].map(i => `lucide:${i}`) } },
+  // Le icone sono scritte anche nei file .ts: senza, nell'app mancherebbero e basta.
+  icon: { clientBundle: { scan: { globInclude: ['**/*.{vue,ts}'], globExclude: ['node_modules', 'dist', 'build', 'coverage', 'test', 'tests', 'e2e', 'android', 'ios', '.*'] }, icons: ['check', 'chevron-down', 'search'].map(i => `lucide:${i}`) } },
 })

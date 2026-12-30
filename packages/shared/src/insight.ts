@@ -1,4 +1,5 @@
 import { workoutMinutes } from './history.ts'
+import { volumeOf } from './progress.ts'
 import type { CheckAnswers, CheckQuestion } from './checks.ts'
 import type { SetExtra } from './session.ts'
 
@@ -44,7 +45,7 @@ export function splitOddWeights<T extends TrendPoint>(points: T[]): { points: T[
   return { points: points.filter(p => !odd.includes(p)), odd }
 }
 
-export interface TrainingRecord { startedAt: number, endedAt: number | null, status: string, sets: { weightKg: string | null, amount: number, performedAt?: number, extra?: SetExtra[] }[] }
+export interface TrainingRecord { startedAt: number, endedAt: number | null, status: string, snapshot?: { exercises: { id: string, measure?: string }[] }, sets: { exerciseId?: string, weightKg: string | null, amount: number, performedAt?: number, extra?: SetExtra[] }[] }
 export interface TrainingTotals { workouts: number, sets: number, volume: number, minutes: number }
 /** Allenamenti conclusi in un periodo: `from` escluso, `to` incluso. Il volume conta solo le serie con un carico. */
 export function trainingBetween(sessions: TrainingRecord[], from: number, to: number): TrainingTotals {
@@ -53,7 +54,7 @@ export function trainingBetween(sessions: TrainingRecord[], from: number, to: nu
     if (s.status !== 'completed' || s.startedAt <= from || s.startedAt > to) continue
     total.workouts++
     total.sets += s.sets.length
-    total.volume += s.sets.flatMap(x => [x, ...x.extra ?? []]).reduce((n, x) => n + Number(x.weightKg ?? 0) * x.amount, 0)
+    total.volume += volumeOf(s.sets, s.snapshot?.exercises)
     total.minutes += workoutMinutes(s) ?? 0
   }
   return { ...total, volume: Math.round(total.volume), minutes: Math.round(total.minutes) }
@@ -92,7 +93,7 @@ export function weekly(items: { at: number, value: number }[], weeks: number, no
 /** Giorni trascorsi, contati a mezzanotte. */
 export const daysSince = (at: number, now = Date.now()): number => Math.round((midnight(now) - midnight(at)) / DAY)
 
-export interface WeekSession extends TrainingRecord { snapshot: { exercises: { id: string, name: string }[] }, sets: (TrainingRecord['sets'][number] & { exerciseId: string })[] }
+export interface WeekSession extends TrainingRecord { snapshot: { exercises: { id: string, name: string, measure?: string }[] }, sets: (TrainingRecord['sets'][number] & { exerciseId: string })[] }
 export interface Better { exerciseId: string, name: string, from: string, to: string }
 export interface WeekRecap { from: number, to: number, now: TrainingTotals, before: TrainingTotals, better: Better[] }
 /** Una settimana da lunedì a domenica, quella prima, e dove il carico migliore ha superato tutti i precedenti. */

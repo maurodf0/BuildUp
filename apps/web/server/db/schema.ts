@@ -100,6 +100,10 @@ export const client = pgTable('client', {
   renewsOn: date('renews_on', { mode: 'string' }),
   /** Obiettivi giornalieri scelti dal coach. */
   habits: jsonb('habits').$type<HabitGoals>(),
+  /** Da quando valgono: prima non si conta nulla. */
+  habitsSince: at('habits_since'),
+  /** Allenamenti a settimana chiesti. Vuoto: quanti sono i giorni della scheda. */
+  weeklyWorkouts: integer('weekly_workouts'),
   /** Esperienza, attrezzatura, infortuni e scadenza del certificato. La compila il cliente o il coach. */
   person: jsonb('person').$type<Person>(),
   limits: jsonb('limits').$type<Limits>(),

@@ -13,7 +13,7 @@ for (const [colorScheme, name] of [['light', 'chiaro'], ['dark', 'scuro']]) {
   const clients = await (await context.request.get('/api/v1/clients')).json()
   const { id } = clients.find(c => c.name === 'Giulia Ferri')
   const { programs } = await (await context.request.get(`/api/v1/clients/${id}`)).json()
-  for (const [view, path] of [['oggi', '/'], ['editor', `/schede/${programs[0].id}`], ['cliente', `/clienti/${id}`]]) {
+  for (const [view, path] of [['oggi', '/'], ['editor', `/schede/${programs[0].id}`], ['cliente', `/clienti/${id}`], ['aderenza', `/clienti/${id}?vista=aderenza`]]) {
     await page.goto(path, { waitUntil: 'networkidle' })
     if (view === 'editor') await page.locator('[data-col="load"]').nth(1).click()
     // Il browser di prova scrive le date all'inglese: qui il campo vuoto appare come in un browser italiano.

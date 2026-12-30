@@ -3,15 +3,20 @@ const { href, link, signIn } = useSignUp()
 const { price, siteUrl } = useRuntimeConfig().public
 const SECTIONS = [{ id: 'scrivi', label: 'Scrivi' }, { id: 'allena', label: 'Allena' }, { id: 'segui', label: 'Segui' }, { id: 'marchio', label: 'Marchio' }, { id: 'da-solo', label: 'Da solo' }, { id: 'inizia', label: 'Inizia' }]
 const INCLUDED = [
-  ['Scrivere', ['Superserie, circuiti, drop set e rest-pause', 'Blocchi pronti: un riscaldamento o una superserie in ogni scheda, con un clic', 'Fasi di lavoro con settimane di scarico', 'Schede incollate da Excel o da un messaggio', 'Un modello aggiornato su più clienti insieme']],
-  ['Allenarsi', ['Una serie, un esercizio o un allenamento fuori scheda, se lo permetti', 'Promemoria nei giorni scelti, anche senza rete', 'Recupero con avviso a schermo spento', 'Esercizi da sostituire quando la macchina è occupata', 'Peso e attività da Health Connect']],
-  ['Seguire', ['La settimana di ognuno, con il messaggio già scritto da mandare', 'Aumenti di carico proposti, che confermi tu', 'Check con le tue domande e misure con il consenso', 'Calorie diverse per giorno, passi, sonno e acqua', 'Un avviso quando qualcuno rallenta']],
+  ['Scrivere', ['Carichi in percentuale: scrivi 80%, ognuno vede i suoi chili', 'Settimane programmate in un clic, scarico compreso', 'Superserie, drop set, EMOM, AMRAP e intervalli con il loro timer', 'Serie per muscolo a confronto con il tuo obiettivo, mentre scrivi', 'Blocchi pronti: un riscaldamento o una superserie in ogni scheda, con un clic', 'Schede incollate da Excel o da un messaggio', 'Un modello aggiornato su più clienti insieme']],
+  ['Allenarsi', ['Una serie, un esercizio o un allenamento fuori scheda, se lo permetti', 'Promemoria nei giorni scelti, anche senza rete', 'Test del massimale, un tentativo alla volta', 'A fine allenamento: durata, kg spostati per esercizio, calorie e battito dalla tua app salute', 'Recupero con avviso a schermo spento', 'Esercizi da sostituire quando la macchina è occupata', 'Peso e attività da Health Connect']],
+  ['Seguire', ['Aderenza: allenamenti fatti e saltati, calorie, check e abitudini, settimana per settimana', 'La settimana di ognuno, con il messaggio già scritto da mandare', 'Aumenti di carico proposti, che confermi tu', 'Check con le tue domande e misure con il consenso', 'Calorie diverse per giorno, passi, sonno e acqua', 'Un avviso quando qualcuno rallenta']],
   ['Farti trovare', ['Una pagina pubblica che raccoglie le richieste', 'Recensioni dei tuoi clienti, pubblicate solo con il loro consenso', 'Inviti con link o QR', 'Pacchetti di sedute con le scadenze', 'Schede e report in PDF']],
 ] as const
 const ARRIVE = [
   ['I clienti, da Excel', 'Carichi il foglio o incolli le righe. Vedi cosa abbiamo capito prima di aggiungere qualcuno, e chi c\'è già non si ripete.'],
   ['Le schede, da dove sono', 'Copi il testo di una scheda e lo incolli. Esercizi, serie e carichi si dispongono da soli, poi controlli tu.'],
   ['Il resto, un passo alla volta', 'Quattro passi ti portano dal primo cliente alla prima scheda pubblicata.'],
+] as const
+const STUDIO = [
+  ['Il pannello, in tasca', 'Con lo stesso account apri l\'app e trovi cosa c\'è da fare. Rispondi a un check, confermi un carico, cambi un esercizio e pubblichi.'],
+  ['I gruppi', 'Un calendario, una scheda per tutti e i carichi di ognuno. Chi partecipa dice se ci sarà, tu fai l\'appello con un tocco.'],
+  ['I collaboratori', 'Ogni coach vede solo i clienti che segue. Tu vedi lo studio intero e decidi chi segue chi.'],
 ] as const
 const ALONE = [
   ['La scheda te la scrivi tu', 'Da zero o da un modello pronto, con superserie, carichi e recuperi.'],
@@ -29,6 +34,8 @@ const FAQ = [
   ['In palestra non prende. Funziona lo stesso?', 'Sì. L\'allenamento lavora interamente sul telefono: scheda, serie, storico e recupero. Appena torna la rete, le serie arrivano a te.'],
   ['Se cambio la scheda mentre qualcuno si allena?', 'Chi è in palestra finisce quella con cui ha iniziato. La nuova vale dal prossimo allenamento, e lo storico non cambia mai.'],
   ['Posso portare i clienti che seguo già?', 'Sì. Li importi da un file Excel o CSV e incolli le loro schede. Prima di salvare controlli tutto.'],
+  ['Posso lavorare dal telefono?', 'Sì. Oggi, clienti, check, appello e piccole modifiche alle schede sono nell\'app. Le schede nuove si scrivono meglio dal computer. Al coach serve la rete: i dati dei clienti non restano sul suo telefono.'],
+  ['Siamo più coach nello stesso studio. Va bene?', 'Sì, fino a 20 persone. I collaboratori fanno parte del piano Studio e nella prova sono compresi.'],
   ['Si può usare senza un coach?', 'Sì. Nell\'app scegli "Mi alleno da solo" e scrivi le tue schede. Ora è gratis.'],
   ['Su quali telefoni funziona?', 'Android 8 o successivo, per ora in versione di prova. Quella per iPhone è in preparazione.'],
   ['Posso portare via i miei dati?', 'Sì, quando vuoi: li scarichi dal pannello in un file. Puoi anche eliminare l\'account da solo.'],
@@ -118,6 +125,23 @@ useHead({
           <p class="text-xl text-pretty lg:justify-self-end max-w-lg">Le serie arrivano da sole. Tu apri il pannello, sistemi quello che serve e torni ad allenare.</p>
         </div>
         <PanelViews />
+      </section>
+
+      <section id="in-sala" class="wrap pb-20 md:pb-28 grid lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] gap-x-16 gap-y-14 items-center" aria-labelledby="in-sala-titolo">
+        <div class="max-lg:order-2 flex justify-center items-start gap-4 sm:gap-8">
+          <div v-for="[name, alt] in [['coach-oggi', 'L\'app del coach: le cose da fare oggi, persona per persona'], ['coach-gruppo', 'L\'appello di un gruppo, con presenti e assenti']]" :key="name" class="device w-[46%] max-w-[17rem] last:mt-16">
+            <picture>
+              <source :srcset="`/app/${name}-scuro.webp`" media="(prefers-color-scheme: dark)">
+              <img :src="`/app/${name}-chiaro.webp`" width="780" height="1688" loading="lazy" decoding="async" :alt="alt">
+            </picture>
+          </div>
+        </div>
+        <div>
+          <h2 id="in-sala-titolo" class="title">Sei in sala? Lavori dal telefono.</h2>
+          <dl class="mt-8">
+            <div v-for="[name, text] in STUDIO" :key="name" class="border-t border-line py-5"><dt class="text-xl font-bold text-ink">{{ name }}</dt><dd class="mt-1 text-lg text-pretty">{{ text }}</dd></div>
+          </dl>
+        </div>
       </section>
 
       <section id="arrivi" class="bg-soft" aria-labelledby="arrivi-titolo">

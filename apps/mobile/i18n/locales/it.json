@@ -150,7 +150,32 @@
     "back": "Torna a oggi",
     "sets": "{n} serie",
     "minutes": "in {n} minuto | in {n} minuti",
-    "volume": "{n} kg sollevati in totale"
+    "volume": "{n} kg sollevati in totale",
+    "done": "Allenamento completato",
+    "duration": "Durata",
+    "hours": "{h} h {m} min",
+    "min": "{n} min",
+    "moved": "Spostati",
+    "setsLabel": "Serie",
+    "exercises": "Esercizi",
+    "of": "{done} di {total}",
+    "list": "Esercizio per esercizio",
+    "line": "{n} serie",
+    "lineKg": "{n} kg spostati",
+    "how": "I kg di ogni esercizio sono peso per ripetizioni, sommati serie per serie. A corpo libero e a tempo non si contano.",
+    "burned": "Calorie bruciate, riposo compreso",
+    "heartAvg": "Battito medio",
+    "heartMax": "Battito più alto",
+    "steps": "Passi",
+    "kcal": "{n} kcal",
+    "bpm": "{n} bpm",
+    "waiting": "Ancora nessun dato salute per questo allenamento. Possono volerci alcuni minuti: li trovi qui quando riapri il riepilogo.",
+    "link": "Aggiungi calorie e battito",
+    "linkText": "Dalla tua app salute, tramite Health Connect.",
+    "onlyHere": "Il battito resta su questo telefono.",
+    "versus": "{change} sulla serie migliore, rispetto alla volta prima",
+    "measured": "Dati salute",
+    "synced": "Salvato e sincronizzato"
   },
   "video": {
     "action": "Video"
@@ -261,7 +286,7 @@
     "health": {
       "short": "Misure, check e fastidi",
       "title": "Misure, check e fastidi",
-      "text": "Peso, misure, passi, sonno, acqua, risposte ai check, fastidi durante gli esercizi e vecchi infortuni possono dire qualcosa sulla tua salute. Li vede solo chi ti allena, per adattare il lavoro."
+      "text": "Peso, misure, passi, sonno, acqua, calorie mangiate, risposte ai check, fastidi durante gli esercizi e vecchi infortuni possono dire qualcosa sulla tua salute. Li vede solo chi ti allena, per adattare il lavoro e capire come procede."
     },
     "photos": {
       "short": "Foto dei progressi",
@@ -271,7 +296,7 @@
     "import": {
       "short": "Dati da altre app",
       "title": "Dati da altre app",
-      "text": "Importiamo da Health Connect peso, allenamenti, passi, sonno e calorie bruciate e mangiate, più l'app di origine. Delle calorie arriva solo il totale del giorno, mai cosa hai mangiato. Possono dire qualcosa sulla tua salute. Li vede solo chi ti allena."
+      "text": "Importiamo da Health Connect peso, allenamenti, passi, sonno e calorie bruciate e mangiate, più l'app di origine. Delle calorie arriva solo il totale del giorno, mai cosa hai mangiato. Possono dire qualcosa sulla tua salute. Li vede solo chi ti allena. Il battito lo mostriamo solo a te, nel riepilogo dell'allenamento: non lascia questo telefono."
     },
     "again": "Abbiamo aggiunto nuovi dati: ti chiediamo di nuovo il consenso.",
     "videos": {
@@ -403,7 +428,7 @@
   "health": {
     "name": "Health Connect",
     "connectTitle": "Porta qui il tuo storico",
-    "connectText": "Android ti chiederà cosa condividere: peso, allenamenti, passi, sonno, calorie e dati precedenti. Puoi scegliere solo alcune voci. BUILDUP legge soltanto, non scrive nulla.",
+    "connectText": "Android ti chiederà cosa condividere: peso, allenamenti, passi, sonno, calorie, battito e dati precedenti. Puoi scegliere solo alcune voci. BUILDUP legge soltanto, non scrive nulla.",
     "connect": "Collega Health Connect",
     "fit": "Usi Google Fit? Nelle sue impostazioni attiva la sincronizzazione con Health Connect, così i dati arrivano fin qui.",
     "updateTitle": "Health Connect va installato o aggiornato",
@@ -429,7 +454,7 @@
     },
     "weekly": "Minuti per settimana",
     "thisWeek": "questa settimana",
-    "partial": "Puoi aggiungere passi, sonno e calorie. Scegli tu quali.",
+    "partial": "Puoi aggiungere passi, sonno, calorie e battito. Scegli tu quali.",
     "allowMore": "Scegli cosa aggiungere"
   },
   "activity": {
@@ -496,7 +521,18 @@
     "energy": "Mangiate e bruciate",
     "energyText": "Da Health Connect. Sono stime: guarda la tendenza.",
     "eaten": "Mangiate",
-    "burned": "Bruciate, riposo compreso"
+    "burned": "Bruciate, riposo compreso",
+    "todayNone": "Non ancora segnate",
+    "left": "Ne restano {n}",
+    "over": "{n} oltre l'obiettivo",
+    "exact": "Obiettivo raggiunto",
+    "write": "Segna",
+    "edit": "Modifica",
+    "writeText": "Scrivi il totale di oggi. Puoi aggiornarlo a ogni pasto.",
+    "field": "Calorie mangiate oggi",
+    "saveToday": "Salva",
+    "wrong": "Scrivi un numero intero, fino a 15.000.",
+    "eatenToday": "Mangiate oggi"
   },
   "habits": {
     "title": "Abitudini",
@@ -764,9 +800,9 @@
     "createPlan": "Crea la tua scheda",
     "habits": "Pochi secondi al giorno, per vedere come va.",
     "consent": {
-      "health": "Peso, misure, passi, sonno e acqua possono dire qualcosa sulla tua salute. Restano nel tuo account e non li vede nessun coach.",
+      "health": "Peso, misure, passi, sonno, acqua e calorie mangiate possono dire qualcosa sulla tua salute. Restano nel tuo account e non li vede nessun coach.",
       "photos": "Le foto sono private: le vedi solo tu. Prima dell'invio togliamo posizione e altri dati nascosti.",
-      "import": "Importiamo da Health Connect peso, allenamenti, passi, sonno e calorie bruciate e mangiate, più l'app di origine. Delle calorie arriva solo il totale del giorno, mai cosa hai mangiato. Possono dire qualcosa sulla tua salute. Restano nel tuo account e non li vede nessun coach."
+      "import": "Importiamo da Health Connect peso, allenamenti, passi, sonno e calorie bruciate e mangiate, più l'app di origine. Delle calorie arriva solo il totale del giorno, mai cosa hai mangiato. Possono dire qualcosa sulla tua salute. Restano nel tuo account e non li vede nessun coach. Il battito compare solo nel riepilogo dell'allenamento e non lascia questo telefono."
     },
     "measures": "Misure"
   },
@@ -1028,6 +1064,18 @@
     "exportText": "Un file con i dati del tuo account.",
     "deleteOwner": "Elimina lo studio con tutti i clienti, le schede e gli allenamenti. Non si può annullare.",
     "deleteMember": "Elimina il tuo account. I clienti che segui restano allo studio.",
-    "look": "Aspetto"
+    "look": "Aspetto",
+    "adherence": "Aderenza",
+    "adherenceSpan": "Ultime 4 settimane",
+    "adherenceEarly": "Troppo presto per dirlo: serve una settimana intera.",
+    "area": {
+      "workouts": "Allenamenti",
+      "sets": "Serie completate",
+      "calories": "Calorie in linea",
+      "checks": "Check inviati",
+      "habits": "Abitudini"
+    },
+    "outOf": "{done} di {of}",
+    "share": "{n}%"
   }
 }

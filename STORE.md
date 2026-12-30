@@ -22,6 +22,7 @@ Serve un Mac con Xcode: qui il progetto è stato generato ma mai compilato.
 | Nome, email | Account | Sì |
 | Allenamenti e note | Funzione principale | Sì |
 | Misure, risposte ai check | Solo con consenso | No |
+| Calorie mangiate | Solo con consenso | No |
 | Foto | Solo con consenso | No |
 | Recensione e nome da mostrare | Solo con consenso; diventa pubblica | No |
 | Errori tecnici, senza identificativi | Affidabilità | Sì |
@@ -55,7 +56,8 @@ Da provare su telefono: avviso ad app chiusa, tocco sull'avviso, uscita dall'acc
 
 ## Health Connect
 - Compilare in Play Console la dichiarazione delle app per la salute, voce Health Connect. Google la esamina: senza approvazione l'app non può essere pubblicata con questi permessi.
-- Permessi da dichiarare, tutti in sola lettura: `READ_WEIGHT` (andamento del peso), `READ_EXERCISE` (attività svolte fuori dalla scheda), `READ_STEPS` e `READ_SLEEP` (obiettivi di passi e sonno dati dal coach), `READ_TOTAL_CALORIES_BURNED` (consumo giornaliero), `READ_NUTRITION` (solo il totale di calorie del giorno, accanto all'obiettivo), `READ_HEALTH_DATA_HISTORY` (storico oltre 30 giorni).
+- Permessi da dichiarare, tutti in sola lettura: `READ_WEIGHT` (andamento del peso), `READ_EXERCISE` (attività svolte fuori dalla scheda), `READ_STEPS` e `READ_SLEEP` (obiettivi di passi e sonno dati dal coach), `READ_TOTAL_CALORIES_BURNED` (consumo giornaliero), `READ_NUTRITION` (solo il totale di calorie del giorno, accanto all'obiettivo), `READ_HEART_RATE` (battito medio e massimo nel riepilogo di fine allenamento, solo sul telefono), `READ_HEALTH_DATA_HISTORY` (storico oltre 30 giorni).
 - L'informativa indicata in `privacy_url` (`android/app/src/main/res/values/strings.xml`) deve essere quella definitiva, sul dominio definitivo.
-- Più permessi significano un esame più severo: se Google rifiuta `READ_NUTRITION` o `READ_TOTAL_CALORIES_BURNED`, si tolgono dal manifest e dal ponte e il resto continua a funzionare.
+- Più permessi significano un esame più severo: se Google rifiuta `READ_HEART_RATE`, `READ_NUTRITION` o `READ_TOTAL_CALORIES_BURNED`, si tolgono dal manifest e dal ponte e il resto continua a funzionare.
+- Da provare su telefono: calorie, battito e passi nel riepilogo dopo un allenamento vero con l'orologio, e quanto tardano ad arrivare.
 - Da provare su telefono: passi, sonno e calorie reali confrontati con l'app di origine, finestra dei permessi, storico oltre 30 giorni, link alle norme sulla privacy dentro Health Connect, permesso tolto e ridato.

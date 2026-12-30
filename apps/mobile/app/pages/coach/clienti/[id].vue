@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Share } from '@capacitor/share'
-import { whatsappLink } from '@buildup/shared'
+import type { Adherence } from '@buildup/shared'
+import { ADHERENCE_AREAS, shareOf, whatsappLink } from '@buildup/shared'
 
 const { t } = useI18n()
 const route = useRoute()
@@ -10,6 +11,8 @@ const problem = useProblem()
 const call = useCoachApi()
 const source = useCoachData<CoachClient>(`clients/${id}`)
 const c = computed(() => source.data)
+const plan = useCoachData<Adherence>(`clients/${id}/adherence`)
+const areas = computed(() => ADHERENCE_AREAS.filter(a => plan.data?.areas[a]))
 useTone(() => id)
 const pains = computed(() => c.value?.pains.filter(p => !p.handled) ?? [])
 const unread = computed(() => c.value?.checks.filter(x => x.submittedAt && !x.reply) ?? [])
@@ -98,6 +101,12 @@ const h2 = 'text-xl font-semibold text-highlighted'
               <div class="mt-2 flex gap-2"><UButton size="xl" variant="soft" class="flex-1 justify-center" :loading="busy === x.slotId" :disabled="!!busy" :label="t('coach.raise')" :aria-label="t('coach.raiseOf', { name: x.exercise })" @click="raise([x], true, x.slotId)" /><UButton size="xl" variant="ghost" color="neutral" :disabled="!!busy" :label="t('coach.keep')" :aria-label="t('coach.keepOf', { name: x.exercise })" @click="raise([x], false, `no-${x.slotId}`)" /></div>
             </div>
             <UButton v-if="c.increases.length > 1" size="xl" block class="mt-2" :loading="busy === 'all'" :disabled="!!busy" :label="t('coach.raiseAll', { n: c.increases.length })" @click="raise(c.increases, true, 'all')" />
+          </section>
+
+          <section v-if="plan.data && c.programs.length" aria-labelledby="adherence">
+            <div class="flex items-baseline justify-between gap-4"><h2 id="adherence" :class="h2">{{ t('coach.adherence') }}</h2><strong v-if="plan.data.score !== undefined" class="num text-3xl font-bold tracking-tight text-highlighted">{{ t('coach.share', { n: plan.data.score }) }}</strong></div>
+            <p class="mb-2 text-toned">{{ t(plan.data.score === undefined ? 'coach.adherenceEarly' : 'coach.adherenceSpan') }}</p>
+            <dl><div v-for="a in areas" :key="a" class="py-2.5"><div class="flex justify-between gap-4"><dt>{{ t(`coach.area.${a}`) }}</dt><dd class="num font-semibold text-highlighted">{{ t('coach.outOf', { ...plan.data.areas[a]! }) }}</dd></div><MeterBar class="mt-1.5 text-(--ui-primary)" :value="shareOf(plan.data.areas[a]!)" :total="1" /></div></dl>
           </section>
 
           <section aria-labelledby="plans">

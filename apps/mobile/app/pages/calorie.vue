@@ -1,12 +1,13 @@
 <script setup lang="ts">
-import { averageOf, lastDays, macros, macroShares, weekdayOf } from '@buildup/shared'
+import { EATEN_CONSENT, averageOf, lastDays, macros, macroShares, weekdayOf } from '@buildup/shared'
 
 const { t, localeProperties } = useI18n()
 const account = useAccountStore()
 const intake = useIntakeStore()
 const format = useFormat()
 useTone(() => undefined)
-onMounted(() => intake.load())
+const habits = useHabitsStore()
+onMounted(() => Promise.all([intake.load(), habits.load()]))
 
 const today = weekdayOf(Date.now())
 const chosen = ref(today)
@@ -17,7 +18,29 @@ const dayName = (i: number, weekday: 'narrow' | 'long') => new Intl.DateTimeForm
 const week = computed(() => Array.from({ length: 7 }, (_, i) => ({ i, day: intake.forDay(i)! })))
 const top = computed(() => Math.max(1, ...week.value.map(w => w.day.kcal)))
 /** Lette da Health Connect: mangiate, se le segni in un'altra app, e bruciate. */
-const energy = computed(() => (['eaten', 'burned'] as const).map(kind => ({ kind, days: lastDays(account.extras?.daily ?? [], kind, 14, isoDay()) })).filter(x => x.days.some(d => d.value !== null)))
+const energy = computed(() => (['eaten', 'burned'] as const).map(kind => ({ kind, days: kind === 'eaten' ? habits.days('eaten') : lastDays(account.extras?.daily ?? [], kind, 14, isoDay()) })).filter(x => x.days.some(d => d.value !== null)))
+/* Il totale di oggi, scritto a mano. Se arriva anche da un'altra app, vale quello scritto. */
+const asked = computed(() => intake.now?.kcal ?? 0)
+const left = computed(() => {
+  if (habits.eaten === null) return t('calories.todayNone')
+  const rest = asked.value - habits.eaten
+  return rest ? t(rest > 0 ? 'calories.left' : 'calories.over', { n: t('calories.kcal', { n: format.number(Math.abs(rest)) }) }) : t('calories.exact')
+})
+const writing = ref(false)
+const typed = ref('')
+const wrong = ref(false)
+function write() {
+  typed.value = habits.eaten === null ? '' : String(habits.eaten)
+  wrong.value = false
+  writing.value = true
+}
+async function saveEaten() {
+  const value = Number(typed.value.replace(/[\s.]/g, ''))
+  wrong.value = !typed.value.trim() || !Number.isInteger(value) || value < 0 || value > 15_000
+  if (wrong.value) return
+  await habits.set('eaten', value)
+  writing.value = false
+}
 const moments = computed(() => [...Map.groupBy(intake.supplements, s => s.when)])
 </script>
 
@@ -59,6 +82,15 @@ const moments = computed(() => [...Map.groupBy(intake.supplements, s => s.when)]
           <span v-if="intake.plan.fiber" class="flex items-center gap-2"><UIcon name="i-lucide-wheat" class="size-5 text-muted" />{{ t('calories.fiber', { n: intake.plan.fiber }) }}</span>
         </p>
 
+        <section class="mt-10 flex items-center justify-between gap-4 rounded-3xl bg-(--selected) text-(--selected-text) p-5" aria-labelledby="eaten-today">
+          <div class="min-w-0">
+            <h2 id="eaten-today" class="font-medium">{{ t('calories.eatenToday') }}</h2>
+            <p v-if="habits.eaten !== null" class="num text-3xl font-bold tracking-tight" role="status">{{ t('calories.kcal', { n: format.number(habits.eaten) }) }}</p>
+            <p class="num text-pretty">{{ left }}</p>
+          </div>
+          <UButton size="xl" class="shrink-0" :label="t(habits.eaten === null ? 'calories.write' : 'calories.edit')" :aria-label="`${t(habits.eaten === null ? 'calories.write' : 'calories.edit')}: ${t('calories.eatenToday')}`" @click="write" />
+        </section>
+
         <section v-if="energy.length" class="mt-10 space-y-8" aria-labelledby="energy">
           <div><h2 id="energy" class="text-xl font-semibold text-highlighted">{{ t('calories.energy') }}</h2><p class="text-toned text-pretty">{{ t('calories.energyText') }}</p></div>
           <div v-for="x in energy" :key="x.kind">
@@ -86,5 +118,16 @@ const moments = computed(() => [...Map.groupBy(intake.supplements, s => s.when)]
       </template>
       <p v-else class="py-6 text-lg text-toned text-pretty">{{ t(account.mode === 'demo' ? 'calories.demo' : 'calories.none') }}</p>
     </main>
+    <USlideover v-model:open="writing" side="bottom" :title="t('calories.eatenToday')" :description="t('calories.writeText')">
+      <template #body>
+        <ConsentGate kind="health" current :since="EATEN_CONSENT">
+          <form id="eaten" @submit.prevent="saveEaten">
+            <label class="block"><span class="block mb-1 text-sm text-muted">{{ t('calories.field') }}</span><input v-model="typed" type="text" inputmode="numeric" autocomplete="off" maxlength="6" class="num w-full h-16 rounded-2xl bg-muted px-4 text-3xl font-bold text-highlighted focus:outline-2 outline-primary" :aria-invalid="wrong"></label>
+            <p v-if="wrong" role="alert" class="mt-2 text-error">{{ t('calories.wrong') }}</p>
+          </form>
+        </ConsentGate>
+      </template>
+      <template v-if="habits.eatenConsented" #footer><UButton size="xl" block type="submit" form="eaten" :label="t('calories.saveToday')" /></template>
+    </USlideover>
   </div>
 </template>

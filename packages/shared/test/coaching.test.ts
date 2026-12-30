@@ -140,3 +140,10 @@ describe('durata', () => {
     expect(workoutMinutes({ startedAt: 0, endedAt: null, sets })).toBeUndefined()
   })
 })
+
+describe('chili spostati', () => {
+  it('somma carico per ripetizioni, senza contare corpo libero e secondi', () => {
+    const exercises = [{ id: 'a', measure: 'reps' }, { id: 'b', measure: 'seconds' }]
+    expect(volumeOf([{ exerciseId: 'a', weightKg: '12.5', amount: 10 }, { exerciseId: 'a', weightKg: null, amount: 12 }, { exerciseId: 'b', weightKg: '40', amount: 60 }], exercises)).toBe(125)
+  })
+})

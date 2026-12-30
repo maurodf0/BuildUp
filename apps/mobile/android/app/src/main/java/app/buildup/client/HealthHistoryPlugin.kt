@@ -9,6 +9,7 @@ import androidx.health.connect.client.HealthConnectFeatures
 import androidx.health.connect.client.PermissionController
 import androidx.health.connect.client.permission.HealthPermission
 import androidx.health.connect.client.records.ExerciseSessionRecord
+import androidx.health.connect.client.records.HeartRateRecord
 import androidx.health.connect.client.records.NutritionRecord
 import androidx.health.connect.client.records.Record
 import androidx.health.connect.client.records.SleepSessionRecord
@@ -16,6 +17,7 @@ import androidx.health.connect.client.records.StepsRecord
 import androidx.health.connect.client.records.TotalCaloriesBurnedRecord
 import androidx.health.connect.client.records.WeightRecord
 import androidx.health.connect.client.request.AggregateGroupByPeriodRequest
+import androidx.health.connect.client.request.AggregateRequest
 import androidx.health.connect.client.request.ReadRecordsRequest
 import androidx.health.connect.client.time.TimeRangeFilter
 import com.getcapacitor.JSArray
@@ -39,7 +41,8 @@ import kotlinx.coroutines.launch
 
 /**
  * Legge da Health Connect peso, sessioni di allenamento, sonno e totali giornalieri di passi e calorie. Non scrive nulla.
- * Percorsi, battito, pasti, titoli e note non vengono restituiti: delle calorie mangiate esce solo il totale del giorno.
+ * Percorsi, pasti, titoli e note non vengono restituiti: delle calorie mangiate esce solo il totale del giorno.
+ * Il battito esce solo da `during`, come media e massimo di un allenamento, e l'app non lo invia a nessuno.
  */
 @CapacitorPlugin(name = "HealthHistory")
 class HealthHistoryPlugin : Plugin() {
@@ -53,7 +56,8 @@ class HealthHistoryPlugin : Plugin() {
     private val sleep = HealthPermission.getReadPermission(SleepSessionRecord::class)
     private val burned = HealthPermission.getReadPermission(TotalCaloriesBurnedRecord::class)
     private val eaten = HealthPermission.getReadPermission(NutritionRecord::class)
-    private val readable = setOf(weight, sessions, steps, sleep, burned, eaten)
+    private val heart = HealthPermission.getReadPermission(HeartRateRecord::class)
+    private val readable = setOf(weight, sessions, steps, sleep, burned, eaten, heart)
     private val history = HealthPermission.PERMISSION_READ_HEALTH_DATA_HISTORY
 
     override fun load() {
@@ -109,6 +113,40 @@ class HealthHistoryPlugin : Plugin() {
             sleeps.put(JSObject().put("start", it.startTime.toEpochMilli()).put("end", it.endTime.toEpochMilli()).put("awake", awake).put("source", it.metadata.dataOrigin.packageName))
         }
         JSObject().put("weights", weights).put("sessions", found).put("sleeps", sleeps).put("daily", daily(client, granted, from))
+    }
+
+    /** Cosa hanno misurato le altre app durante un allenamento. Solo totali e medie, mai i singoli battiti. */
+    @PluginMethod
+    fun during(call: PluginCall) = settle(call) {
+        val client = HealthConnectClient.getOrCreate(context)
+        val granted = client.permissionController.getGrantedPermissions()
+        val window = TimeRangeFilter.between(Instant.ofEpochMilli(call.getLong("from")!!), Instant.ofEpochMilli(call.getLong("to")!!))
+        val result = JSObject()
+        val sources = mutableSetOf<String>()
+        // Una richiesta per voce: solo così si sa quale app ha misurato davvero e quale valore è una stima di riempimento.
+        if (burned in granted) client.aggregate(AggregateRequest(setOf(TotalCaloriesBurnedRecord.ENERGY_TOTAL), window)).let {
+            val value = it[TotalCaloriesBurnedRecord.ENERGY_TOTAL]
+            if (value != null && it.dataOrigins.isNotEmpty()) {
+                result.put("burned", value.inKilocalories)
+                sources += it.dataOrigins.map { origin -> origin.packageName }
+            }
+        }
+        if (steps in granted) client.aggregate(AggregateRequest(setOf(StepsRecord.COUNT_TOTAL), window)).let {
+            val value = it[StepsRecord.COUNT_TOTAL]
+            if (value != null) {
+                result.put("steps", value)
+                sources += it.dataOrigins.map { origin -> origin.packageName }
+            }
+        }
+        if (heart in granted && call.getBoolean("heart", false) == true) client.aggregate(AggregateRequest(setOf(HeartRateRecord.BPM_AVG, HeartRateRecord.BPM_MAX), window)).let {
+            val average = it[HeartRateRecord.BPM_AVG]
+            val highest = it[HeartRateRecord.BPM_MAX]
+            if (average != null && highest != null) {
+                result.put("heartAvg", average).put("heartMax", highest)
+                sources += it.dataOrigins.map { origin -> origin.packageName }
+            }
+        }
+        result.put("sources", JSArray(sources.toList()))
     }
 
     private fun yearAgo() = Instant.now().minus(Duration.ofDays(365))
@@ -172,6 +210,7 @@ class HealthHistoryPlugin : Plugin() {
             .put("sleep", sleep in granted)
             .put("burned", burned in granted)
             .put("eaten", eaten in granted)
+            .put("heart", heart in granted)
             .put("history", history in granted)
             .put("historySupported", ready && supportsHistory())
     }

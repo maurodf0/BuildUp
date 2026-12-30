@@ -2,7 +2,7 @@
 import { addDays, bestEstimate, bestSet, setsPerMuscle, slugify, sourceName, weekRecap } from '@buildup/shared'
 import { useDebounceFn } from '@vueuse/core'
 
-const VIEWS = ['panoramica', 'partenza', 'schede', 'storico', 'progressi', 'abitudini', 'calorie', 'check', 'note'] as const
+const VIEWS = ['panoramica', 'aderenza', 'partenza', 'schede', 'storico', 'progressi', 'abitudini', 'calorie', 'check', 'note'] as const
 type View = typeof VIEWS[number]
 
 const { t } = useI18n()
@@ -169,6 +169,8 @@ const report = (days: number) => attempt(() => downloadPdf(`/api/v1/clients/${id
             <ClientTests v-if="data.tests.length && !data.archivedAt" :client-id="id" :client-name="data.name" :tests="data.tests" @changed="refresh()" />
             <ClientOverview :data="data" :lifts="lifts" @program="programming = true" />
           </div>
+
+          <ClientAdherence v-else-if="view === 'aderenza'" :data="data" @save="patch" />
 
           <ClientStart v-else-if="view === 'partenza'" :data="data" @save="patch" @changed="refresh()" />
 

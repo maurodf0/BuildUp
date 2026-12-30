@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { EQUIPMENT, personSchema } from '@buildup/shared'
+import { EQUIPMENT, PAIN_CONSENT, personSchema } from '@buildup/shared'
 import type { Person } from '@buildup/shared'
 
 const { t } = useI18n()
@@ -34,7 +34,7 @@ const area = 'mt-2 w-full rounded-2xl bg-muted p-3 text-lg text-highlighted focu
   <div class="flex-1 flex flex-col">
     <PageField :title="t('person.title')" :done="{}"><p class="text-pretty">{{ t('person.text') }}</p></PageField>
     <main class="flex-1 w-full mx-auto max-w-xl px-5 pb-10 -mt-4">
-      <ConsentGate kind="health" current>
+      <ConsentGate kind="health" current :since="PAIN_CONSENT">
         <form class="space-y-8" @submit.prevent="save">
           <fieldset><legend class="font-semibold text-highlighted">{{ t('person.level') }}</legend><div class="mt-2 flex flex-wrap gap-2"><button v-for="l in (['new', 'some', 'advanced'] as const)" :key="l" type="button" :aria-pressed="form.level === l" :class="chip(form.level === l)" @click="form.level = l">{{ t(`person.levels.${l}`) }}</button></div></fieldset>
           <fieldset><legend class="font-semibold text-highlighted">{{ t('person.days') }}</legend><div class="num mt-2 grid grid-cols-7 gap-1.5"><button v-for="n in 7" :key="n" type="button" :aria-pressed="form.days === n" class="!px-0 !rounded-2xl" :class="chip(form.days === n)" @click="form.days = n">{{ n }}</button></div></fieldset>

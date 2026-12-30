@@ -21,6 +21,8 @@ export interface ClientDetail {
   tests: ClientTest[]
   review: { askedAt: string, text: string | null, shownName: string | null, sentAt: string | null, publishedAt: string | null } | null
   freeWorkouts: boolean
+  /** Allenamenti a settimana chiesti. Null: quanti sono i giorni della scheda. */
+  weeklyWorkouts: number | null
   coachId: string
   id: string
   name: string

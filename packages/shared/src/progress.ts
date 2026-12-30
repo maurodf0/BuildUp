@@ -80,9 +80,14 @@ export function setsPerMuscle(sessions: Pick<DoneSession, 'startedAt' | 'status'
   }
   return [...found].map(([muscle, list]) => ({ muscle, weeks: list, total: list.reduce((a, b) => a + b, 0) })).sort((a, b) => b.total - a.total || a.muscle.localeCompare(b.muscle))
 }
-/** Volume di una seduta: carico per ripetizioni, solo dove c'è un carico. */
-export const volumeOf = (sets: Pick<LoggedSet, 'weightKg' | 'amount' | 'extra'>[]): number =>
-  Math.round(sets.flatMap(s => [s, ...s.extra ?? []]).reduce((n, s) => n + Number(s.weightKg ?? 0) * s.amount, 0))
+/**
+ * Chili spostati: carico per ripetizioni, sommati serie per serie, compresi i pezzi di drop set e rest-pause.
+ * A corpo libero non c'è un carico da contare. Negli esercizi a tempo `amount` sono secondi: moltiplicarli darebbe un numero senza senso.
+ */
+export function volumeOf(sets: (Pick<LoggedSet, 'weightKg' | 'amount' | 'extra'> & { exerciseId?: string })[], exercises: { id: string, measure?: string }[] = []): number {
+  const timed = new Set(exercises.filter(e => e.measure === 'seconds').map(e => e.id))
+  return Math.round(sets.filter(s => !s.exerciseId || !timed.has(s.exerciseId)).flatMap(s => [s, ...s.extra ?? []]).reduce((n, s) => n + Number(s.weightKg ?? 0) * s.amount, 0))
+}
 
 export const habitGoalsSchema = z.object({
   steps: z.int().min(500).max(60_000).nullable().default(null),

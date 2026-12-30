@@ -1,7 +1,7 @@
 <script setup lang="ts">
 const { t } = useI18n()
 const route = useRoute()
-const items = computed(() => [{ to: '/clienti', label: t('groups.people') }, { to: '/gruppi', label: t('nav.groups') }])
+const items = computed(() => [{ to: '/clienti', label: t('groups.people') }, { to: '/gruppi', label: t('nav.groups') }, { to: '/aderenza', label: t('adherence.title') }])
 </script>
 
 <template>

@@ -38,4 +38,6 @@ Bianco e nero, un solo blu. Il colore non decora: segna l'azione principale, la 
 
 Una sola serie, nel colore corrente, con l'ultimo valore scritto in chiaro e una tabella equivalente per lettori di schermo (`LineChart`).
 
+Aderenza: un solo colore, più pieno dove si è più vicini a ciò che era chiesto, con la cifra sempre scritta. Niente rosso: un allenamento saltato non è un errore.
+
 I token sono in `packages/ui/app/assets/css/tokens.css`.

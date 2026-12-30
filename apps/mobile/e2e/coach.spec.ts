@@ -11,6 +11,8 @@ const shot = async (page: Page, name: string) => {
   // Anche sul telefono più stretto nulla deve uscire di lato.
   await page.setViewportSize({ width: 320, height: 700 })
   expect(await page.evaluate(() => document.documentElement.scrollWidth), name).toBeLessThanOrEqual(320)
+  // Un'icona non compresa nell'app non dà errori: lascia solo un buco.
+  await expect.poll(() => page.locator('.iconify').evaluateAll(all => all.filter(x => getComputedStyle(x).maskImage === 'none' && getComputedStyle(x).backgroundImage === 'none').map(x => x.className)), name).toEqual([])
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/f-${name}-320.png` })
   await page.setViewportSize({ width: 390, height: 844 })
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/f-${name}.png`, fullPage: true })

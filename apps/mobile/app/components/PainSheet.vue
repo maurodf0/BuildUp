@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { AREAS, stressOf } from '@buildup/shared'
+import { AREAS, PAIN_CONSENT, stressOf } from '@buildup/shared'
 import type { Area, Pain } from '@buildup/shared'
 
 /** Tre tocchi: dove, quanto, invia. Vale anche senza rete. */
@@ -34,7 +34,7 @@ async function send() {
 <template>
   <USlideover v-model:open="open" side="bottom" :title="$t('pain.title')" :description="store.exercise?.name">
     <template #body>
-      <ConsentGate kind="health" current>
+      <ConsentGate kind="health" current :since="PAIN_CONSENT">
         <p v-for="p in reported" :key="p.at" class="mb-3 flex items-center gap-2 text-toned"><UIcon name="i-lucide-check" class="size-5 text-(--done)" />{{ $t('pain.sent', { area: $t(`area.${p.area}`), exercise: p.exerciseName }) }}</p>
         <div role="group" :aria-label="$t('pain.where')">
           <h3 class="font-semibold text-highlighted">{{ $t('pain.where') }}</h3>

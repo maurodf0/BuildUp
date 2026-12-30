@@ -1,5 +1,5 @@
-import { CONSENT_VERSIONS, prepareHealthImport } from '@buildup/shared'
-import type { HealthStatus } from '~/utils/health'
+import { CONSENT_VERSIONS, DAILY_IMPORT_CONSENT, prepareHealthImport } from '@buildup/shared'
+import type { DuringWorkout, HealthStatus } from '~/utils/health'
 
 const EVERY = 6 * 3_600_000
 /** Un orologio può consegnare i dati in ritardo: si rilegge sempre l'ultima settimana. */
@@ -15,10 +15,12 @@ export const useHealthStore = defineStore('health', () => {
   const error = ref<'network' | 'health' | ''>('')
   const consented = computed(() => !!account.extras?.consents.some(c => c.kind === 'import'))
   /** Passi, sonno e calorie partono solo con il consenso al testo che li nomina. */
-  const widened = computed(() => !!account.extras?.consents.some(c => c.kind === 'import' && c.textVersion >= CONSENT_VERSIONS.import))
+  const widened = computed(() => !!account.extras?.consents.some(c => c.kind === 'import' && c.textVersion >= DAILY_IMPORT_CONSENT))
+  /** Il battito si legge solo con il testo che lo nomina. */
+  const heartAllowed = computed(() => !!account.extras?.consents.some(c => c.kind === 'import' && c.textVersion >= CONSENT_VERSIONS.import))
   const linked = computed(() => !!status.value && (status.value.weight || status.value.sessions || status.value.steps || status.value.sleep || status.value.burned || status.value.eaten))
   /** Collegato prima che esistessero passi, sonno e calorie. */
-  const partial = computed(() => linked.value && !(status.value!.steps && status.value!.sleep && status.value!.burned && status.value!.eaten))
+  const partial = computed(() => linked.value && !(status.value!.steps && status.value!.sleep && status.value!.burned && status.value!.eaten && status.value!.heart !== false))
 
   async function load() {
     if (!hasHealth()) return
@@ -56,6 +58,13 @@ export const useHealthStore = defineStore('health', () => {
     catch { error.value ||= 'network' }
     finally { running.value = false }
   }
+  /** Per il riepilogo: si rilegge ogni volta e non si salva né si invia nulla. Niente dati non è un errore. */
+  async function during(from: number, to: number): Promise<DuringWorkout | undefined> {
+    if (!hasHealth() || !consented.value) return
+    if (!status.value) await load()
+    if (!linked.value) return
+    return HealthHistory.during({ from, to, heart: heartAllowed.value }).catch(() => undefined)
+  }
   async function connect() {
     error.value = ''
     try { status.value = await HealthHistory.connect() }
@@ -69,5 +78,5 @@ export const useHealthStore = defineStore('health', () => {
     readAt.value = null
     await useSyncStore().run(true)
   }
-  return { status, readAt, running, error, linked, partial, load, pull, connect, forget }
+  return { status, readAt, running, error, linked, partial, consented, load, pull, during, connect, forget }
 })

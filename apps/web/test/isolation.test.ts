@@ -121,7 +121,7 @@ describe('accettazione 7: un coach non raggiunge i dati di un altro', () => {
   })
 
   it('gli elenchi non mescolano le organizzazioni', async () => {
-    for (const path of ['today', 'clients', 'programs', 'exercises', 'check-templates', 'leads', 'numbers', 'profile', 'groups', 'team']) {
+    for (const path of ['today', 'clients', 'programs', 'exercises', 'check-templates', 'leads', 'numbers', 'profile', 'groups', 'team', 'adherence']) {
       expect((await b.coach.call('GET', `/api/v1/${path}`)).text).not.toMatch(/Anna|segreto/i)
     }
     expect((await b.trainee.call('GET', '/api/v1/client/state')).text).not.toMatch(/Anna/)

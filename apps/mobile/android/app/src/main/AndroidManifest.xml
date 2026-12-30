@@ -73,6 +73,8 @@
     <uses-permission android:name="android.permission.health.READ_SLEEP" />
     <uses-permission android:name="android.permission.health.READ_TOTAL_CALORIES_BURNED" />
     <uses-permission android:name="android.permission.health.READ_NUTRITION" />
+    <!-- Solo per il riepilogo di fine allenamento, sul telefono. -->
+    <uses-permission android:name="android.permission.health.READ_HEART_RATE" />
     <uses-permission android:name="android.permission.health.READ_HEALTH_DATA_HISTORY" />
     <queries>
         <package android:name="com.google.android.apps.healthdata" />

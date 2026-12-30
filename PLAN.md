@@ -22,9 +22,9 @@ La demo dell'app mobile passa per prima. Ne consegue questo ordine:
 
 A fine fase: lint, typecheck, test, build e screenshot a 390, 768 e 1440 px nei due temi.
 
-### Tappa successiva: il coach dall'app
+### Il coach dall'app
 
-Dopo le funzioni in corso e l'aggiornamento del sito, la parte coach dovrà essere comoda sia dal web sia da un'app. Oggi il pannello si apre dal browser del telefono, ma non è un'app. Punto di partenza già pronto: le funzioni di modifica della scheda stanno in `packages/shared` e i fogli per scegliere un esercizio e modificarne serie e carichi sono fatti per una mano sola (`apps/mobile/app/components/ExerciseSheet.vue`, `PlanSlotSheet.vue`): vanno spostati in `packages/ui`. Da decidere: una sola app con due ruoli oppure due app distinte negli store.
+Fatto: una sola app con due ruoli. Chi entra con un account da coach trova Oggi, clienti, risposta ai check, conferma di carichi e massimali, piccole modifiche alla scheda con pubblicazione, appello dei gruppi e aderenza. Editor completo, modelli, creazione di gruppi, richieste e abbonamento restano nel pannello. I dati dei clienti si leggono dal server e non si scrivono sul telefono: senza rete il coach vede solo ciò che ha appena letto.
 
 ## 2. Fase 1: la demo mobile
 
@@ -116,6 +116,8 @@ il database stesso rifiuta un riferimento tra organizzazioni diverse.
 | `organization`, `member` | ruolo; prevede già più coach |
 | `user`, `session`, `account` | gestite da Better Auth |
 | `client` | `user_id` (vuoto fino all'invito accettato), `coach_id`, stato; punto di partenza, limitazioni e fasi in JSONB |
+| `coach_invite` | invito di un collaboratore: hash del codice, scadenza |
+| `client_group`, `group_member`, `group_event`, `group_attendance` | gruppi, calendario, risposta del cliente e appello del coach |
 | `client_note` | note private; mai restituite da API lato cliente |
 | `invite` | hash del token, scadenza, usato il |
 | `exercise` | `organization_id` vuoto = libreria di base; muscoli, attrezzo, video |
@@ -216,13 +218,17 @@ Progressi (fase 6): carichi, record, misure, foto
 Check (fase 6)
 Profilo (fase 5): promemoria, consensi, esporta, elimina account
 ```
+Con un account da coach: Oggi, Clienti ── cliente ── scheda (modifica leggera) e check, Gruppi ── appello, Profilo.
+
 La barra di navigazione compare quando esistono almeno due sezioni reali.
 
 **Pannello coach**
 ```
 Oggi, con i primi passi per chi inizia
 Clienti ── Importa da Excel
-        └─ Dettaglio: panoramica, scheda, storico, progressi, check, note, recensione
+        ├─ Gruppi: calendario, appello, scheda comune
+        ├─ Aderenza di tutti
+        └─ Dettaglio: panoramica, aderenza, scheda, storico, progressi, check, note, recensione
 Editor schede (da cliente o da modello), con i blocchi pronti
 Modelli
 Libreria esercizi
@@ -304,6 +310,12 @@ Nulla in questo piano equivale a una dichiarazione di conformità.
 25. **Uso senza coach:** qui BUILDUP è titolare diretto dei dati, senza un coach in mezzo. Servono informativa e termini propri, età minima e una decisione sul prezzo.
 26. **Contatti importati da un foglio:** il coach carica nomi e telefoni di persone che non hanno ancora accettato nulla. Vanno chiariti base giuridica, informativa e tempi di conservazione. L'importazione chiede di togliere i dati sulla salute, ma non può impedirlo.
 27. **Recensioni:** le scrive il cliente nell'app e il coach decide se pubblicarle. Le regole europee sulle recensioni chiedono di dire se e come se ne verifica l'autenticità, e di non mostrare solo quelle favorevoli senza dirlo. Vanno verificati testo in pagina, revoca del consenso e risultati fisici citati.
+28. **Aderenza:** è una percentuale calcolata su allenamenti, calorie, check e abitudini di una persona. Va verificato se è profilazione, come descriverla nell'informativa e se il cliente debba poterla vedere. Nessuna decisione è automatica.
+29. **Calorie mangiate scritte a mano e battito:** sono dati sulla salute in più. Le calorie arrivano al coach con un consenso che le nomina; il battito si mostra solo sul telefono nel riepilogo e non viene inviato.
+30. **Collaboratori:** vedono solo i clienti che seguono, il titolare li vede tutti. Vanno definiti ruoli, incarichi scritti e cosa succede ai clienti quando un collaboratore se ne va.
+31. **Gruppi:** risposte e presenze le vede solo il coach. Va verificata la conservazione.
+32. **App del coach:** i dati dei clienti compaiono su un telefono personale, anche se non vi restano. Servono regole su blocco dello schermo e smarrimento.
+33. **Test del massimale:** è uno sforzo elevato. Va verificato quali avvertenze servono e quando è richiesto un certificato.
 
 ## 10. Decisioni aperte
 

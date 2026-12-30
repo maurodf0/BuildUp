@@ -1,4 +1,4 @@
-import { CONSENT_VERSIONS, daySnapshotSchema, syncOperationSchema, withExercise, withoutSlot, withSets } from '@buildup/shared'
+import { PAIN_CONSENT, daySnapshotSchema, syncOperationSchema, withExercise, withoutSlot, withSets } from '@buildup/shared'
 import type { SyncOperation, SyncOutcome } from '@buildup/shared'
 import { and, eq, gte, isNull, max, sql } from 'drizzle-orm'
 import type { Tx } from '../db/client.ts'
@@ -52,7 +52,7 @@ async function apply(scope: SyncScope, op: SyncOperation): Promise<SyncOutcome> 
   if (op.kind === 'program.put' || op.kind === 'program.remove') return ownProgram(scope, op)
 
   if (op.kind === 'pain.put') {
-    const [allowed] = await tx.select({ id: consent.id }).from(consent).where(and(eq(consent.organizationId, organizationId), eq(consent.clientId, clientId), eq(consent.kind, 'health'), gte(consent.textVersion, CONSENT_VERSIONS.health), isNull(consent.revokedAt)))
+    const [allowed] = await tx.select({ id: consent.id }).from(consent).where(and(eq(consent.organizationId, organizationId), eq(consent.clientId, clientId), eq(consent.kind, 'health'), gte(consent.textVersion, PAIN_CONSENT), isNull(consent.revokedAt)))
     if (!allowed) return reject('invalid')
     const { at, sessionId, ...pain } = op.payload
     const created = await tx.insert(painReport).values({ ...own, ...pain, id: op.entityId, at: new Date(at), sessionId: sessionId && await findSession(sessionId) ? sessionId : null }).onConflictDoNothing().returning({ id: painReport.id })

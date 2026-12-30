@@ -3,6 +3,7 @@ import { and, eq, inArray } from 'drizzle-orm'
 import { z } from 'zod'
 import { exercise, measurement } from '../../../../db/schema.ts'
 import { audit } from '../../../../services/account.ts'
+import { adherenceOf } from '../../../../services/adherence.ts'
 import { dailyOf } from '../../../../services/daily.ts'
 import { sessionsOf } from '../../../../services/history.ts'
 import { createPdf, pdfDate, pdfNumber } from '../../../../services/pdf.ts'
@@ -10,6 +11,7 @@ import { profileOf } from '../../../../services/profile.ts'
 
 const DAY = 86_400_000
 const KINDS = { weight: 'Peso', waist: 'Vita', chest: 'Torace', hips: 'Fianchi', arm: 'Braccio', thigh: 'Coscia' } as Record<string, string>
+const AREAS = { workouts: 'Allenamenti', sets: 'Serie completate', calories: 'Giorni in linea', checks: 'Check inviati', habits: 'Obiettivi' } as Record<string, string>
 /** Riassunto per il cliente: solo risultati. Note private, etichette e pagamenti non ci entrano mai. */
 export default coachHandler({ params: idParams, query: z.object({ days: z.coerce.number().int().min(7).max(366).default(28) }) }, async (context, { params, query }) => {
   const { event, tx, organizationId, userId } = context
@@ -29,6 +31,12 @@ export default coachHandler({ params: idParams, query: z.object({ days: z.coerce
   ])
 
   const done = all.filter(s => s.status === 'completed' && s.startedAt > from).toReversed()
+  const plan = (await adherenceOf(tx, organizationId, Math.max(4, Math.min(26, Math.round(query.days / 7))), params.id))[0]
+  const areas = Object.entries(plan?.areas ?? {})
+  if (areas.length) {
+    pdf.heading('Quanto hai seguito il piano', 'Contato sulle settimane intere del periodo.')
+    pdf.figures(areas.slice(0, 4).map(([area, p]) => ({ label: AREAS[area]!, value: `${p.done} di ${p.of}` })))
+  }
   const lifts = new Map<string, { name: string, points: number[] }>()
   for (const s of done) {
     for (const [id, sets] of Map.groupBy(s.sets, x => x.exerciseId)) {

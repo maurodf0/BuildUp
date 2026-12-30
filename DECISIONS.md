@@ -113,3 +113,13 @@ Scelte minori, prese senza chiedere conferma. Quelle costose da cambiare sono in
 | 2026-12-30 | Una recensione si pubblica solo con il consenso del cliente e la scelta del coach; il cliente può ritirarla | Serve l'accordo di entrambi, e ritirarla deve essere facile quanto darla |
 | 2026-12-30 | Ciò che il server aggiunge allo stato si conserva sul telefono senza elencarlo campo per campo | Un campo dimenticato nell'elenco faceva sparire la richiesta di recensione |
 | 2026-12-30 | Il sito dice che l'app Android è in prova e non è sul Play Store | Chi si allena da solo cercherebbe un'app che non trova |
+| 2026-12-31 | Percentuali del massimale: i chili si calcolano sul server alla pubblicazione | L'app riceve carichi già pronti e funziona senza rete anche nelle versioni precedenti |
+| 2026-12-31 | I collaboratori sono separati anche nel database, con regole che valgono per ogni tabella dei clienti | Una dimenticanza nel codice non deve mostrare i clienti di un collega |
+| 2026-12-31 | Una sola app per cliente e coach, con il ruolo deciso dall'account | Un solo aggiornamento e una sola scheda negli store; nessuno vede le schermate dell'altro |
+| 2026-12-31 | Sul telefono del coach i dati dei clienti restano solo in memoria | Un telefono perso non deve contenere dati sulla salute di altre persone; in cambio al coach serve la rete |
+| 2026-12-31 | Se una scheda è stata modificata altrove, il telefono non la sovrascrive: chiede di ricaricarla | Due bozze non si fondono da sole senza rischiare di perdere una modifica |
+| 2026-12-31 | I kg spostati non contano gli esercizi a tempo né il corpo libero | Moltiplicare i kg per i secondi dava un numero senza significato |
+| 2026-12-31 | I dati salute del riepilogo si rileggono ogni volta e non si salvano | Un orologio li consegna in ritardo, e il battito non serve al server |
+| 2026-12-31 | L'aderenza si calcola ogni volta dai dati e non si salva | Correggere un allenamento corregge anche il conto; nessun punteggio resta archiviato |
+| 2026-12-31 | Gli allenamenti chiesti sono i giorni di una settimana della scheda, se il coach non indica altro | La scheda è in sequenza e non ha giorni fissi: è il numero più vicino a ciò che è stato chiesto |
+| 2026-12-31 | La settimana in corso non entra nell'aderenza, e un allenamento in più non compensa una settimana saltata | Chi si allena il venerdì non è in ritardo il mercoledì |

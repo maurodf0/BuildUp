@@ -274,7 +274,8 @@
       "note": "Accordi e note",
       "calorie": "Calorie",
       "abitudini": "Abitudini",
-      "partenza": "Punto di partenza"
+      "partenza": "Punto di partenza",
+      "aderenza": "Aderenza"
     },
     "newProgram": "Nuova scheda",
     "program": "Scheda",
@@ -307,11 +308,11 @@
     "yourReply": "La tua risposta",
     "withdraw": "Ritira",
     "privateNote": "Note private",
-    "privateHelp": "Le vedi solo tu. Non compaiono nell'app né nell'esportazione dei dati del cliente.",
+    "privateHelp": "Il cliente non le vede: non compaiono nell'app né nell'esportazione dei suoi dati.",
     "activities": "Attività da altre app",
     "moreActivities": "Mostra altre",
     "activitiesText": "Importate dal cliente con Health Connect. Non contano come allenamenti della scheda.",
-    "phoneHelp": "Per scrivergli su WhatsApp. Lo vedi solo tu.",
+    "phoneHelp": "Per scrivergli su WhatsApp. Resta nel pannello.",
     "renewsOn": "Il percorso termina il",
     "renewsHelp": "Te lo ricordiamo in Oggi una settimana prima.",
     "tags": "Etichette",
@@ -1576,7 +1577,7 @@
   "volume": {
     "set": "Imposta obiettivi",
     "done": "Fatto",
-    "text": "Serie a settimana per muscolo, per esempio 10-16. Le vedi solo tu.",
+    "text": "Serie a settimana per muscolo, per esempio 10-16. Il cliente non le vede.",
     "invalid": "Scrivi un numero o un intervallo, per esempio 10-16.",
     "empty": "Aggiungi un esercizio per vedere le serie.",
     "of": "su {range}",
@@ -1690,5 +1691,74 @@
       "client": "{email} è l'account di un cliente. Esci e usa un'altra email."
     },
     "giveHelp": "Chi lo segue lo vede nel proprio elenco. Tu continui a vederlo."
+  },
+  "adherence": {
+    "title": "Aderenza",
+    "text": "Quanto ognuno segue ciò che gli hai chiesto. Prima chi fatica di più.",
+    "span": "Periodo",
+    "weeks": "Ultime {n} settimane",
+    "band": {
+      "high": "Segue il piano",
+      "mid": "Lo segue a tratti",
+      "low": "Fa fatica a seguirlo"
+    },
+    "early": "Troppo presto per dirlo",
+    "earlyText": "Serve almeno una settimana intera dopo il primo allenamento.",
+    "noPlan": "Nessuna scheda pubblicata",
+    "waiting": "Non usa ancora l'app",
+    "better": "{n} punti in più del periodo prima",
+    "worse": "{n} punti in meno del periodo prima",
+    "same": "Come nel periodo prima",
+    "of": "{done} di {of}",
+    "percent": "{n}%",
+    "area": {
+      "workouts": "Allenamenti",
+      "sets": "Serie completate",
+      "calories": "Calorie in linea",
+      "checks": "Check inviati",
+      "habits": "Abitudini"
+    },
+    "note": {
+      "skipped": "Nessuno saltato | Uno saltato | {n} saltati",
+      "extra": "più uno libero | più {n} liberi",
+      "setsText": "negli allenamenti che ha fatto",
+      "logged": "segnate {done} giorni su {of}",
+      "late": "nessuno in ritardo | uno in ritardo | {n} in ritardo",
+      "days": "obiettivi raggiunti, giorno per giorno"
+    },
+    "off": {
+      "calories": "Nessun obiettivo di calorie",
+      "checks": "Nessun check in questo periodo",
+      "habits": "Nessun obiettivo",
+      "set": "Imposta"
+    },
+    "byWeek": "Settimana per settimana",
+    "week": "Settimana",
+    "current": "in corso",
+    "legend": "Più il colore è pieno, più la settimana è vicina a ciò che hai chiesto. Quella in corso non entra nel totale degli allenamenti.",
+    "filled": "Cosa compila",
+    "filledText": "Quanto scrive, a prescindere dai risultati.",
+    "fill": {
+      "effort": "Sforzo dopo le serie",
+      "calories": "Calorie del giorno",
+      "habits": "Passi, sonno e acqua",
+      "checks": "Check",
+      "weight": "Peso, almeno una volta a settimana",
+      "person": "Punto di partenza"
+    },
+    "yes": "Compilato",
+    "no": "Da compilare",
+    "asked": "Quanti allenamenti chiedi",
+    "askedText": "Serve a contare quelli saltati. Il cliente non lo vede.",
+    "asPlan": "Come la scheda",
+    "perWeek": "{n} a settimana",
+    "how": "Come si calcola",
+    "howText": "Gli allenamenti valgono 40, le serie completate 20, le calorie 20, check e abitudini 10 ciascuno. Le serie contano in proporzione agli allenamenti fatti. Ciò che non hai chiesto non conta, e il suo peso si divide tra le altre voci. Le calorie sono in linea entro il 10% dell'obiettivo. Un giorno non segnato non è in linea. È un conteggio: malattia, ferie e imprevisti li conosci tu.",
+    "empty": "Nessun cliente attivo",
+    "emptyText": "Qui compare chi segui, appena ha una scheda.",
+    "person": "Cliente",
+    "score": "Aderenza",
+    "skipped": "Saltati",
+    "asPlanN": "Come la scheda ({n} a settimana)"
   }
 }

@@ -10,14 +10,16 @@ useSeoMeta({ title: 'Privacy, BUILDUP', robots: company.name ? undefined : 'noin
     <h2>Questo sito</h2>
     <p>Non usa cookie né strumenti di tracciamento. Se arrivi da una nostra pubblicità, il nome della campagna viene salvato insieme all'account che crei, senza identificativi che ti riguardano.</p>
     <h2>Chi allena</h2>
-    <p>Nome, email, password in forma cifrata, schede, esercizi, video caricati e note. I pagamenti sono gestiti da Stripe: non vediamo i numeri delle carte.</p>
+    <p>Nome, email, password in forma cifrata, schede, esercizi, video caricati e note. Dal telefono i dati dei clienti si leggono dal server e non si salvano sul dispositivo. I pagamenti sono gestiti da Stripe: non vediamo i numeri delle carte.</p>
     <h2>Chi si allena</h2>
     <ul>
-      <li>Nome, email e allenamenti registrati, che vede solo chi ti allena.</li>
+      <li>Nome, email, allenamenti registrati e massimali. Li vedono chi ti allena e il titolare del suo studio. Gli altri collaboratori dello studio no.</li>
+      <li>Da questi dati chi ti allena vede quanto segui il piano: allenamenti fatti e saltati, giorni segnati e una percentuale. È un conteggio che legge una persona, non prende decisioni da solo.</li>
+      <li>Se fai parte di un gruppo, se ci sarai agli incontri e se eri presente. Gli altri del gruppo non lo vedono.</li>
       <li>Misure, pliche e risposte ai check, solo se dai il consenso.</li>
       <li>Con lo stesso consenso: da dove parti (esperienza, attrezzatura, infortuni, scadenza del certificato medico) e i fastidi che segnali durante gli esercizi. Chi ti allena può aggiungere le zone a cui fare attenzione. Il certificato non lo chiediamo: salviamo solo la data.</li>
-      <li>Dati di altre app, letti da Health Connect solo se lo colleghi e dai un consenso a parte: peso, attività (tipo, durata, orario e app di origine), passi, sonno, calorie bruciate e totale giornaliero di quelle mangiate. Non leggiamo cosa mangi. Li leggiamo soltanto, per mostrarli a te e a chi ti allena. Non li usiamo per la pubblicità e non li cediamo. Puoi eliminarli in ogni momento dall'app.</li>
-      <li>Passi, sonno e acqua che scrivi a mano, e i video di tecnica che scegli di inviare. I video li vedete solo tu e chi ti allena, e il file può contenere il luogo in cui è stato girato.</li>
+      <li>Dati di altre app, letti da Health Connect solo se lo colleghi e dai un consenso a parte: peso, attività (tipo, durata, orario e app di origine), passi, sonno, calorie bruciate e totale giornaliero di quelle mangiate. Non leggiamo cosa mangi. Il battito, se lo permetti, compare solo nel riepilogo dell'allenamento e non lascia il telefono. Li leggiamo soltanto, per mostrarli a te e a chi ti allena. Non li usiamo per la pubblicità e non li cediamo. Puoi eliminarli in ogni momento dall'app.</li>
+      <li>Passi, sonno, acqua e calorie mangiate che scrivi a mano, e i video di tecnica che scegli di inviare. I video li vedete solo tu e chi ti allena, e il file può contenere il luogo in cui è stato girato.</li>
       <li>Se attivi gli avvisi dal coach, un identificativo del telefono, che passa dal servizio di notifiche di Google. Il testo degli avvisi non contiene dati personali.</li>
       <li>Foto dei progressi, solo se dai un consenso a parte. Prima dell'invio togliamo la posizione e gli altri dati nascosti nel file. Si aprono con link che scadono in pochi minuti.</li>
     </ul>
