@@ -26,7 +26,8 @@
     "sample2": "Lento avanti",
     "sample3": "Croci ai cavi",
     "sampleStart": "Inizia",
-    "scope": "Vale dentro l'app. L'icona e il nome nello store restano BUILDUP."
+    "scope": "Vale dentro l'app. L'icona e il nome nello store restano BUILDUP.",
+    "promise": "Prepari una scheda in pochi minuti. Chi alleni non perde mai un allenamento registrato."
   },
   "nav": {
     "skip": "Vai al contenuto",
@@ -1213,7 +1214,14 @@
       "restpause": "{sets}: rest-pause, {seconds} s | {sets}: rest-pause, {seconds} s | {sets}: rest-pause, {n} volte, {seconds} s",
       "cluster": "{sets}: cluster, {seconds} s | {sets}: cluster, {seconds} s | {sets}: cluster, {n} volte, {seconds} s",
       "amrap": "{sets}: più ripetizioni possibile"
-    }
+    },
+    "video": "Video di {name}",
+    "sent": "Inviato {when}",
+    "yours": "Il tuo commento",
+    "comment": "Commento su {name}",
+    "placeholder": "Cosa va bene e cosa correggere",
+    "send": "Invia commento",
+    "error": "I video non si caricano. Riprova tra poco."
   },
   "report": {
     "menu": "Report in PDF",
