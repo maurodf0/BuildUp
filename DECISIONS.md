@@ -103,3 +103,13 @@ Scelte minori, prese senza chiedere conferma. Quelle costose da cambiare sono in
 | 2026-12-30 | L'editor dice quando il cliente vede ancora la versione precedente | "Salvato" faceva pensare che le modifiche fossero già arrivate |
 | 2026-12-30 | Nella striscia dei giorni: numero, esercizi e durata al posto della pila di barre | In piccolo la pila sembrava un'icona senza significato |
 | 2026-12-30 | La pila di barre è tolta da pannello, app, sito e inserzioni | Non si capiva cosa rappresentasse; al suo posto cifre, nomi degli esercizi e schermate vere |
+| 2026-12-30 | Serie ed esercizi aggiunti entrano nella copia del giorno di quell'allenamento | La scheda non cambia e lo storico resta fedele; il giorno successivo resta quello previsto |
+| 2026-12-30 | Il coach può spegnere ciò che è fuori scheda, cliente per cliente; di base è acceso | Chi vuole far seguire solo la scheda può farlo |
+| 2026-12-30 | Chi si allena da solo ha uno spazio suo, con le stesse tabelle e lo stesso isolamento | Nessun percorso speciale da mantenere: sincronizzazione, versioni ed esportazione sono le stesse |
+| 2026-12-30 | L'uso senza coach è gratuito e senza scadenza, finché non c'è un prezzo | Nessun limite nascosto e nessuna schermata finta di acquisto |
+| 2026-12-30 | La bozza di una scheda scritta sul telefono si salva sul telefono; per usarla serve la rete | Le versioni le assegna il server: così non possono esistere due versioni uguali |
+| 2026-12-30 | I promemoria si programmano sul telefono per quattro settimane e si rinnovano a ogni apertura | Funzionano senza rete e senza servizi esterni; chi non apre l'app per un mese smette di riceverli |
+| 2026-12-30 | Il file Excel si legge nel browser, senza una libreria | Il file del coach non viene caricato: al server arrivano solo le righe confermate |
+| 2026-12-30 | Una recensione si pubblica solo con il consenso del cliente e la scelta del coach; il cliente può ritirarla | Serve l'accordo di entrambi, e ritirarla deve essere facile quanto darla |
+| 2026-12-30 | Ciò che il server aggiunge allo stato si conserva sul telefono senza elencarlo campo per campo | Un campo dimenticato nell'elenco faceva sparire la richiesta di recensione |
+| 2026-12-30 | Il sito dice che l'app Android è in prova e non è sul Play Store | Chi si allena da solo cercherebbe un'app che non trova |

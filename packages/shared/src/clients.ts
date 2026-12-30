@@ -75,7 +75,7 @@ export function readClients(table: string[][], existing: string[] = []): ImportT
     ? titles.map((x, i) => { const c = columnOf(x); return c && titles.findIndex(y => columnOf(y) === c) === i ? c : undefined })
     // Senza titoli: il nome è la prima colonna, e un telefono si riconosce da sé.
     : (table[0] ?? []).map((_, i) => i === 0 ? 'name' : body.every(r => !r[i] || /^\+?[\d ().-]{6,30}$/.test(r[i]!)) && body.some(r => r[i]) ? 'phone' : undefined)
-      .map((c, i, all) => c === 'phone' && all.indexOf('phone') !== i ? undefined : c as Column | undefined)
+        .map((c, i, all) => c === 'phone' && all.indexOf('phone') !== i ? undefined : c as Column | undefined)
   const rows = body.map((cells) => {
     const at = (c: Column) => cells[columns.indexOf(c)] ?? ''
     const problems: ImportRow['problems'] = []

@@ -121,6 +121,8 @@ il database stesso rifiuta un riferimento tra organizzazioni diverse.
 | `exercise` | `organization_id` vuoto = libreria di base; muscoli, attrezzo, video |
 | `program` | `client_id` (vuoto = modello), `draft` JSONB, `draft_rev` |
 | `program_version` | numero, contenuto JSONB **immutabile**, pubblicata il |
+| `saved_block` | blocco pronto dell'organizzazione, contenuto JSONB |
+| `review` | una per cliente: testo, nome mostrato, versione del consenso, pubblicata il |
 | `workout_session` | UUID del telefono, `program_version_id`, copia del giorno, inizio, fine, stato |
 | `set_log` | UUID del telefono, sessione, `slot_id`, `exercise_id`, indice, `weight_kg numeric(6,2)`, `reps`, `rpe numeric(3,1)`, `rir`, `performed_at`, `received_at`, `rev`, `deleted_at` |
 | `set_log_revision` | ogni valore mai ricevuto per una serie; solo aggiunte |
@@ -200,22 +202,28 @@ meglio un errore visibile di un peso sbagliato. Le cifre seguono la lingua: 12,5
 
 **App cliente**
 ```
-Invito / accesso (fase 5)
+Accesso: invito di un coach, da solo, o dati di esempio
 Oggi ── Allenamento attivo ── Riepilogo
-             ├─ pannello: storico esercizio
+  │          ├─ pannello: aggiungi una serie o un esercizio
+  │          ├─ pannello: storico esercizio
              ├─ pannello: sostituisci
              └─ pannello: note e, dalla fase 5, video
+  ├─ Allenamento libero
+  ├─ La tua settimana
+  ├─ Le tue schede ── Editor sul telefono (solo per chi non ha un coach)
+  └─ Recensione, se il coach la chiede
 Progressi (fase 6): carichi, record, misure, foto
 Check (fase 6)
-Profilo (fase 5): consensi, esporta, elimina account
+Profilo (fase 5): promemoria, consensi, esporta, elimina account
 ```
 La barra di navigazione compare quando esistono almeno due sezioni reali.
 
 **Pannello coach**
 ```
-Oggi
-Clienti ── Dettaglio: panoramica, scheda, storico, progressi, check, note
-Editor schede (da cliente o da modello)
+Oggi, con i primi passi per chi inizia
+Clienti ── Importa da Excel
+        └─ Dettaglio: panoramica, scheda, storico, progressi, check, note, recensione
+Editor schede (da cliente o da modello), con i blocchi pronti
 Modelli
 Libreria esercizi
 Check: moduli e risposte
@@ -280,19 +288,22 @@ Nulla in questo piano equivale a una dichiarazione di conformità.
 9. **Pagina pubblica e richieste:** chi scrive a un coach lascia nome e contatti. Vanno chiariti titolare e responsabile, l'informativa da mostrare (oggi il link è a carico del coach), i tempi di conservazione delle richieste non diventate clienti.
 10. **Calorie per giornate e integrazione:** ciclizzazione dei carboidrati e integratori sono indicazioni più specifiche di un obiettivo giornaliero. Va verificato se e quando un personal trainer può darle.
 11. **Messaggi dal pannello:** ricontattare chi non è diventato cliente può richiedere un consenso.
-9. Segnalazioni tecniche degli errori: partono senza identificativi, ma vanno citate nell'informativa.
-10. Diritti sui contenuti della libreria e sui video dei coach.
-11. Peso e attività letti da Health Connect: testo del consenso, base giuridica e rispetto delle regole di Google per i dati sanitari.
-12. Calorie e macronutrienti indicati dal coach: in Italia i piani alimentari personalizzati sono riservati a medici, dietisti e biologi nutrizionisti. Chiarire fin dove può spingersi un personal trainer, la responsabilità di BUILDUP e il testo degli avvisi.
-13. **Passi, sonno e calorie importate:** sono dati in più sulla salute, letti anche in modo continuativo. Vanno rivisti testo del consenso, minimizzazione e tempi di conservazione.
-14. **Video di tecnica:** il cliente si riprende in palestra, dove possono comparire altre persone. Servono conservazione massima e regole per i minorenni.
-15. **Registro dei pagamenti:** non è un documento fiscale. Il coach deve sapere che ricevute e fatture restano a suo carico.
-16. **Notifiche:** passano da Google Firebase, che riceve un identificativo del telefono. Va aggiunto tra i fornitori, con i trasferimenti fuori dall'UE.
-17. **Progressione automatica:** è una proposta calcolata, confermata da una persona. Va descritta così nei termini.
-18. **Fastidi, infortuni e limitazioni:** sono dati sulla salute. Vanno verificati base giuridica, conservazione, chi può leggerli e cosa deve fare il coach quando riceve una segnalazione. BUILDUP non valuta e non dà indicazioni mediche.
-19. **Certificato medico:** si salva solo la scadenza. Va chiarito chi deve verificarlo e conservarlo, e quando è obbligatorio.
-20. **Pliche:** misura fatta dal coach sul corpo del cliente. Va verificato se rientra tra le attività di un personal trainer e se serve un consenso scritto.
-21. **Promemoria sugli esercizi:** le zone impegnate si ricavano dal nome dell'esercizio. Va detto nei termini che è un aiuto e non una valutazione, e che la scelta resta al coach.
+12. Segnalazioni tecniche degli errori: partono senza identificativi, ma vanno citate nell'informativa.
+13. Diritti sui contenuti della libreria e sui video dei coach.
+14. Peso e attività letti da Health Connect: testo del consenso, base giuridica e rispetto delle regole di Google per i dati sanitari.
+15. Calorie e macronutrienti indicati dal coach: in Italia i piani alimentari personalizzati sono riservati a medici, dietisti e biologi nutrizionisti. Chiarire fin dove può spingersi un personal trainer, la responsabilità di BUILDUP e il testo degli avvisi.
+16. **Passi, sonno e calorie importate:** sono dati in più sulla salute, letti anche in modo continuativo. Vanno rivisti testo del consenso, minimizzazione e tempi di conservazione.
+17. **Video di tecnica:** il cliente si riprende in palestra, dove possono comparire altre persone. Servono conservazione massima e regole per i minorenni.
+18. **Registro dei pagamenti:** non è un documento fiscale. Il coach deve sapere che ricevute e fatture restano a suo carico.
+19. **Notifiche:** passano da Google Firebase, che riceve un identificativo del telefono. Va aggiunto tra i fornitori, con i trasferimenti fuori dall'UE.
+20. **Progressione automatica:** è una proposta calcolata, confermata da una persona. Va descritta così nei termini.
+21. **Fastidi, infortuni e limitazioni:** sono dati sulla salute. Vanno verificati base giuridica, conservazione, chi può leggerli e cosa deve fare il coach quando riceve una segnalazione. BUILDUP non valuta e non dà indicazioni mediche.
+22. **Certificato medico:** si salva solo la scadenza. Va chiarito chi deve verificarlo e conservarlo, e quando è obbligatorio.
+23. **Pliche:** misura fatta dal coach sul corpo del cliente. Va verificato se rientra tra le attività di un personal trainer e se serve un consenso scritto.
+24. **Promemoria sugli esercizi:** le zone impegnate si ricavano dal nome dell'esercizio. Va detto nei termini che è un aiuto e non una valutazione, e che la scelta resta al coach.
+25. **Uso senza coach:** qui BUILDUP è titolare diretto dei dati, senza un coach in mezzo. Servono informativa e termini propri, età minima e una decisione sul prezzo.
+26. **Contatti importati da un foglio:** il coach carica nomi e telefoni di persone che non hanno ancora accettato nulla. Vanno chiariti base giuridica, informativa e tempi di conservazione. L'importazione chiede di togliere i dati sulla salute, ma non può impedirlo.
+27. **Recensioni:** le scrive il cliente nell'app e il coach decide se pubblicarle. Le regole europee sulle recensioni chiedono di dire se e come se ne verifica l'autenticità, e di non mostrare solo quelle favorevoli senza dirlo. Vanno verificati testo in pagina, revoca del consenso e risultati fisici citati.
 
 ## 10. Decisioni aperte
 

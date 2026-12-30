@@ -23,6 +23,7 @@ Serve un Mac con Xcode: qui il progetto è stato generato ma mai compilato.
 | Allenamenti e note | Funzione principale | Sì |
 | Misure, risposte ai check | Solo con consenso | No |
 | Foto | Solo con consenso | No |
+| Recensione e nome da mostrare | Solo con consenso; diventa pubblica | No |
 | Errori tecnici, senza identificativi | Affidabilità | Sì |
 
 Nessuna pubblicità, nessun tracciamento, nessun dato a terzi oltre ai fornitori di hosting.
@@ -30,7 +31,7 @@ Nessuna pubblicità, nessun tracciamento, nessun dato a terzi oltre ai fornitori
 ## Testi
 - **Nome**: BUILDUP
 - **Sottotitolo**: La scheda del tuo coach, anche offline
-- **Descrizione**: Registra ogni serie con un tocco, con il risultato della volta scorsa accanto. Funziona senza rete: tutto resta sul telefono e arriva a chi ti allena appena torni online. Serve l'invito di un coach che usa BUILDUP.
+- **Descrizione**: Registra ogni serie con un tocco, con il risultato della volta scorsa accanto. Funziona senza rete: tutto resta sul telefono e arriva a chi ti allena appena torni online. Entri con l'invito di un coach, oppure ti alleni da solo e scrivi le tue schede.
 
 ## Da provare su telefono reale
 1. Venti serie in modalità aereo, chiusura forzata, riapertura.
@@ -38,7 +39,8 @@ Nessuna pubblicità, nessun tracciamento, nessun dato a terzi oltre ai fornitori
 3. Accesso conservato dopo il riavvio del telefono.
 4. Link d'invito aperto da un messaggio.
 5. Foto da fotocamera e galleria.
-6. TalkBack e VoiceOver, testo ingrandito, uso con una mano.
+6. Promemoria allenamento all'ora scelta, anche dopo un riavvio e con il risparmio energetico.
+7. TalkBack e VoiceOver, testo ingrandito, uso con una mano.
 
 ## Notifiche del coach
 Il codice è pronto e resta spento finché mancano questi passaggi, tutti gratuiti.

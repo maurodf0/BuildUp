@@ -136,3 +136,30 @@ test('le pagine per gli store ci sono', async ({ page }) => {
   await page.goto('/privacy')
   await expect(page.getByRole('note')).toContainText('Bozza')
 })
+
+test('le novità ci sono, con le loro schermate', async ({ page }) => {
+  await page.goto('/')
+  for (const name of ['Porta con te i clienti che hai già.', 'Ti alleni senza coach? L\'app funziona anche così.']) await expect(page.getByRole('heading', { name })).toBeVisible()
+  for (const image of await page.locator('#arrivi img, #da-solo img').all()) {
+    await image.scrollIntoViewIfNeeded()
+    await expect.poll(() => image.evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth)).toBeGreaterThan(700)
+  }
+  await page.getByText('Si può usare senza un coach?').click()
+  await expect(page.getByText(/scegli "Mi alleno da solo"/)).toBeVisible()
+})
+
+test('chi scrive prima che la pagina sia pronta non perde nulla', async ({ page }) => {
+  let release = () => {}
+  const ready = new Promise<void>((resolve) => { release = resolve })
+  await page.route('**/_nuxt/*.js', async (route) => { await ready; await route.continue() })
+  await page.goto('/', { waitUntil: 'commit' })
+  await page.getByLabel('La tua email').fill('nome@example.test')
+  await page.getByLabel('Scrivi il prossimo esercizio').fill('curl manubri 3x12 12,5')
+  await page.keyboard.press('Enter')
+  await expect(list(page)).toHaveCount(3)
+  release()
+  await expect(list(page)).toHaveCount(4)
+  await expect(list(page).last()).toContainText('Curl con manubri')
+  await expect(page.getByLabel('La tua email')).toHaveValue('nome@example.test')
+  expect(new URL(page.url()).search).toBe('')
+})

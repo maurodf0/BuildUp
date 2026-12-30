@@ -32,7 +32,7 @@ Denso e calmo: il colore non riempie, segna. In Oggi una persona compare una vol
 
 ## Sito promozionale
 
-Bianco e nero, un solo blu. Il colore non decora: segna l'azione principale, la riga che hai appena scritto e le serie arrivate al coach. L'apertura ha un solo testo e due composizioni con schermate vere: da 1024 px il pannello del coach con il telefono davanti, su fondo della pagina; sotto, due telefoni inclinati su fondo scuro con luce blu. L'editor da provare viene subito dopo. Le sezioni scure sono due: "palestra di sera", con tre telefoni che escono dal bordo basso e la stessa luce blu dell'apertura, e quella finale. L'unico altro colore lo sceglie chi visita, provando il proprio marchio. Nessun numero, cliente o giudizio inventato.
+Bianco e nero, un solo blu. Il colore non decora: segna l'azione principale, la riga che hai appena scritto e le serie arrivate al coach. L'apertura ha un solo testo e due composizioni con schermate vere: da 1024 px il pannello del coach con il telefono davanti, su fondo della pagina; sotto, due telefoni inclinati su fondo scuro con luce blu. L'editor da provare viene subito dopo. Le sezioni scure sono due: "palestra di sera", con tre telefoni che escono dal bordo basso e la stessa luce blu dell'apertura, e quella finale. Chi arriva con clienti da un altro programma e chi si allena da solo hanno una sezione ciascuno, su grigio chiaro, con le loro schermate. L'unico altro colore lo sceglie chi visita, provando il proprio marchio. Nessun numero, cliente o giudizio inventato.
 
 ## Grafici
 

@@ -1,12 +1,22 @@
 <script setup lang="ts">
 const { href, link, signIn } = useSignUp()
 const { price, siteUrl } = useRuntimeConfig().public
-const SECTIONS = [{ id: 'scrivi', label: 'Scrivi' }, { id: 'allena', label: 'Allena' }, { id: 'segui', label: 'Segui' }, { id: 'marchio', label: 'Marchio' }, { id: 'inizia', label: 'Inizia' }]
+const SECTIONS = [{ id: 'scrivi', label: 'Scrivi' }, { id: 'allena', label: 'Allena' }, { id: 'segui', label: 'Segui' }, { id: 'marchio', label: 'Marchio' }, { id: 'da-solo', label: 'Da solo' }, { id: 'inizia', label: 'Inizia' }]
 const INCLUDED = [
-  ['Scrivere', 'Superserie, circuiti, drop set e rest-pause. Fasi di lavoro con settimane di scarico. Incolli una scheda da Excel o da un messaggio, e aggiorni un modello su più clienti insieme.'],
-  ['Allenarsi', 'Recupero con avviso a schermo spento, esercizi da sostituire quando lo permetti, storico sempre a portata di mano. Peso e attività arrivano da Health Connect.'],
-  ['Seguire', 'Aumenti di carico proposti, che confermi tu. Check con le tue domande, misure con il consenso, calorie diverse per giorno, passi, sonno e acqua. Un avviso quando qualcuno rallenta.'],
-  ['Farti trovare', 'Una pagina pubblica che raccoglie le richieste, inviti con link o QR, pacchetti di sedute con le scadenze, schede e report in PDF.'],
+  ['Scrivere', ['Superserie, circuiti, drop set e rest-pause', 'Blocchi pronti: un riscaldamento o una superserie in ogni scheda, con un clic', 'Fasi di lavoro con settimane di scarico', 'Schede incollate da Excel o da un messaggio', 'Un modello aggiornato su più clienti insieme']],
+  ['Allenarsi', ['Una serie, un esercizio o un allenamento fuori scheda, se lo permetti', 'Promemoria nei giorni scelti, anche senza rete', 'Recupero con avviso a schermo spento', 'Esercizi da sostituire quando la macchina è occupata', 'Peso e attività da Health Connect']],
+  ['Seguire', ['La settimana di ognuno, con il messaggio già scritto da mandare', 'Aumenti di carico proposti, che confermi tu', 'Check con le tue domande e misure con il consenso', 'Calorie diverse per giorno, passi, sonno e acqua', 'Un avviso quando qualcuno rallenta']],
+  ['Farti trovare', ['Una pagina pubblica che raccoglie le richieste', 'Recensioni dei tuoi clienti, pubblicate solo con il loro consenso', 'Inviti con link o QR', 'Pacchetti di sedute con le scadenze', 'Schede e report in PDF']],
+] as const
+const ARRIVE = [
+  ['I clienti, da Excel', 'Carichi il foglio o incolli le righe. Vedi cosa abbiamo capito prima di aggiungere qualcuno, e chi c\'è già non si ripete.'],
+  ['Le schede, da dove sono', 'Copi il testo di una scheda e lo incolli. Esercizi, serie e carichi si dispongono da soli, poi controlli tu.'],
+  ['Il resto, un passo alla volta', 'Quattro passi ti portano dal primo cliente alla prima scheda pubblicata.'],
+] as const
+const ALONE = [
+  ['La scheda te la scrivi tu', 'Da zero o da un modello pronto, con superserie, carichi e recuperi.'],
+  ['Oppure decidi in palestra', 'Apri un allenamento libero e aggiungi gli esercizi mentre li fai.'],
+  ['A fine settimana sai com\'è andata', 'Giorni, serie, chili sollevati e dove sei cresciuto.'],
 ] as const
 const GYM = [
   { id: 'dischi', title: 'I dischi, già contati', text: 'Dal carico escono le serie di riscaldamento e i dischi da mettere per lato.', alt: 'Riscaldamento e dischi per lato, calcolati dal carico' },
@@ -18,7 +28,9 @@ const FAQ = [
   ['Cosa succede quando finisce la prova?', 'Se non attivi l\'abbonamento il pannello passa in sola lettura. Non perdi nulla e chi alleni continua a registrare gli allenamenti.'],
   ['In palestra non prende. Funziona lo stesso?', 'Sì. L\'allenamento lavora interamente sul telefono: scheda, serie, storico e recupero. Appena torna la rete, le serie arrivano a te.'],
   ['Se cambio la scheda mentre qualcuno si allena?', 'Chi è in palestra finisce quella con cui ha iniziato. La nuova vale dal prossimo allenamento, e lo storico non cambia mai.'],
-  ['Su quali telefoni funziona?', 'Android 8 o successivo. La versione per iPhone è in preparazione.'],
+  ['Posso portare i clienti che seguo già?', 'Sì. Li importi da un file Excel o CSV e incolli le loro schede. Prima di salvare controlli tutto.'],
+  ['Si può usare senza un coach?', 'Sì. Nell\'app scegli "Mi alleno da solo" e scrivi le tue schede. Ora è gratis.'],
+  ['Su quali telefoni funziona?', 'Android 8 o successivo, per ora in versione di prova. Quella per iPhone è in preparazione.'],
   ['Posso portare via i miei dati?', 'Sì, quando vuoi: li scarichi dal pannello in un file. Puoi anche eliminare l\'account da solo.'],
 ] as const
 const email = ref('')
@@ -108,20 +120,57 @@ useHead({
         <PanelViews />
       </section>
 
-      <section id="marchio" class="border-t border-line">
+      <section id="arrivi" class="bg-soft" aria-labelledby="arrivi-titolo">
+        <div class="wrap py-20 md:py-28 grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] gap-x-16 gap-y-12 items-center">
+          <div>
+            <h2 id="arrivi-titolo" class="title">Porta con te i clienti che hai già.</h2>
+            <dl class="mt-8">
+              <div v-for="[name, text] in ARRIVE" :key="name" class="border-t border-line py-5"><dt class="text-xl font-bold text-ink">{{ name }}</dt><dd class="mt-1 text-lg text-pretty">{{ text }}</dd></div>
+            </dl>
+          </div>
+          <div class="overflow-hidden rounded-2xl border border-line">
+            <picture>
+              <source srcset="/pannello/importa-scuro.webp" media="(prefers-color-scheme: dark)">
+              <img src="/pannello/importa-chiaro.webp" width="1200" height="660" loading="lazy" decoding="async" class="block w-full h-auto max-md:w-[42rem] max-md:max-w-none max-md:-ml-[4rem]" alt="L'importazione dei clienti: a sinistra le righe incollate, a destra tre persone da aggiungere e una già presente. Dati inventati.">
+            </picture>
+          </div>
+        </div>
+      </section>
+
+      <section id="marchio">
         <div class="wrap py-20 md:py-28"><BrandTry /></div>
       </section>
 
       <section class="wrap pb-20 md:pb-28" aria-labelledby="compreso">
         <h2 id="compreso" class="title mb-10">Tutto dal primo giorno.</h2>
-        <dl>
-          <div v-for="[name, text] in INCLUDED" :key="name" class="grid gap-x-16 gap-y-1.5 border-t border-line py-6 md:py-8 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
-            <dt class="text-2xl md:text-3xl font-bold tracking-tight text-ink">{{ name }}</dt><dd class="text-xl text-pretty max-w-[42rem]">{{ text }}</dd>
+        <div v-for="[name, items] in INCLUDED" :key="name" class="grid gap-x-16 gap-y-4 border-t border-line py-7 md:py-9 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+          <h3 class="text-2xl md:text-3xl font-bold tracking-tight text-ink">{{ name }}</h3>
+          <ul class="lg:columns-2 gap-x-12 text-lg"><li v-for="item in items" :key="item" class="break-inside-avoid pb-3 text-pretty">{{ item }}</li></ul>
+        </div>
+        <div class="grid gap-x-16 gap-y-4 border-y border-line py-7 md:py-9 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+          <h3 class="text-2xl md:text-3xl font-bold tracking-tight text-quiet">Non c'è</h3>
+          <p class="text-lg text-pretty max-w-[42rem]">Piani alimentari, chat e incassi dai tuoi clienti. Se li vuoi in un unico posto, BUILDUP non fa per te. Se vuoi schede che funzionano sempre, sì.</p>
+        </div>
+      </section>
+
+      <section id="da-solo" class="bg-soft overflow-hidden" aria-labelledby="da-solo-titolo">
+        <div class="wrap pt-20 md:pt-28 grid lg:grid-cols-2 gap-x-16 gap-y-14 items-end">
+          <div class="lg:pb-28">
+            <h2 id="da-solo-titolo" class="title">Ti alleni senza coach? L'app funziona anche così.</h2>
+            <dl class="mt-8">
+              <div v-for="[name, text] in ALONE" :key="name" class="border-t border-line py-5"><dt class="text-xl font-bold text-ink">{{ name }}</dt><dd class="mt-1 text-lg text-pretty">{{ text }}</dd></div>
+            </dl>
+            <p class="border-t border-line pt-5 text-lg text-pretty">Ora è gratis, senza carta. L'app per Android è ancora in prova e non è sul Play Store.</p>
           </div>
-          <div class="grid gap-x-16 gap-y-1.5 border-y border-line py-6 md:py-8 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
-            <dt class="text-2xl md:text-3xl font-bold tracking-tight text-quiet">Non c'è</dt><dd class="text-xl text-pretty max-w-[42rem]">Piani alimentari, chat e incassi dai tuoi clienti. Se li vuoi in un unico posto, BUILDUP non fa per te. Se vuoi schede che funzionano sempre, sì.</dd>
+          <div class="grid grid-cols-2 gap-4 sm:gap-8 max-w-[36rem] w-full mx-auto">
+            <div v-for="[name, alt] in [['scheda-propria', 'Una scheda scritta dal telefono, con una superserie'], ['settimana', 'Il riepilogo della settimana: allenamenti, serie, minuti e chili']]" :key="name" class="device -mb-10 last:-mb-24 last:mt-14 h-fit">
+              <picture>
+                <source :srcset="`/app/${name}-scuro.webp`" media="(prefers-color-scheme: dark)">
+                <img :src="`/app/${name}-chiaro.webp`" width="780" height="1688" loading="lazy" decoding="async" :alt="alt">
+              </picture>
+            </div>
           </div>
-        </dl>
+        </div>
       </section>
 
       <section id="inizia" class="night">
