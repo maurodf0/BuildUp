@@ -5,6 +5,7 @@ import type { Day, Exercise } from '@buildup/shared'
 const store = useWorkoutStore()
 const alert = useRestAlert()
 const format = useFormat()
+const circuitText = useCircuit()
 const askAlert = ref(false)
 
 const account = useAccountStore()
@@ -105,8 +106,9 @@ const { brand } = useBrand()
 
         <h2 class="sr-only">{{ $t('today.exercises') }}</h2>
         <ol class="space-y-5">
-          <li v-for="block in day.blocks" :key="block.id" :class="{ '-mx-3 p-3 rounded-3xl bg-muted': block.slots.length > 1 }">
-            <p v-if="block.slots.length > 1" class="mb-3 flex items-center gap-1.5 text-sm font-medium text-toned">
+          <li v-for="block in day.blocks" :key="block.id" :class="{ '-mx-3 p-3 rounded-3xl bg-muted': block.slots.length > 1 || block.timer }">
+            <p v-if="block.timer" class="num mb-3 flex items-start gap-1.5 text-sm font-medium text-(--selected-text)"><UIcon name="i-lucide-timer" class="mt-0.5 size-4 shrink-0" />{{ circuitText(block) }}</p>
+            <p v-else-if="block.slots.length > 1" class="mb-3 flex items-center gap-1.5 text-sm font-medium text-toned">
               <UIcon name="i-lucide-repeat" class="size-4" />{{ $t('superset') }}
             </p>
             <div v-for="slot in block.slots" :key="slot.id" class="flex items-center gap-4 not-first:mt-4">
@@ -115,7 +117,7 @@ const { brand } = useBrand()
                 <span class="block text-lg leading-snug font-semibold text-highlighted">{{ exercise(slot.exerciseId).name }}</span>
                 <span v-if="today.bests[slot.exerciseId]" class="num block text-muted">{{ $t('today.best', { values: format.setValues(today.bests[slot.exerciseId]!, exercise(slot.exerciseId)) }) }}</span>
               </span>
-              <span class="num shrink-0 text-right text-lg font-semibold text-highlighted">{{ format.target(slot, exercise(slot.exerciseId)) }}</span>
+              <span class="num shrink-0 text-right text-lg font-semibold text-highlighted">{{ block.timer ? format.amount(slot, exercise(slot.exerciseId)) : slot.test ? $t('test.short') : format.target(slot, exercise(slot.exerciseId)) }}</span>
             </div>
           </li>
         </ol>

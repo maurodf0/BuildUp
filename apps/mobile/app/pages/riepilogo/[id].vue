@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { compareBest, daySlots, workoutMinutes } from '@buildup/shared'
+import { compareBest, daySlots, testResults, workoutMinutes } from '@buildup/shared'
 import type { Exercise, LoggedSet } from '@buildup/shared'
 import type { SessionDetail } from '~/db/repository'
 
@@ -40,6 +40,8 @@ function describe(exercise: Exercise, done: LoggedSet[], before: LoggedSet[]) {
 }
 useTone(() => session.value?.dayId)
 const volume = computed(() => Math.round(session.value?.sets.reduce((n, x) => n + [x, ...x.extra ?? []].reduce((v, y) => v + Number(y.weightKg ?? 0) * y.amount, 0), 0) ?? 0))
+/** Il coach lo deve ancora confermare: qui si dice cosa è uscito, non che è già il nuovo massimale. */
+const tested = computed(() => session.value ? testResults(session.value).map(r => ({ ...r, name: session.value!.snapshot.exercises.find(e => e.id === r.exerciseId)!.name })) : [])
 const minutes = computed(() => (session.value && workoutMinutes(session.value)) ?? 1)
 </script>
 
@@ -54,6 +56,11 @@ const minutes = computed(() => (session.value && workoutMinutes(session.value)) 
       </template>
     </PageField>
     <main class="flex-1 w-full mx-auto max-w-xl px-5 pb-8">
+      <section v-if="tested.length" class="mb-7 rounded-3xl bg-(--selected) p-4 text-(--selected-text)" aria-labelledby="tested">
+        <h2 id="tested" class="text-lg font-semibold">{{ $t('test.title') }}</h2>
+        <p v-for="x in tested" :key="x.slotId" class="num mt-1 flex justify-between gap-4 text-lg"><span>{{ x.name }}</span><strong>{{ $t('sets.kg', { n: format.decimal(x.to) }) }}</strong></p>
+        <p class="mt-1 text-pretty">{{ $t('test.wait') }}</p>
+      </section>
       <ul class="space-y-7">
         <li v-for="line in lines" :key="line.key">
           <div class="flex items-baseline justify-between gap-4">

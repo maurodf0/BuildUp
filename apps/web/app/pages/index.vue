@@ -18,6 +18,7 @@ interface Today {
   renewals: { id: string, name: string, renewsOn: string }[]
   requests: { id: string, name: string, state: string, nextOn: string | null, createdAt: string }[]
   increases: (Person & { count: number })[]
+  tests: (ClientTest & { clientId: string, client: string })[]
   videos: { id: string, clientId: string, name: string, exercise: string, createdAt: string }[]
   packages: { id: string, clientId: string, name: string, title: string, left: number | null, due: string, state: 'ending' | 'finished' }[]
   pains: (Person & { clientId: string, exercise: string, area: Area, level: number, at: string })[]
@@ -57,6 +58,7 @@ const tasks = computed<Task[]>(() => {
     ...d.checks.map(c => ({ key: c.id, id: c.clientId, name: c.name, kind: 'reply' as const, icon: 'i-lucide-clipboard-check', text: `${c.title}, ${relative(c.submittedAt)}`, to: `/clienti/${c.clientId}?vista=check`, action: 'reply' })),
     ...d.videos.map(x => ({ key: x.id, id: x.clientId, name: x.name, kind: 'reply' as const, icon: 'i-lucide-video', text: t('today.videoText', { name: x.exercise, when: relative(x.createdAt) }), to: `/clienti/${x.clientId}?vista=check`, action: 'watch' })),
     ...d.reviews.map(r => ({ key: `recensione-${r.id}`, id: r.id, name: r.name, kind: 'reply' as const, icon: 'i-lucide-quote', text: t('today.reviewText', { when: relative(r.sentAt) }), to: `/clienti/${r.id}?vista=note`, action: 'read' })),
+    ...d.tests.map(x => ({ key: `test-${x.sessionId}-${x.slotId}`, id: x.clientId, name: x.client, kind: 'loads' as const, icon: 'i-lucide-weight', text: t('today.testText', { name: x.exercise, kg: decimal(x.to) }), to: `/clienti/${x.clientId}`, action: 'confirm' })),
     ...d.increases.map(x => ({ key: `carichi-${x.id}`, id: x.id, name: x.name, kind: 'loads' as const, icon: 'i-lucide-trending-up', text: t('today.increaseCount', { n: x.count }, x.count), to: `/clienti/${x.id}`, action: 'confirm' })),
     ...d.idle.map(p => ({ key: `fermo-${p.id}`, id: p.id, name: p.name, kind: 'contact' as const, icon: 'i-lucide-moon', text: p.lastWorkoutAt ? t('today.lastWorkout', { when: relative(p.lastWorkoutAt) }) : t('today.neverTrained'), to: `/clienti/${p.id}`, action: 'open' })),
     ...d.slowing.map(p => ({ key: `rallenta-${p.id}`, id: p.id, name: p.name, kind: 'contact' as const, icon: 'i-lucide-trending-down', text: t('today.slowingText', { recent: number(p.recent), before: number(p.before) }), to: `/clienti/${p.id}`, action: 'open' })),

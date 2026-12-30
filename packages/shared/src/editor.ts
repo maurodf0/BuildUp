@@ -1,3 +1,5 @@
+import { withCircuit } from './circuit.ts'
+import type { Circuit } from './circuit.ts'
 import { formatDecimal, parseDecimal, stepDecimal } from './decimal.ts'
 import { newId } from './ids.ts'
 import type { Block, Day, Progression, Slot } from './program.ts'
@@ -163,11 +165,12 @@ export const emptyLoads = (days: Days, week: number, loadOf: (exerciseId: string
 export const fillLoads = (days: Days, week: number, loadOf: (exerciseId: string) => string | undefined): Days => edit(days, (d) => {
   for (const slot of emptyLoads(d, week, loadOf)) slot.load = loadOf(slot.exerciseId)!
 })
-/** Aumenta ogni carico della settimana del passo proprio dell'esercizio. */
+/** Aumenta ogni carico della settimana del passo proprio dell'esercizio, e ogni percentuale di 2,5 punti. */
 export const raiseLoads = (days: Days, week: number, stepOf: (exerciseId: string) => string | undefined): Days => edit(days, (d) => {
   for (const slot of d.filter(x => x.week === week).flatMap(x => x.blocks).flatMap(b => b.slots)) {
     const step = stepOf(slot.exerciseId)
-    if (slot.load !== undefined && step) slot.load = stepDecimal(slot.load, step, 1)
+    if (slot.percent !== undefined) slot.percent = Math.min(120, slot.percent + 2.5)
+    else if (slot.load !== undefined && step) slot.load = stepDecimal(slot.load, step, 1)
   }
 })
 
@@ -221,6 +224,9 @@ export function parseQuickAdd(text: string): { query: string, patch: SlotPatch }
   }
   return { query: match[1]!.trim(), patch: { sets, target, ...(load?.ok ? { load: load.value, percent: undefined } : {}) } }
 }
+/** Blocco scandito dal tempo, o di nuovo dai recuperi. */
+export const setCircuit = (days: Days, blockId: string, timer: Circuit | undefined, rounds: number, isTimed: (exerciseId: string) => boolean): Days =>
+  days.map(d => ({ ...d, blocks: d.blocks.map(b => b.id === blockId ? withCircuit(b, timer, rounds, isTimed) : b) }))
 /** Volume settimanale: serie per gruppo muscolare. */
 export function setsByMuscle(days: Days, muscleOf: (exerciseId: string) => string | undefined): [muscle: string, sets: number][] {
   const totals = new Map<string, number>()

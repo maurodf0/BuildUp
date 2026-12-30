@@ -212,3 +212,38 @@ describe('fuori scheda', () => {
     expect((await operations()).at(-1)).toBe('program.remove')
   })
 })
+
+describe('blocchi a tempo', () => {
+  /** Il primo blocco dell'allenamento di prova diventa un amrap. */
+  async function timed() {
+    const id = await start()
+    const { snapshot } = (await repo.session(id))!
+    snapshot.day.blocks[0]!.timer = { kind: 'amrap', seconds: 600 }
+    await driver.transaction([{ sql: 'UPDATE workout_session SET snapshot = ? WHERE id = ?', params: [JSON.stringify(snapshot), id] }])
+    return { id, blockId: snapshot.day.blocks[0]!.id }
+  }
+  it('la partenza resta dopo la chiusura e sparisce concludendo', async () => {
+    const { id, blockId } = await timed()
+    const run = { sessionId: id, blockId, startedAt: NOW, pausedAt: null }
+    await repo.setCircuit(run)
+    expect((await createRepository(serialized(driver)).session(id))!.circuit).toEqual(run)
+    await repo.finish(id, 'completed', NOW + 1)
+    expect((await repo.session(id))!.circuit).toBeNull()
+    expect(await repo.meta('circuit')).toBe('')
+  })
+  it('un giro si scrive intero o per niente, e ripeterlo non lo raddoppia', async () => {
+    const { id, blockId } = await timed()
+    const run = { sessionId: id, blockId, startedAt: NOW, pausedAt: null }
+    const round = () => [set(0), set(1)]
+    await repo.logRounds(id, round(), { s1a: 2 }, NOW, { slotId: 's1a', run })
+    await repo.logRounds(id, round(), { s1a: 2 }, NOW, { slotId: 's1a', run })
+    const saved = (await repo.session(id))!
+    expect(saved.sets.map(s => s.setIndex)).toEqual([0, 1])
+    const sent = (await repo.nextOperations(100)).map(o => syncOperationSchema.parse(o.operation).kind)
+    expect(sent.filter(k => k === 'set.put')).toHaveLength(2)
+    const twice = set(2)
+    await expect(repo.logRounds(id, [twice, { ...set(3), id: twice.id }], { s1a: 4 }, NOW, { slotId: 's1a', run: null })).rejects.toThrow()
+    const after = (await repo.session(id))!
+    expect([after.sets.length, after.circuit]).toEqual([2, run])
+  })
+})

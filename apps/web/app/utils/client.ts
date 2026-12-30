@@ -1,10 +1,11 @@
-import type { Activity, CheckAnswers, CheckQuestion, Daily, DaySnapshot, HabitGoals, LoggedSet, Folds, Limits, NutritionTarget, PackageInput, Pain, Person, PhasePlan } from '@buildup/shared'
+import type { Activity, CheckAnswers, CheckQuestion, ClientMax, Daily, DaySnapshot, HabitGoals, LoggedSet, Folds, Limits, NutritionTarget, PackageInput, Pain, Person, PhasePlan } from '@buildup/shared'
 
 /** Risposta di GET /api/v1/clients/:id, condivisa dalle viste della pagina. */
 export interface ClientSession { id: string, dayId: string, programVersionId: string, snapshot: DaySnapshot, slots: Record<string, { note?: string, substituteId?: string }>, startedAt: number, endedAt: number | null, status: string, sets: LoggedSet[] }
 export interface ClientCheck { id: string, name: string, questions: CheckQuestion[], dueOn: string, everyDays: number | null, answers: CheckAnswers | null, submittedAt: string | null, reply: string | null, repliedAt: string | null }
 export type ClientPackage = PackageInput & { id: string, clientId: string, uses: string[] }
 export interface ClientIncrease { sessionId: string, slotId: string, exercise: string, day: string, from: string, to: string, at: number }
+export interface ClientTest { sessionId: string, slotId: string, exerciseId: string, exercise: string, from: string | null, to: string, at: number }
 export type ClientPain = Pain & { id: string, handled: boolean }
 export interface ClientDetail {
   person: Person | null
@@ -16,6 +17,8 @@ export interface ClientDetail {
   daily: Daily[]
   packages: ClientPackage[]
   increases: ClientIncrease[]
+  maxes: (ClientMax & { name: string })[]
+  tests: ClientTest[]
   review: { askedAt: string, text: string | null, shownName: string | null, sentAt: string | null, publishedAt: string | null } | null
   freeWorkouts: boolean
   id: string

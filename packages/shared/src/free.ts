@@ -30,12 +30,19 @@ export const withExercise = (snapshot: DaySnapshot, block: Block, exercise: Exer
       exercises: snapshot.exercises.some(e => e.id === exercise.id) ? snapshot.exercises : [...snapshot.exercises, exercise],
     }
 
-/** Serie in più, o di nuovo in meno. Mai sotto quelle previste dalla scheda, mai sotto quelle già registrate. */
-export const withSets = (snapshot: DaySnapshot, slotId: string, sets: number, logged: number): DaySnapshot => change(snapshot, slotId, (slot) => {
-  const planned = slot.added ? undefined : slot.planned ?? slot.sets
-  const count = Math.min(20, Math.max(sets, planned ?? 1, logged))
-  return { ...slot, sets: count, ...(planned === undefined ? {} : { planned }) }
-})
+/**
+ * Serie in più, o di nuovo in meno. Mai sotto quelle previste dalla scheda, mai sotto quelle già registrate.
+ * Fanno eccezione un test, che finisce quando non si sale più, e un blocco a tempo, che finisce quando ci si ferma.
+ */
+export function withSets(snapshot: DaySnapshot, slotId: string, sets: number, logged: number): DaySnapshot {
+  const timer = snapshot.day.blocks.find(b => b.slots.some(s => s.id === slotId))?.timer
+  return change(snapshot, slotId, (slot) => {
+    // Tentativi e giri di un amrap non hanno un numero dovuto: quanti sono, sono.
+    const planned = slot.added || slot.test || timer?.kind === 'amrap' ? undefined : slot.planned ?? slot.sets
+    const count = Math.min(20, Math.max(sets, timer ? 1 : planned ?? 1, logged))
+    return { ...slot, sets: count, ...(planned === undefined ? {} : { planned }) }
+  })
+}
 
 /** Si toglie solo ciò che è stato aggiunto, e l'allenamento non resta mai vuoto. */
 export const canRemove = (snapshot: DaySnapshot, slotId: string): boolean => {

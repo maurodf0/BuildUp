@@ -161,6 +161,7 @@ const report = (days: number) => attempt(() => downloadPdf(`/api/v1/clients/${id
 
           <div v-if="view === 'panoramica'" class="space-y-10">
             <ClientIncreases v-if="data.increases.length && !data.archivedAt" :client-id="id" :increases="data.increases" @changed="refresh()" />
+            <ClientTests v-if="data.tests.length && !data.archivedAt" :client-id="id" :client-name="data.name" :tests="data.tests" @changed="refresh()" />
             <ClientOverview :data="data" :lifts="lifts" @program="programming = true" />
           </div>
 
@@ -206,6 +207,7 @@ const report = (days: number) => attempt(() => downloadPdf(`/api/v1/clients/${id
                 </template>
               </div>
             </section>
+            <ClientMaxes :data="data" @changed="refresh()" />
             <section v-if="muscles.length" class="max-w-2xl">
               <h2 class="text-lg font-semibold text-highlighted">{{ t('client.muscles') }}</h2>
               <p class="mb-3 text-toned">{{ t('client.musclesText') }}</p>

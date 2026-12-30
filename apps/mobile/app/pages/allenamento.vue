@@ -21,6 +21,8 @@ useLightBars()
 // Conclusa da un altro telefono mentre era aperta qui.
 watch(() => store.session, s => !s && !leaving && navigateTo('/', { replace: true }))
 let leaving = false
+const held = ref(false)
+watch(() => store.unfinished, (v) => { if (!v) held.value = false })
 
 const position = computed(() => store.slots.findIndex(s => s.id === store.slot?.id))
 const partners = computed(() => (store.block?.slots ?? []).filter(s => s.id !== store.slot?.id).map(s => store.exerciseOf(s).name).join(', '))
@@ -29,6 +31,7 @@ const prescription = computed(() => {
   if (!slot || !exercise || !block) return ''
   return [
     format.target(slot, exercise),
+    slot.percent !== undefined && t('prescription.percent', { n: format.number(slot.percent) }),
     slot.rir !== undefined && t('prescription.rir', { n: slot.rir }),
     slot.rpe !== undefined && t('prescription.rpe', { n: format.decimal(String(slot.rpe)) }),
     slot.tempo && t('prescription.tempo', { tempo: slot.tempo }),
@@ -56,7 +59,7 @@ async function addPicked(exercises: Exercise[]) {
 const asked = computed(() => {
   const set = store.last
   // Riprendendo giorni dopo, nessuno ricorda quante ne restavano.
-  if (!set || Date.now() - set.performedAt > 20 * 60_000 || store.editing || store.mini || typeof set.rir === 'number' || store.exerciseById(set.exerciseId).measure === 'seconds') return
+  if (!set || store.slotInCircuit(set.slotId) || Date.now() - set.performedAt > 20 * 60_000 || store.editing || store.mini || typeof set.rir === 'number' || store.exerciseById(set.exerciseId).measure === 'seconds') return
   return { set, detail: t('effort.of', { name: store.exerciseById(set.exerciseId).name, n: set.setIndex + 1 }) }
 })
 /** Se la serie è di questo esercizio, la domanda sta sotto la sua riga; in superserie si è già passati oltre. */
@@ -84,6 +87,12 @@ async function register() {
   if (await (store.mini ? store.registerMini() : store.register()) && Capacitor.isNativePlatform()) void Haptics.impact({ style: ImpactStyle.Medium })
 }
 async function finish() {
+  // Un blocco a tempo non registrato non deve sparire: si torna lì a decidere.
+  if (store.unfinished) {
+    sheet.value = null
+    held.value = true
+    return store.goTo(store.unfinished.slots[0]!.id)
+  }
   leaving = true
   const id = await store.finish().finally(() => { leaving = false })
   if (id === null) return
@@ -102,14 +111,16 @@ async function finish() {
         <SaveStatus class="flex-1" on-tone :state="saveState.state" :label="saveState.label" />
         <UButton variant="ghost" trailing-icon="i-lucide-list" :label="$t('workout.position', { n: position + 1, total: store.slots.length })" :aria-label="$t('workout.openList', { n: position + 1, total: store.slots.length })" class="num text-white hover:bg-white/15 active:bg-white/15 focus-visible:outline-white" @click="sheet = 'list'" />
       </div>
-      <div class="mx-auto max-w-xl flex gap-1 px-5 pb-1" aria-hidden="true">
+      <div v-if="!store.timed || !store.run" class="mx-auto max-w-xl flex gap-1 px-5 pb-1" aria-hidden="true">
         <span v-for="s in store.slots" :key="s.id" class="h-2 flex-1 rounded-full overflow-hidden" :class="s.id === store.slot.id ? 'bg-white/45' : 'bg-white/20'">
           <span class="block h-full origin-left bg-white transition-transform duration-150" :style="{ transform: `scaleX(${share(s.id, s.sets)})` }" />
         </span>
       </div>
     </header>
 
-    <main ref="main" class="flex-1 overflow-y-auto overscroll-contain">
+    <p v-if="held && store.run" role="alert" class="bg-(--rest) text-(--rest-text) px-5 py-3 font-medium text-center">{{ $t('circuit.held') }}</p>
+    <CircuitView v-if="store.timed" />
+    <main v-if="!store.timed" ref="main" class="flex-1 overflow-y-auto overscroll-contain">
       <div class="tone-cover text-white rounded-b-3xl">
         <div class="mx-auto max-w-xl px-5 pt-3 pb-5">
           <h1 class="text-[1.75rem] leading-tight font-bold tracking-tight">{{ store.exercise.name }}</h1>
@@ -133,7 +144,11 @@ async function finish() {
         >
           <template #ask><EffortPicker v-if="asked" :label="$t('effort.ask')" @pick="store.rate(asked.set, $event)" /></template>
         </SetTable>
-        <div v-if="store.mayAdd && !store.editing && (store.slot.sets < 20 || store.spare)" class="flex">
+        <div v-if="store.slot.test" class="mx-2 mt-2 mb-1">
+          <p class="text-toned text-pretty">{{ $t(store.openIndex === undefined ? 'test.done' : store.atLimit ? 'test.limit' : store.attempts ? 'test.next' : 'test.how', { n: store.slot.test }, store.slot.test) }}</p>
+          <UButton v-if="store.attempts && store.openIndex !== undefined" class="mt-2" size="xl" block :variant="store.atLimit ? 'solid' : 'soft'" :label="$t('test.end')" @click="store.endTest" />
+        </div>
+        <div v-if="store.mayAdd && !store.block?.timer && !store.editing && (store.slot.sets < 20 || store.spare)" class="flex">
           <button v-if="store.slot.sets < 20" type="button" class="flex-1 flex items-center gap-2 min-h-12 pl-3.5 rounded-2xl text-left font-medium text-(--selected-text) active:bg-muted" @click="store.changeSets(1)"><UIcon name="i-lucide-plus" class="size-5" />{{ $t('free.addSet') }}</button>
           <button v-if="store.spare" type="button" class="min-h-12 px-4 rounded-2xl font-medium text-toned active:bg-muted" @click="store.changeSets(-1)">{{ $t('free.removeSet') }}</button>
         </div>
@@ -151,7 +166,7 @@ async function finish() {
       </div>
     </main>
 
-    <footer class="bg-elevated border-t border-default">
+    <footer v-if="!store.timed" class="bg-elevated border-t border-default">
       <RestBar v-if="store.session.timer && !store.editing" :timer="store.session.timer" :warning="warning" @adjust="store.adjustRest" @skip="store.skipRest" />
       <div class="mx-auto max-w-xl px-5 pt-3 pb-[max(1rem,var(--inset-bottom))]">
         <div v-if="store.editing" class="mb-2 flex items-center justify-between">

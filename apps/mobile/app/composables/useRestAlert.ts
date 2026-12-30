@@ -2,6 +2,7 @@ import { Capacitor } from '@capacitor/core'
 import { LocalNotifications } from '@capacitor/local-notifications'
 
 const ID = 1
+const PHASES = Array.from({ length: 40 }, (_, i) => 100 + i)
 const CHANNEL = 'rest'
 export type AlertPermission = 'unsupported' | 'unknown' | 'granted' | 'inexact' | 'denied'
 
@@ -57,5 +58,23 @@ export function useRestAlert() {
     })
   }
 
-  return { permission, refresh, request, schedule, cancel }
+  /** Cambi di un blocco a tempo. Il sistema accetta poche decine di avvisi alla volta: i successivi si aggiungono strada facendo. */
+  async function schedulePhases(list: { at: number, title: string }[]) {
+    if (!native) return
+    await cancelPhases()
+    const state = await refresh()
+    const next = list.filter(x => x.at > Date.now()).slice(0, PHASES.length)
+    if ((state !== 'granted' && state !== 'inexact') || !next.length) return
+    if (Capacitor.getPlatform() === 'android') await LocalNotifications.createChannel({ id: CHANNEL, name: $i18n.t('alert.channel'), importance: 4, visibility: 1, vibration: true })
+    await LocalNotifications.schedule({
+      notifications: next.map((x, i) => ({ id: PHASES[i]!, channelId: CHANNEL, title: x.title, body: $i18n.t('circuit.alert'), isExactNotification: state === 'granted', schedule: { at: new Date(x.at), allowWhileIdle: true } })),
+    })
+  }
+  async function cancelPhases() {
+    if (!native) return
+    await LocalNotifications.cancel({ notifications: PHASES.map(id => ({ id })) })
+    await LocalNotifications.removeDeliveredNotificationsById({ ids: PHASES })
+  }
+
+  return { schedulePhases, cancelPhases, permission, refresh, request, schedule, cancel }
 }

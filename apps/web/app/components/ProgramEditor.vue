@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import {
-  addDay, addSlot, bestSet, daySlots, duplicateDay, duplicateWeek, emptyLoads, estimateMinutes, fillLoads, formatClock, formatEffort, formatTarget, groupSlots, hasEquipment, lightenWeek, limitFor, insertBlocks, moveDay, moveSlots, nudgeSlots,
-  parseDecimal, parseEffort, parseQuickAdd, parseRest, parseTarget, pickBlocks, raiseLoads, removeDay, removeSlots, removeWeek, ruleAll, slugify, ungroupSlots, updateDay, updateRest, updateSlots, weekCount,
+  addDay, addSlot, bestEstimate, bestSet, daySlots, duplicateDay, duplicateWeek, emptyLoads, estimateMinutes, fillLoads, formatClock, formatEffort, formatTarget, groupSlots, hasEquipment, lightenWeek, limitFor, insertBlocks, missingMaxes, moveDay, moveSlots, nudgeSlots,
+  parseEffort, parseLoad, parseQuickAdd, percentLoad, setCircuit, parseRest, parseTarget, pickBlocks, raiseLoads, removeDay, removeSlots, removeWeek, ruleAll, slugify, ungroupSlots, updateDay, updateRest, updateSlots, weekCount,
 } from '@buildup/shared'
 import { useElementSize } from '@vueuse/core'
-import type { Block, Day, Days, Slot, SlotPatch } from '@buildup/shared'
+import type { Block, Circuit, Day, Days, Slot, SlotPatch } from '@buildup/shared'
 import type { SavedBlock } from './BlockPicker.vue'
 
 const props = defineProps<{ program: ProgramData }>()
@@ -85,11 +85,11 @@ const effortUnit = useState<'rir' | 'rpe'>('effort-unit', () => days.value.flatM
 const cells = {
   // Nella cella delle serie si può scrivere tutto insieme: "4x8-10 80".
   sets: (s: Slot) => (v: string) => { const all = parseQuickAdd(`x ${v.trim()}`).patch; if (all.target) return patch(s.id, all); const n = Number(v.trim()); return /^\d+$/.test(v.trim()) && n >= 1 && n <= 20 && patch(s.id, { sets: n }) },
-  reps: (s: Slot) => (v: string) => { const target = parseTarget(v); return !!target && patch(s.id, { target }) },
+  reps: (s: Slot) => (v: string) => { const target = parseTarget(v); return !!target && !(s.test && ![1, 3, 5].includes(target.max)) && patch(s.id, s.test ? { target: { min: target.max, max: target.max }, test: target.max as 1 | 3 | 5 } : { target }) },
   load: (s: Slot) => (v: string) => {
-    if (!v.trim()) return patch(s.id, { load: undefined })
-    const parsed = parseDecimal(v)
-    return parsed.ok && patch(s.id, { load: parsed.value })
+    const parsed = parseLoad(v)
+    // Un carico scritto a mano chiude il test: i tentativi li propone l'app.
+    return !!parsed && patch(s.id, { ...parsed, ...(v.trim() ? { test: undefined } : {}), ...(parsed.percent ? { progression: undefined } : {}) })
   },
   effort: (s: Slot) => (v: string) => {
     if (!v.trim()) return patch(s.id, { rir: undefined, rpe: undefined })
@@ -156,7 +156,32 @@ const usedIn = computed(() => new Set(days.value.find(d => d.id === targetDay.va
 /* Carichi: l'ultimo usato dal cliente è un suggerimento, e un tocco li compila tutti. */
 const lastLoad = (exerciseId: string) => { const last = props.program.last[exerciseId]; return last && byId.value.get(exerciseId)?.loaded !== false ? bestSet(last.sets)?.weightKg ?? undefined : undefined }
 const fillable = computed(() => emptyLoads(days.value, week.value, lastLoad).length)
-const hasLoads = computed(() => shown.value.flatMap(daySlots).some(s => s.load !== undefined))
+const hasLoads = computed(() => shown.value.flatMap(daySlots).some(s => s.load !== undefined || s.percent !== undefined))
+
+/* Percentuali: i chili si leggono sotto la cella, calcolati sul massimale del cliente. */
+const describeCircuit = useCircuit()
+const maxes = ref(props.program.maxes)
+const share = (v: number) => `${new Intl.NumberFormat(language.value, { maximumFractionDigits: 1 }).format(v)}%`
+const loadText = (s: Slot) => s.test ? t('max.testShort') : s.percent !== undefined ? share(s.percent) : s.load ? decimal(s.load) : ''
+const percentKg = (s: Slot) => {
+  const max = maxes.value[s.exerciseId]
+  return s.percent !== undefined && max ? `${decimal(percentLoad(s.percent, max, byId.value.get(s.exerciseId)?.step ?? '2.5'))} kg` : undefined
+}
+const unknownMaxes = computed(() => props.program.clientId ? missingMaxes(days.value, id => maxes.value[id]) : [])
+const maxRow = (id: string) => {
+  const last = props.program.last[id]
+  const estimate = last && bestEstimate(last.sets.map(s => ({ ...s })))
+  return { id, name: nameOf(id), value: maxes.value[id], estimate: estimate === undefined ? undefined : String(estimate) }
+}
+const maxRows = ref<ReturnType<typeof maxRow>[]>([])
+const writingMax = ref(false)
+function writeMax(ids: string[]) { maxRows.value = ids.map(maxRow); writingMax.value = true }
+const scheming = ref(false)
+function planned(next: Days, n: number) {
+  change(next)
+  toast.add({ title: t('scheme.done', { n }, n), icon: 'i-lucide-circle-check' })
+}
+const setTimer = (blockId: string, timer: Circuit | undefined, rounds: number) => change(setCircuit(days.value, blockId, timer, rounds, id => byId.value.get(id)?.measure === 'seconds'))
 
 /** Sforzo, tempo e note restano nascosti finché non servono. Se la scheda li usa, si vedono sempre. */
 const wantsMore = ref(false)
@@ -265,7 +290,7 @@ function onWindowKey(e: KeyboardEvent) {
 
 /* Copia e incolla usano gli appunti del sistema: funzionano anche tra schede diverse. */
 const CLIPBOARD = 'buildup-clipboard'
-const plainText = (blocks: Block[]) => blocks.flatMap(b => b.slots).map(s => `${byId.value.get(s.exerciseId)?.name ?? ''} ${s.sets}x${formatTarget(s.target)}${s.load ? ` ${s.load} kg` : ''}`).join('\n')
+const plainText = (blocks: Block[]) => blocks.flatMap(b => b.slots).map(s => `${byId.value.get(s.exerciseId)?.name ?? ''} ${s.sets}x${formatTarget(s.target)}${s.percent ? ` ${s.percent}%` : s.load ? ` ${s.load} kg` : ''}`).join('\n')
 function onCopy(e: ClipboardEvent, cut = false) {
   if (!selected.value.size || document.querySelector('[role="dialog"]')) return
   const ids = selection()
@@ -334,6 +359,7 @@ const dayMenu = (day: Day) => [[
   { label: t('action.moveDown'), icon: 'i-lucide-arrow-down', disabled: shown.value.at(-1)?.id === day.id, onSelect: () => change(moveDay(days.value, day.id, 1)) },
 ], [{ label: t('editor.removeDay'), icon: 'i-lucide-trash-2', color: 'error' as const, onSelect: () => change(removeDay(days.value, day.id)) }]]
 const weekMenu = computed(() => [[
+  { label: t('scheme.menu', { n: week.value }), icon: 'i-lucide-chart-no-axes-column-increasing', disabled: !shown.value.some(d => d.blocks.length), onSelect: () => { scheming.value = true } },
   { label: t('editor.duplicateWeek', { n: week.value }), icon: 'i-lucide-copy-plus', disabled: !shown.value.length || weeks.value >= 52, onSelect: () => { change(duplicateWeek(days.value, week.value)); week.value++ } },
   { label: t('editor.raiseWeek', { n: week.value }), icon: 'i-lucide-trending-up', disabled: !hasLoads.value || weeks.value >= 52, onSelect: () => { change(raiseLoads(duplicateWeek(days.value, week.value), week.value + 1, id => byId.value.get(id)?.step)); week.value++ } },
   { label: t('editor.lightWeek', { n: week.value }), icon: 'i-lucide-feather', disabled: !shown.value.length || weeks.value >= 52, onSelect: () => { change(lightenWeek(duplicateWeek(days.value, week.value), week.value + 1, id => byId.value.get(id)?.step)); week.value++ } },
@@ -467,6 +493,7 @@ const shortcuts = computed(() => ([
           <label v-if="program.clientId" class="flex items-center gap-2 text-sm text-muted">{{ t('editor.endsOn') }}
             <input type="date" :value="state.endsOn ?? ''" class="h-9 px-2 rounded-md bg-transparent text-highlighted hover:bg-muted" @change="editor.commit({ endsOn: ($event.target as HTMLInputElement).value || null })">
           </label>
+          <UButton v-if="unknownMaxes.length" size="sm" variant="soft" icon="i-lucide-weight" @click="writeMax(unknownMaxes)">{{ t('max.askMissing', { n: unknownMaxes.length }, unknownMaxes.length) }}</UButton>
           <UButton v-if="fillable" size="sm" variant="soft" icon="i-lucide-wand-sparkles" @click="change(fillLoads(days, week, lastLoad))">{{ t('editor.fillLoads', { n: fillable }, fillable) }}</UButton>
           <label class="flex items-center gap-2 text-sm text-toned sm:ml-auto"><USwitch :model-value="more" :disabled="usesMore" @update:model-value="wantsMore = $event" />{{ t('editor.more') }}</label>
           <div v-if="more" role="group" :aria-label="t('editor.effort')" class="flex items-center text-sm">
@@ -489,11 +516,12 @@ const shortcuts = computed(() => ([
           </div>
 
           <div
-            v-for="(block, bi) in day.blocks" :key="block.id" class="relative border-b border-default" :class="{ 'bg-(--selected)/45 rounded-lg my-1 border-transparent': block.slots.length > 1 }"
+            v-for="(block, bi) in day.blocks" :key="block.id" class="relative border-b border-default" :class="{ 'bg-(--selected)/45 rounded-lg my-1 border-transparent': block.slots.length > 1 || block.timer }"
             @dragover="onDragOver($event, day, bi)" @drop.prevent="onDrop"
           >
             <span v-if="drop?.dayId === day.id && drop.before === block.id" class="absolute inset-x-0 -top-0.5 h-1 rounded-full bg-(--ui-primary) z-10" />
-            <p v-if="block.slots.length > 1" class="px-3 pt-1.5 text-xs font-semibold text-(--selected-text)">{{ t(block.slots.length > 2 ? 'editor.circuit' : 'editor.superset') }}</p>
+            <p v-if="block.timer" class="num flex items-center gap-1.5 px-3 pt-1.5 text-sm font-semibold text-(--selected-text)"><UIcon name="i-lucide-timer" class="size-4 shrink-0" />{{ describeCircuit(block) }}</p>
+            <p v-else-if="block.slots.length > 1" class="px-3 pt-1.5 text-xs font-semibold text-(--selected-text)">{{ t(block.slots.length > 2 ? 'editor.circuit' : 'editor.superset') }}</p>
             <div
               v-for="(slot, si) in block.slots" :key="slot.id" class="group/row grid gap-x-1 px-1 py-1 items-start rounded-lg"
               :class="[base, cols, selected.has(slot.id) ? 'bg-(--selected)' : activeId === slot.id ? 'bg-(--ui-bg-muted)/60' : '', { 'opacity-40': dragging.includes(slot.id) }]"
@@ -512,6 +540,7 @@ const shortcuts = computed(() => ([
                   <span class="block font-semibold text-highlighted leading-snug">{{ byId.get(slot.exerciseId)?.name ?? t('editor.unknown') }}</span>
                   <span class="flex flex-wrap gap-x-3 text-[0.8125rem] leading-snug"><span v-if="lastText(slot.exerciseId)" class="num text-muted">{{ lastText(slot.exerciseId) }}</span>
                     <span v-if="slot.technique" class="num flex items-start gap-1 font-medium text-(--selected-text)"><UIcon name="i-lucide-zap" class="mt-0.5 size-3.5 shrink-0" />{{ describeTechnique(slot.technique) }}</span>
+                    <span v-if="slot.percent !== undefined && unknownMaxes.includes(slot.exerciseId)" class="flex items-start gap-1 font-medium text-highlighted"><UIcon name="i-lucide-triangle-alert" class="mt-0.5 size-3.5 shrink-0" />{{ t('max.missing') }}</span>
                     <span v-if="flag(byId.get(slot.exerciseId))" class="flex items-start gap-1 font-medium text-highlighted"><UIcon name="i-lucide-triangle-alert" class="mt-0.5 size-3.5 shrink-0" />{{ flag(byId.get(slot.exerciseId)) }}</span></span>
                 </button>
               </div>
@@ -519,10 +548,10 @@ const shortcuts = computed(() => ([
 
               <EditCell :class="['col-start-2', more ? '@min-[54rem]:col-start-auto' : '@min-[40rem]:col-start-auto']" :wide="!more" :row="slot.id" col="sets" :label="t('editor.sets')" :value="String(slot.sets)" :commit="cells.sets(slot)" :invalid="t('invalid.sets')" align="center" numeric @problem="setProblem" />
               <EditCell :wide="!more" :row="slot.id" col="reps" :label="t(byId.get(slot.exerciseId)?.measure === 'seconds' ? 'editor.seconds' : 'editor.reps')" :value="formatTarget(slot.target)" :commit="cells.reps(slot)" :invalid="t('invalid.reps')" align="center" @problem="setProblem" />
-              <EditCell v-if="byId.get(slot.exerciseId)?.loaded !== false" :wide="!more" :row="slot.id" col="load" :label="t('editor.load')" :value="slot.load ? decimal(slot.load) : ''" :commit="cells.load(slot)" :invalid="t('invalid.load')" :placeholder="lastLoad(slot.exerciseId) ? decimal(lastLoad(slot.exerciseId)!) : 'kg'" align="center" numeric @problem="setProblem" />
+              <EditCell v-if="byId.get(slot.exerciseId)?.loaded !== false" :wide="!more" :row="slot.id" col="load" :label="t('editor.load')" :value="loadText(slot)" :hint="percentKg(slot)" :commit="cells.load(slot)" :invalid="t('invalid.load')" :placeholder="lastLoad(slot.exerciseId) ? decimal(lastLoad(slot.exerciseId)!) : 'kg'" align="center" numeric @problem="setProblem" />
               <span v-else class="h-9 self-end px-2 flex items-center text-sm text-muted" :class="more ? '@min-[54rem]:self-start @min-[54rem]:justify-center' : '@min-[40rem]:self-start justify-center'">{{ t('editor.body') }}</span>
               <EditCell v-if="more" class="col-start-2 @min-[34rem]:col-start-auto" :row="slot.id" col="effort" :label="t('editor.effort')" :value="formatEffort(slot, language)" :commit="cells.effort(slot)" :invalid="t(`invalid.${effortUnit}`)" :placeholder="effortUnit.toUpperCase()" align="center" @problem="setProblem" />
-              <EditCell v-if="si === block.slots.length - 1" :wide="!more" :row="slot.id" col="rest" :label="t('editor.rest')" :value="formatClock(block.restSeconds)" :commit="cells.rest(slot)" :invalid="t('invalid.rest')" align="center" @problem="setProblem" />
+              <EditCell v-if="si === block.slots.length - 1 && !block.timer" :wide="!more" :row="slot.id" col="rest" :label="t('editor.rest')" :value="formatClock(block.restSeconds)" :commit="cells.rest(slot)" :invalid="t('invalid.rest')" align="center" @problem="setProblem" />
               <span v-else class="h-9 self-end @min-[54rem]:self-start px-2 flex items-center @min-[54rem]:justify-center text-dimmed" :title="t('editor.noRest')">–</span>
               <EditCell v-if="more" :row="slot.id" col="tempo" :label="t('editor.tempo')" :value="slot.tempo ?? ''" :commit="cells.tempo(slot)" :invalid="t('invalid.tempo')" placeholder="3-1-1" align="center" @problem="setProblem" />
               <EditCell v-if="more" class="col-start-2 col-span-3 @min-[34rem]:col-span-6 @min-[34rem]:col-start-2 @min-[54rem]:!block @min-[54rem]:col-start-auto @min-[54rem]:col-span-1" :class="{ hidden: !slot.note && activeId !== slot.id }" :row="slot.id" col="note" :label="t('editor.note')" :value="slot.note ?? ''" :commit="cells.note(slot)" :invalid="t('invalid.note')" @problem="setProblem" />
@@ -546,7 +575,7 @@ const shortcuts = computed(() => ([
           </div>
           <ExercisePicker v-if="side === 'library'" v-model:day="targetDay" class="flex-1 min-h-0" :exercises="exercises" :days="shown" :used="usedIn" :flag="flag" :owned="owned" @pick="addFromLibrary" />
           <BlockPicker v-else-if="side === 'blocks'" v-model:day="targetDay" class="flex-1 min-h-0" :saved="savedBlocks" :days="shown" :name="nameOf" @pick="addSaved" @remove="removeBlock" />
-          <EditorPanel v-else :flag="flag" class="flex-1 min-h-0 overflow-y-auto px-1" :slot-data="active" :exercises="exercises" :by-id="byId" :last="active && program.last[active.exerciseId]" :has-client="!!program.clientId" :days="shown" @patch="p => active && patch(active.id, p)" @rule-all="when => change(ruleAll(days, when, x => { const e = byId.get(x); return e?.loaded ? e.step : undefined }))" />
+          <EditorPanel v-else :flag="flag" class="flex-1 min-h-0 overflow-y-auto px-1" :slot-data="active" :exercises="exercises" :by-id="byId" :last="active && program.last[active.exerciseId]" :has-client="!!program.clientId" :days="shown" :goals="state.volume" :max="active && maxes[active.exerciseId]" @timer="setTimer" @goals="volume => editor.commit({ volume })" @max="active && writeMax([active.exerciseId])" @patch="p => active && patch(active.id, p)" @rule-all="when => change(ruleAll(days, when, x => { const e = byId.get(x); return e?.loaded ? e.step : undefined }))" />
         </div>
       </aside>
     </div>
@@ -571,7 +600,7 @@ const shortcuts = computed(() => ([
       </template>
     </USlideover>
     <USlideover v-model:open="panel" side="right" :title="t('editor.details')">
-      <template #body><EditorPanel :flag="flag" :slot-data="active" :exercises="exercises" :by-id="byId" :last="active && program.last[active.exerciseId]" :has-client="!!program.clientId" :days="shown" @patch="p => active && patch(active.id, p)" @rule-all="when => change(ruleAll(days, when, x => { const e = byId.get(x); return e?.loaded ? e.step : undefined }))" /></template>
+      <template #body><EditorPanel :flag="flag" :slot-data="active" :exercises="exercises" :by-id="byId" :last="active && program.last[active.exerciseId]" :has-client="!!program.clientId" :days="shown" :goals="state.volume" :max="active && maxes[active.exerciseId]" @timer="setTimer" @goals="volume => editor.commit({ volume })" @max="active && writeMax([active.exerciseId])" @patch="p => active && patch(active.id, p)" @rule-all="when => change(ruleAll(days, when, x => { const e = byId.get(x); return e?.loaded ? e.step : undefined }))" /></template>
     </USlideover>
     <UModal v-model:open="help" :title="t('editor.shortcuts')" :description="t('editor.shortcutsText')">
       <template #body><dl class="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2"><template v-for="s in shortcuts" :key="s.keys"><dt><kbd class="num font-sans font-semibold text-highlighted">{{ s.keys }}</kbd></dt><dd>{{ s.text }}</dd></template></dl></template>
@@ -580,6 +609,8 @@ const shortcuts = computed(() => ([
       <template #body><form id="save-block" @submit.prevent="saveBlock"><UFormField :label="t('blocks.name')"><UInput v-model="blockName" required maxlength="80" autofocus class="w-full" :placeholder="t('blocks.nameHint')" /></UFormField></form></template>
       <template #footer><UButton variant="ghost" color="neutral" @click="naming = false">{{ t('action.cancel') }}</UButton><UButton type="submit" form="save-block">{{ t('action.save') }}</UButton></template>
     </UModal>
+    <SchemeDialog v-model:open="scheming" :days="days" :week="week" :by-id="byId" @done="planned" />
+    <MaxDialog v-if="program.clientId" v-model:open="writingMax" :client-id="program.clientId" :client-name="program.clientName ?? ''" :rows="maxRows" :exercises="exercises" @saved="m => { maxes = { ...maxes, ...m } }" />
     <ApplyDialog v-if="applying" v-model:open="applying" :source="{ id: program.id, name: state.name }" />
     <NewProgramDialog v-if="assigning" v-model:open="assigning" :source="{ id: program.id, name: state.name }" />
   </div>

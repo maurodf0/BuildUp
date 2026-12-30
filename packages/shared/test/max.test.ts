@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { applyScheme, circuitAt, circuitPhases, circuitSets, estimateMinutes, higherEstimate, mergeTemplate, missingMaxes, parseLoad, parseQuickAdd, percentLoad, programDraftSchema, proposeLoads, resolveLoads, SCHEMES, suggestAttempt, suggestSet, testPatch, testResults, volumeAgainst, withCircuit } from '../src/index.ts'
+import { applyScheme, circuitAt, circuitPhases, circuitSets, estimateMinutes, higherEstimate, mergeTemplate, missingMaxes, parseLoad, parseQuickAdd, percentLoad, programDraftSchema, proposeLoads, resolveLoads, SCHEMES, suggestAttempt, suggestSet, testPatch, testResults, volumeAgainst, withCircuit, withSets } from '../src/index.ts'
 import type { Block, Day, LoggedSet, Slot } from '../src/index.ts'
 
 const slot = (id: string, exerciseId: string, over: Partial<Slot> = {}): Slot => ({ id, exerciseId, sets: 3, target: { min: 5, max: 5 }, alternatives: [], ...over })
@@ -133,4 +133,15 @@ describe('blocchi a tempo', () => {
     expect(withCircuit(b, undefined, 1, timed)).toMatchObject({ restSeconds: 90 })
     expect(withCircuit(b, undefined, 1, timed)).not.toHaveProperty('timer')
   })
+})
+
+describe('serie di test e blocchi a tempo', () => {
+  const day = (block: object) => ({ day: { id: 'd', name: 'A', week: 1, estimatedMinutes: 1, blocks: [{ id: 'b', restSeconds: 0, ...block }] }, exercises: [] }) as never
+  const s = (over = {}) => ({ id: 's', exerciseId: 'x', sets: 3, target: { min: 5, max: 5 }, alternatives: [], ...over })
+  const after = (block: object, sets: number, logged: number) => { const { sets: n, planned } = withSets(day(block), 's', sets, logged).day.blocks[0]!.slots[0]!; return [n, planned] }
+  it('un test finisce dove ci si ferma, senza serie mancanti', () => expect(after({ slots: [s({ test: 1 })] }, 2, 2)).toEqual([2, undefined]))
+  it('una serie normale non scende sotto quelle previste', () => expect(after({ slots: [s()] }, 1, 1)).toEqual([3, 3]))
+  it('un intervallo interrotto ricorda i giri previsti', () => expect(after({ timer: { kind: 'interval', work: 40, rest: 20 }, slots: [s()] }, 1, 1)).toEqual([1, 3]))
+  it('un amrap conta i giri, senza un numero dovuto', () => expect(after({ timer: { kind: 'amrap', seconds: 300 }, slots: [s({ sets: 1 })] }, 5, 5)).toEqual([5, undefined]))
+  it('mai sotto le serie già registrate', () => expect(after({ slots: [s({ test: 3 })] }, 1, 3)).toEqual([3, undefined]))
 })

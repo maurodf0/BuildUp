@@ -1,15 +1,16 @@
 <script setup lang="ts">
-import { parseDecimal, setsByMuscle, TECHNIQUES, techniqueSchema } from '@buildup/shared'
-import type { Days, Progression, Slot, SlotPatch, Technique } from '@buildup/shared'
+import { parseDecimal, setsByMuscle, TECHNIQUES, techniqueSchema, TEST_REPS, testPatch } from '@buildup/shared'
+import type { Circuit, Days, Progression, Slot, SlotPatch, Technique, VolumeGoals as Goals } from '@buildup/shared'
 
 /** Accanto alla scheda: tutto sull'esercizio attivo, e il volume della settimana. */
-const props = defineProps<{ slotData?: Slot, exercises: LibraryExercise[], byId: Map<string, LibraryExercise>, last?: LastResult, hasClient: boolean, days: Days, flag?: (e: LibraryExercise) => string | undefined }>()
-const emit = defineEmits<{ patch: [patch: SlotPatch], ruleAll: [when: Progression['when'] | undefined] }>()
+const props = defineProps<{ slotData?: Slot, exercises: LibraryExercise[], byId: Map<string, LibraryExercise>, last?: LastResult, hasClient: boolean, days: Days, goals?: Goals, max?: string, flag?: (e: LibraryExercise) => string | undefined }>()
+const emit = defineEmits<{ patch: [patch: SlotPatch], ruleAll: [when: Progression['when'] | undefined], timer: [blockId: string, timer: Circuit | undefined, rounds: number], goals: [goals: Goals | undefined], max: [] }>()
 const { t } = useI18n()
 const { relative, set, decimal } = useWhen()
 const exercise = computed(() => props.slotData && props.byId.get(props.slotData.exerciseId))
 const volume = computed(() => setsByMuscle(props.days, id => props.byId.get(id)?.muscle))
-const top = computed(() => volume.value[0]?.[1] ?? 1)
+const block = computed(() => props.days.flatMap(d => d.blocks).find(b => b.slots.some(s => s.id === props.slotData?.id)))
+const setTest = (v: string) => emit('patch', v === 'off' ? { test: undefined } : testPatch(Number(v) as typeof TEST_REPS[number]))
 const adding = ref(false)
 const rule = computed(() => props.slotData?.progression)
 const setRule = (when: string) => emit('patch', { progression: when === 'off' ? undefined : { step: rule.value?.step ?? exercise.value?.step ?? '2.5', when: when as Progression['when'] } })
@@ -37,6 +38,14 @@ watch(() => props.slotData?.id, () => { adding.value = false })
         <p v-else class="mt-1 text-toned">{{ t('editor.neverDone') }}</p>
       </template>
       <div v-if="exercise.loaded" class="mt-6">
+        <h3 class="font-medium text-highlighted">{{ t('max.one') }}</h3>
+        <p v-if="hasClient" class="num flex items-center justify-between gap-2"><span>{{ max ? `${decimal(max)} kg` : t('max.unknown') }}</span><UButton size="sm" variant="ghost" class="-mr-2" @click="emit('max')">{{ t(max ? 'max.edit' : 'max.write') }}</UButton></p>
+        <p v-else class="text-sm text-muted text-pretty">{{ t('max.template') }}</p>
+        <USelect v-if="!block?.timer" :model-value="String(slotData.test ?? 'off')" :items="['off', ...TEST_REPS].map(v => ({ value: String(v), label: v === 'off' ? t('max.noTest') : t('max.testOn', { n: v }, Number(v)) }))" :aria-label="t('max.test')" class="mt-2 w-full" @update:model-value="v => setTest(String(v))" />
+        <p v-if="slotData.test" class="mt-1 text-sm text-muted text-pretty">{{ t('max.testText') }}</p>
+      </div>
+      <BlockTimer v-if="block && !slotData.test" class="mt-6" :block="block" @change="(timer, rounds) => emit('timer', block!.id, timer, rounds)" />
+      <div v-if="exercise.loaded && !block?.timer && !slotData.test && slotData.percent === undefined" class="mt-6">
         <h3 class="font-medium text-highlighted">{{ t('editor.rule.title') }}</h3>
         <p class="text-sm text-muted text-pretty">{{ t('editor.rule.text') }}</p>
         <div class="mt-2 grid gap-2">
@@ -45,7 +54,7 @@ watch(() => props.slotData?.id, () => { adding.value = false })
         </div>
         <UButton size="sm" variant="ghost" class="mt-1 -ml-2" @click="emit('ruleAll', rule?.when)">{{ t(rule ? 'editor.rule.all' : 'editor.rule.none') }}</UButton>
       </div>
-      <div class="mt-6">
+      <div v-if="!block?.timer && !slotData.test" class="mt-6">
         <h3 class="font-medium text-highlighted">{{ t('technique.title') }}</h3>
         <div class="mt-2 grid grid-cols-2 gap-2">
           <USelect :model-value="technique?.kind ?? 'off'" :items="['off', ...TECHNIQUES].map(v => ({ value: v, label: t(`technique.kind.${v}`) }))" :aria-label="t('technique.title')" class="col-span-2 w-full" @update:model-value="v => setKind(String(v))" />
@@ -72,15 +81,6 @@ watch(() => props.slotData?.id, () => { adding.value = false })
       <UButton v-else variant="ghost" size="sm" icon="i-lucide-plus" class="-ml-2" @click="adding = true">{{ t('editor.addAlternative') }}</UButton>
     </section>
     <p v-else class="text-muted text-pretty">{{ t('editor.pickRow') }}</p>
-    <section v-if="volume.length">
-      <h2 class="font-semibold text-highlighted mb-2">{{ t('editor.volume') }}</h2>
-      <dl class="space-y-1.5">
-        <div v-for="[muscle, sets] in volume" :key="muscle" class="grid grid-cols-[6.5rem_1fr_1.75rem] items-center gap-2 text-sm">
-          <dt class="text-toned first-letter:uppercase truncate">{{ muscle }}</dt>
-          <dd aria-hidden="true"><span class="block h-2 rounded-full bg-(--ui-primary)" :style="{ width: `${sets / top * 100}%` }" /></dd>
-          <dd class="num font-medium text-highlighted text-right">{{ sets }}</dd>
-        </div>
-      </dl>
-    </section>
+    <VolumeGoals :volume="volume" :goals="goals" @change="g => emit('goals', g)" />
   </div>
 </template>

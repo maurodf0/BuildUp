@@ -47,7 +47,8 @@
     "rir": "RIR {n}",
     "tempo": "tempo {tempo}",
     "rest": "recupero {time}",
-    "rpe": "RPE {n}"
+    "rpe": "RPE {n}",
+    "percent": "{n}% del massimale"
   },
   "sets": {
     "caption": "Serie di {name}",
@@ -807,5 +808,64 @@
     "published": "È visibile sulla pagina di {coach}.",
     "needConsent": "Per inviarla serve il tuo consenso.",
     "needText": "Scrivi almeno qualche parola."
+  },
+  "max": {
+    "title": "I tuoi massimali",
+    "text": "I carichi in percentuale della scheda partono da qui.",
+    "before": "prima {kg} kg"
+  },
+  "test": {
+    "short": "Test",
+    "title": "Risultato del test",
+    "wait": "Il coach lo controlla e aggiorna i carichi della scheda.",
+    "how": "Sali a ogni tentativo, sempre con {n} ripetizione pulita. | Sali a ogni tentativo, sempre con {n} ripetizioni pulite.",
+    "next": "Se ne avevi ancora, prova il carico proposto. Altrimenti chiudi il test.",
+    "limit": "Sei arrivato al limite: puoi chiudere il test.",
+    "done": "Test concluso.",
+    "end": "Chiudi il test"
+  },
+  "circuit": {
+    "told": {
+      "interval": "Intervalli, {n} giro: {work} di lavoro, {rest} di pausa | Intervalli, {n} giri: {work} di lavoro, {rest} di pausa",
+      "emom": "EMOM, {n} giro: si riparte ogni {every} | EMOM, {n} giri: si riparte ogni {every}",
+      "amrap": "AMRAP: più giri possibile in {time}"
+    },
+    "kind": {
+      "interval": "Intervalli",
+      "emom": "EMOM",
+      "amrap": "AMRAP"
+    },
+    "how": {
+      "interval": "Il timer ti dice quando partire e quando fermarti.",
+      "emom": "A ogni segnale parte l'esercizio. Il tempo che avanza è recupero.",
+      "amrap": "Completa tutti gli esercizi in ordine, poi ricomincia. Tocca il pulsante a ogni giro finito."
+    },
+    "start": "Inizia",
+    "skip": "Più tardi",
+    "ready": "Preparati",
+    "go": "Via",
+    "pause": "Pausa",
+    "paused": "In pausa",
+    "over": "Tempo finito",
+    "overText": "Controlla e registra: potrai correggere ogni serie.",
+    "round": "Giro {n} di {total}",
+    "laps": "Nessun giro | {n} giro | {n} giri",
+    "lapsDone": "Nessun giro completato. | Hai completato {n} giro. | Hai completato {n} giri.",
+    "next": "Poi: {name}",
+    "stop": "Metti in pausa",
+    "resume": "Riprendi",
+    "discard": "Scarta e ricomincia",
+    "register": "Registra {n} serie | Registra {n} serie",
+    "close": "Chiudi | Chiudi con {n} giro | Chiudi con {n} giri",
+    "lap": "Giro {n} finito",
+    "less": "Meno carico, {name}",
+    "more": "Più carico, {name}",
+    "alert": "Torna all'app per vedere il tempo.",
+    "held": "Registra o scarta questo blocco prima di finire.",
+    "short": {
+      "interval": "{n} giro, {work} di lavoro e {rest} di pausa | {n} giri, {work} di lavoro e {rest} di pausa",
+      "emom": "{n} giro, si riparte ogni {every} | {n} giri, si riparte ogni {every}",
+      "amrap": "Più giri possibile in {time}"
+    }
   }
 }

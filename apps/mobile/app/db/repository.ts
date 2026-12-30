@@ -1,5 +1,5 @@
-import { addedBlock, bestSet, compareBest, daySlots, daySnapshotSchema, newId, nextDay, programContentSchema, snapshotDay, syncOperationSchema, withExercise, withoutSlot, withSets } from '@buildup/shared'
-import type { CheckAnswers, Day, DaySnapshot, Exercise, LoggedSet, Pain, ProgramContent, RestTimer, SetExtra, SyncOperation, SyncOutcome, WeekSession } from '@buildup/shared'
+import { addedBlock, bestSet, circuitRunSchema, compareBest, daySlots, daySnapshotSchema, newId, nextDay, programContentSchema, snapshotDay, syncOperationSchema, withExercise, withoutSlot, withSets } from '@buildup/shared'
+import type { CheckAnswers, CircuitRun, Day, DaySnapshot, Exercise, LoggedSet, Pain, ProgramContent, RestTimer, SetExtra, SyncOperation, SyncOutcome, WeekSession } from '@buildup/shared'
 import type { SqlDriver, Statement } from './driver'
 import { extrasOf } from './remote'
 import type { RemoteCheck, RemoteState } from './remote'
@@ -15,6 +15,8 @@ export interface SessionDetail extends SessionSummary {
   drafts: Record<string, Draft>
   slots: Record<string, SlotState>
   timer: RestTimer | null
+  /** Blocco a tempo in corso, o finito e ancora da registrare. */
+  circuit: CircuitRun | null
 }
 export interface PastPerformance { sessionId: string, startedAt: number, sets: LoggedSet[] }
 export interface OwnProgram { versionId: string, programId: string, content: ProgramContent, publishedAt: number }
@@ -70,8 +72,22 @@ const timerStatement = (timer: RestTimer | null): Statement => timer
   : { sql: 'DELETE FROM rest_timer WHERE id = 1' }
 
 /** `apiUrl` si salva solo nelle versioni di prova, senza un indirizzo fissato in compilazione. */
-export type MetaKey = 'mode' | 'user' | 'clientId' | 'apiUrl' | 'remote' | 'syncedAt' | 'healthReadAt' | 'healthScope' | 'intake' | 'daily' | 'pushToken' | 'bar' | 'programDraft' | 'reminder'
+export type MetaKey = 'mode' | 'user' | 'clientId' | 'apiUrl' | 'remote' | 'syncedAt' | 'healthReadAt' | 'healthScope' | 'intake' | 'daily' | 'pushToken' | 'bar' | 'programDraft' | 'reminder' | 'circuit'
 const metaStatement = (key: MetaKey, value: string): Statement => ({ sql: 'INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value', params: [key, value] })
+
+const circuitStatement = (run: CircuitRun | null) => metaStatement('circuit', run ? JSON.stringify(run) : '')
+const insertSet = (sessionId: string, set: Omit<LoggedSet, 'rev'>): Statement[] => {
+  const { id, slotId, exerciseId, setIndex, weightKg, amount, performedAt } = set
+  return [
+    {
+      sql: `INSERT INTO set_log (id, session_id, slot_id, exercise_id, set_index, weight_kg, amount, performed_at, rev)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1)`,
+      params: [id, sessionId, slotId, exerciseId, setIndex, weightKg, amount, performedAt],
+    },
+    enqueue({ kind: 'set.put', opId: newId(), entityId: id, createdAt: performedAt, baseRev: 0, payload: { sessionId, slotId, exerciseId, setIndex, weightKg, amount, performedAt } }),
+    { sql: 'DELETE FROM input_draft WHERE session_id = ? AND slot_id = ? AND set_index = ?', params: [sessionId, slotId, setIndex] },
+  ]
+}
 
 export function createRepository(db: SqlDriver) {
   const openSession = (id: string, programVersionId: string, snapshot: DaySnapshot, now: number): Statement[] => [
@@ -216,6 +232,8 @@ export function createRepository(db: SqlDriver) {
       const drafts = await db.query<{ slot_id: string, set_index: number } & Draft>('SELECT * FROM input_draft WHERE session_id = ?', [id])
       const slots = await db.query<{ slot_id: string, note: string, substitute_id: string | null }>('SELECT * FROM slot_state WHERE session_id = ?', [id])
       const [timer] = await db.query<{ ends_at: number, duration_seconds: number }>('SELECT * FROM rest_timer WHERE session_id = ?', [id])
+      const running = await this.meta('circuit')
+      const run = running ? circuitRunSchema.parse(JSON.parse(running)) : null
       const summary = toSummary(row)
       const places = daySlots(summary.snapshot.day)
       return {
@@ -227,22 +245,36 @@ export function createRepository(db: SqlDriver) {
         drafts: Object.fromEntries(drafts.map(d => [`${d.slot_id}:${d.set_index}`, { weight: d.weight, amount: d.amount }])),
         slots: Object.fromEntries(slots.map(s => [s.slot_id, { note: s.note, substituteId: s.substitute_id }])),
         timer: timer ? { sessionId: id, endsAt: timer.ends_at, durationSeconds: timer.duration_seconds } : null,
+        circuit: run?.sessionId === id && summary.snapshot.day.blocks.some(b => b.id === run.blockId && b.timer) ? run : null,
       }
     },
 
     /** Serie, posizione, timer e coda in una sola transazione. */
     async logSet(sessionId: string, set: Omit<LoggedSet, 'rev'>, next: { slotId: string, timer: RestTimer | null }): Promise<void> {
-      const { id, slotId, exerciseId, setIndex, weightKg, amount, performedAt } = set
       await db.transaction([
-        {
-          sql: `INSERT INTO set_log (id, session_id, slot_id, exercise_id, set_index, weight_kg, amount, performed_at, rev)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1)`,
-          params: [id, sessionId, slotId, exerciseId, setIndex, weightKg, amount, performedAt],
-        },
-        enqueue({ kind: 'set.put', opId: newId(), entityId: id, createdAt: performedAt, baseRev: 0, payload: { sessionId, slotId, exerciseId, setIndex, weightKg, amount, performedAt } }),
-        { sql: 'DELETE FROM input_draft WHERE session_id = ? AND slot_id = ? AND set_index = ?', params: [sessionId, slotId, setIndex] },
+        ...insertSet(sessionId, set),
         { sql: 'UPDATE workout_session SET current_slot_id = ? WHERE id = ?', params: [next.slotId, sessionId] },
         timerStatement(next.timer),
+      ])
+    },
+
+    setCircuit: (run: CircuitRun | null) => db.transaction([circuitStatement(run), timerStatement(null)]),
+    /** Uno o più giri di un blocco a tempo: serie, numero di giri e stato del timer insieme, o niente. */
+    async logRounds(sessionId: string, sets: Omit<LoggedSet, 'rev'>[], counts: Record<string, number>, now: number, next: { slotId: string, run: CircuitRun | null }): Promise<void> {
+      const known = new Set((await setsOf(sessionId)).map(s => `${s.slotId}:${s.setIndex}`))
+      const fresh = sets.filter(s => !known.has(`${s.slotId}:${s.setIndex}`))
+      let snapshot = await snapshotOf(sessionId)
+      const changes: Statement[] = []
+      for (const [slotId, wanted] of Object.entries(counts)) {
+        const before = daySlots(snapshot.day).find(s => s.id === slotId)!.sets
+        snapshot = withSets(snapshot, slotId, wanted, 0)
+        const count = daySlots(snapshot.day).find(s => s.id === slotId)!.sets
+        if (count !== before) changes.push(enqueue({ kind: 'session.sets', opId: newId(), entityId: sessionId, createdAt: now, payload: { slotId, sets: count } }))
+      }
+      await db.transaction([
+        ...fresh.flatMap(s => insertSet(sessionId, s)), saveSnapshot(sessionId, snapshot), ...changes,
+        { sql: 'UPDATE workout_session SET current_slot_id = ? WHERE id = ?', params: [next.slotId, sessionId] },
+        circuitStatement(next.run),
       ])
     },
 
@@ -326,6 +358,7 @@ export function createRepository(db: SqlDriver) {
         { sql: 'UPDATE workout_session SET status = ?, ended_at = ? WHERE id = ?', params: [status, now, sessionId] },
         { sql: 'DELETE FROM input_draft WHERE session_id = ?', params: [sessionId] },
         timerStatement(null),
+        circuitStatement(null),
         enqueue({ kind: 'session.finish', opId: newId(), entityId: sessionId, createdAt: now, payload: { endedAt: now, status } }),
       ])
     },

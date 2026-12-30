@@ -15,6 +15,9 @@ export const CIRCUITS = ['interval', 'emom', 'amrap'] as const
 
 /** Secondi per prepararsi dopo aver toccato Inizia. */
 export const LEAD_IN = 10
+/** Partenza salvata sul telefono. In pausa il tempo si ferma a `pausedAt`; ripartire sposta in avanti l'inizio. */
+export const circuitRunSchema = z.object({ sessionId: z.string(), blockId: z.string(), startedAt: z.number(), pausedAt: z.number().nullable() })
+export type CircuitRun = z.infer<typeof circuitRunSchema>
 export interface CircuitPhase { kind: 'ready' | 'work' | 'rest', /** Vuoto per amrap: si gira su tutti. */ slotId?: string, round: number, /** Secondi dall'inizio. */ from: number, to: number }
 
 export const roundsOf = (block: Block): number => Math.max(...block.slots.map(s => s.sets))

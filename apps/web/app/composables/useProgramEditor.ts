@@ -1,17 +1,19 @@
-import type { Days, Limits, Person } from '@buildup/shared'
+import type { Days, Limits, Person, VolumeGoals } from '@buildup/shared'
 
-export interface EditorState { name: string, endsOn: string | null, days: Days }
+export interface EditorState { name: string, endsOn: string | null, days: Days, volume?: VolumeGoals }
 export interface LastResult { startedAt: number, sets: { weightKg: string | null, amount: number }[] }
 export interface ProgramData {
   id: string
   name: string
   clientId: string | null
   clientName: string | null
-  draft: { name: string, days: Days }
+  draft: { name: string, days: Days, volume?: VolumeGoals }
   draftRev: number
   publishedRev: number | null
   endsOn: string | null
   last: Record<string, LastResult>
+  /** Massimali del cliente, per esercizio. Vuoto nei modelli. */
+  maxes: Record<string, string>
   person: Person | null
   limits: Limits | null
 }
@@ -24,7 +26,7 @@ const canonical = (value: unknown): string => JSON.stringify(value, (_, v: unkno
 
 /** Stato dell'editor: ogni modifica è uno stato intero e immutabile, quindi annullare è sempre esatto. */
 export function useProgramEditor(program: ProgramData) {
-  const state = shallowRef<EditorState>({ name: program.draft.name, endsOn: program.endsOn, days: program.draft.days })
+  const state = shallowRef<EditorState>({ name: program.draft.name, endsOn: program.endsOn, days: program.draft.days, volume: program.draft.volume })
   const past = shallowRef<EditorState[]>([])
   const future = shallowRef<EditorState[]>([])
   const save = ref<SaveState>('saved')
@@ -68,7 +70,7 @@ export function useProgramEditor(program: ProgramData) {
   async function run() {
     for (let failures = 0; saved !== state.value && !closed;) {
       const sending = state.value
-      const draft = { name: sending.name.trim() || program.name, days: sending.days }
+      const draft = { name: sending.name.trim() || program.name, days: sending.days, volume: sending.volume }
       if (!failures) save.value = 'saving'
       try {
         rev.value = (await $fetch<{ rev: number }>(`${path}/draft`, { method: 'PUT', retry: 0, body: { baseRev: rev.value, draft, endsOn: sending.endsOn } })).rev
@@ -80,7 +82,7 @@ export function useProgramEditor(program: ProgramData) {
         if (code === 409) {
           // Forse è il nostro stesso salvataggio, arrivato al server senza che tornasse la risposta.
           const now = await $fetch<ProgramData>(path).catch(() => undefined)
-          if (now && canonical({ d: now.draft.days, n: now.draft.name, e: now.endsOn }) === canonical({ d: draft.days, n: draft.name, e: sending.endsOn })) {
+          if (now && canonical({ d: now.draft.days, v: now.draft.volume, n: now.draft.name, e: now.endsOn }) === canonical({ d: draft.days, v: draft.volume, n: draft.name, e: sending.endsOn })) {
             rev.value = now.draftRev
             saved = sending
             continue

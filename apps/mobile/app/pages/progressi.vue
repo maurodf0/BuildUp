@@ -140,6 +140,11 @@ useTone(() => undefined)
           <h2 class="mt-8 mb-1 text-xl font-semibold text-highlighted">{{ t('progress.records') }}</h2>
           <TrendPicker v-model="chosen" :items="everyRecord ? records : records.slice(0, FEW)" />
           <UButton v-if="records.length > FEW && !everyRecord" class="mt-2" size="xl" block variant="soft" :label="t('progress.allRecords', { n: records.length })" @click="everyRecord = true" />
+          <section v-if="account.extras?.maxes?.length" class="mt-10">
+            <h2 class="text-xl font-semibold text-highlighted">{{ t('max.title') }}</h2>
+            <p class="mb-2 text-toned text-pretty">{{ t('max.text') }}</p>
+            <ul><li v-for="m in account.extras.maxes" :key="m.exerciseId" class="flex items-center justify-between gap-4 min-h-14 py-2 border-b border-default"><span class="text-lg font-medium text-highlighted">{{ m.name }}</span><span class="num text-right"><strong class="block text-lg text-highlighted">{{ t('sets.kg', { n: format.decimal(m.weightKg) }) }}</strong><span v-if="m.previous" class="block text-sm text-toned">{{ t('max.before', { kg: format.decimal(m.previous) }) }}</span></span></li></ul>
+          </section>
           <template v-if="muscles.length">
             <h2 class="mt-10 mb-2 text-xl font-semibold text-highlighted">{{ t('progress.muscles') }}</h2>
             <MuscleWeeks :rows="muscles" :label="t('progress.muscles')" :this-week="t('progress.week')" :average="t('progress.average')" />

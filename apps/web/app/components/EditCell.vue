@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /** Cella: si scrive subito, si conferma uscendo. Un testo non valido resta visibile finché non è corretto. */
-const props = defineProps<{ value: string, label: string, row: string, col: string, commit: (text: string) => boolean, invalid?: string, placeholder?: string, align?: 'left' | 'center', numeric?: boolean, /** Poche colonne: ogni cella ha più spazio e si allinea prima. */ wide?: boolean }>()
+const props = defineProps<{ value: string, label: string, row: string, col: string, commit: (text: string) => boolean, invalid?: string, placeholder?: string, align?: 'left' | 'center', numeric?: boolean, /** Sotto la cella: i chili di una percentuale. */ hint?: string, /** Poche colonne: ogni cella ha più spazio e si allinea prima. */ wide?: boolean }>()
 const emit = defineEmits<{ problem: [key: string, bad: boolean] }>()
 const text = ref(props.value)
 const bad = ref(false)
@@ -34,6 +34,7 @@ onBeforeUnmount(() => emit('problem', key, false))
       :class="[align === 'center' ? wide ? 'text-center font-medium' : '@min-[54rem]:text-center' : '', bad && '!bg-error/10 outline-2 outline-error text-error']"
       @focus="($event.target as HTMLInputElement).select()" @change="apply" @keydown.esc="cancel"
     >
+    <span v-if="hint && !bad" class="num block px-1 text-xs text-toned" :class="{ 'text-center': align === 'center' }">{{ hint }}</span>
     <span v-if="bad" role="alert" class="block text-xs text-error px-2 pb-1">{{ invalid }}</span>
   </label>
 </template>

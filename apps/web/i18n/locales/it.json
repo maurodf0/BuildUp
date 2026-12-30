@@ -207,7 +207,8 @@
     "moreOf": "Altre {n} di {name}",
     "checks": "Check da leggere",
     "reviewText": "Ha scritto una recensione, {when}",
-    "read": "Leggi"
+    "read": "Leggi",
+    "testText": "Test di {name}: {kg} kg"
   },
   "clients": {
     "add": "Nuovo cliente",
@@ -739,7 +740,7 @@
   "invalid": {
     "sets": "Da 1 a 20",
     "reps": "Es. 8 o 8-10",
-    "load": "Es. 12,5",
+    "load": "Es. 80 o 80%",
     "rir": "Da 0 a 10",
     "rpe": "Da 1 a 10",
     "rest": "Es. 1:30 o 90",
@@ -1463,5 +1464,122 @@
     "open": "Apri",
     "isPublished": "Pubblicata",
     "toRead": "Da approvare"
+  },
+  "max": {
+    "title": "Massimali",
+    "one": "Massimale",
+    "text": "Servono ai carichi in percentuale. Quando ne cambi uno, la scheda in uso si aggiorna da sola.",
+    "write": "Scrivi i massimali",
+    "edit": "Modifica",
+    "unknown": "Non ancora scritto",
+    "template": "Scrivi per esempio 80% nel carico: ogni cliente vedrà i suoi chili.",
+    "dialog": "Massimali di {name}",
+    "dialogText": "Il peso più alto che solleva una volta sola. I carichi in percentuale si ricalcolano subito.",
+    "useEstimate": "Usa la stima: {kg} kg",
+    "of": "Massimale di {name}",
+    "add": "Aggiungi un esercizio",
+    "day": "Misurato il",
+    "save": "Salva i massimali",
+    "saved": "Massimali salvati",
+    "savedLoads": "Massimale salvato, {n} carico aggiornato per {name} | Massimali salvati, {n} carichi aggiornati per {name}",
+    "missing": "Manca il massimale",
+    "askMissing": "Scrivi {n} massimale | Scrivi {n} massimali",
+    "source": {
+      "manual": "Scritto da te",
+      "test": "Misurato con un test",
+      "estimate": "Stimato dalle serie"
+    },
+    "higher": "Le ultime serie indicano circa {kg} kg",
+    "before": "prima {kg} kg",
+    "remove": "Togli il massimale di {name}",
+    "test": "Test del massimale",
+    "testShort": "Test",
+    "noTest": "Nessun test",
+    "testOn": "Test su {n} ripetizione | Test su {n} ripetizioni",
+    "testText": "L'app propone tre tentativi a salire. Il risultato lo confermi tu, poi i carichi si ricalcolano.",
+    "tests": "Un test da confermare | {n} test da confermare",
+    "testsText": "Se confermi, i carichi in percentuale della scheda in uso si ricalcolano.",
+    "confirm": "Conferma",
+    "discard": "Scarta",
+    "confirmLabel": "Conferma {weight} kg per {name}",
+    "discardLabel": "Scarta il test di {name}",
+    "invalid": "Scrivi i chili, per esempio 102,5"
+  },
+  "scheme": {
+    "menu": "Programma un ciclo dalla settimana {n}",
+    "title": "Programma le settimane",
+    "text": "Parte dalla settimana {n} e crea le successive. Gli esercizi che non scegli si ripetono uguali.",
+    "which": "Schema",
+    "kind": {
+      "linear": {
+        "name": "Progressione semplice",
+        "text": "Più peso ogni settimana, poi scarico."
+      },
+      "strength": {
+        "name": "Verso la forza",
+        "text": "Poche ripetizioni e carichi alti, per chi ha già una base."
+      },
+      "wave": {
+        "name": "Onda",
+        "text": "Settimane pesanti e leggere alternate, sempre un po' più su."
+      },
+      "volume": {
+        "name": "Più serie",
+        "text": "Stesso carico, una serie in più ogni settimana."
+      }
+    },
+    "percent": "% del massimale",
+    "percentOf": "Percentuale, settimana {n}",
+    "setsOf": "Serie, settimana {n}",
+    "repsOf": "Ripetizioni, settimana {n}",
+    "add": "Aggiungi settimana",
+    "remove": "Togli l'ultima",
+    "lifts": "Esercizi che seguono lo schema",
+    "liftsText": "Di solito il principale di ogni giorno.",
+    "none": "In questa settimana non ci sono esercizi con un carico.",
+    "tooLong": "Una scheda arriva al massimo a 52 settimane.",
+    "peak": "Punto più alto: {n}%",
+    "create": "Crea la settimana | Crea {n} settimane",
+    "done": "Settimana programmata | {n} settimane programmate"
+  },
+  "circuit": {
+    "title": "Blocco a tempo",
+    "kind": {
+      "off": "No, serie e recuperi",
+      "interval": "Intervalli",
+      "emom": "EMOM",
+      "amrap": "AMRAP"
+    },
+    "text": {
+      "off": "Per cardio e circuiti: il timer dell'app guida tutto il blocco.",
+      "interval": "Lavoro e pausa alternati, un esercizio dopo l'altro.",
+      "emom": "Un esercizio allo scoccare di ogni intervallo. Si recupera nel tempo che avanza.",
+      "amrap": "Più giri possibile prima che finisca il tempo."
+    },
+    "work": "Lavoro",
+    "rest": "Pausa",
+    "every": "Ogni",
+    "minutes": "Minuti",
+    "rounds": "Giri",
+    "total": "Dura {time}, preparazione compresa",
+    "invalid": "Scrivi un tempo, per esempio 40 oppure 1:30.",
+    "told": {
+      "interval": "Intervalli, {n} giro: {work} di lavoro, {rest} di pausa | Intervalli, {n} giri: {work} di lavoro, {rest} di pausa",
+      "emom": "EMOM, {n} giro: si riparte ogni {every} | EMOM, {n} giri: si riparte ogni {every}",
+      "amrap": "AMRAP: più giri possibile in {time}"
+    }
+  },
+  "volume": {
+    "set": "Imposta obiettivi",
+    "done": "Fatto",
+    "text": "Serie a settimana per muscolo, per esempio 10-16. Le vedi solo tu.",
+    "invalid": "Scrivi un numero o un intervallo, per esempio 10-16.",
+    "empty": "Aggiungi un esercizio per vedere le serie.",
+    "of": "su {range}",
+    "state": {
+      "under": "sotto",
+      "in": "giusto",
+      "over": "sopra"
+    }
   }
 }

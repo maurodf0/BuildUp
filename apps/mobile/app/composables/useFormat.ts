@@ -18,10 +18,10 @@ export function useFormat() {
     return exercise.measure === 'seconds' ? amount : t('set.reps', { n: set.amount }, set.amount)
   }
   const extras = (set: Pick<LoggedSet, 'extra'>, exercise: Exercise) => (set.extra ?? []).map(x => `+\u00A0${setValues(x, exercise)}`).join(' ')
-  const target = (slot: Slot, exercise: Exercise) => {
-    const range = slot.target.min === slot.target.max ? `${slot.target.max}` : `${slot.target.min}-${slot.target.max}`
-    return `${slot.sets} × ${exercise.measure === 'seconds' ? t('set.seconds', { n: range }) : range}`
-  }
+  const range = (slot: Slot) => slot.target.min === slot.target.max ? `${slot.target.max}` : `${slot.target.min}-${slot.target.max}`
+  /** "40 s" o "12 ripetizioni": quanto si fa in un giro. */
+  const amount = (slot: Slot, exercise: Exercise) => exercise.measure === 'seconds' ? t('set.seconds', { n: range(slot) }) : t('set.reps', { n: range(slot) }, slot.target.max)
+  const target = (slot: Slot, exercise: Exercise) => `${slot.sets} × ${exercise.measure === 'seconds' ? t('set.seconds', { n: range(slot) }) : range(slot)}`
   const day = (at: number) => new Intl.DateTimeFormat(language.value, { weekday: 'long', day: 'numeric', month: 'long' }).format(at)
   const daysAgo = (at: number, now = Date.now()) => {
     const midnight = (ms: number) => new Date(ms).setHours(0, 0, 0, 0)
@@ -30,5 +30,5 @@ export function useFormat() {
   }
   const shortDay = (at: number) => new Intl.DateTimeFormat(language.value, { day: 'numeric', month: 'short', ...(new Date(at).getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' }) }).format(at)
   const moment = (at: number) => new Intl.DateTimeFormat(language.value, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(at)
-  return { extras, habit, number, signed, weekday, shortDay, moment, decimal, setValues, target, day, daysAgo }
+  return { amount, extras, habit, number, signed, weekday, shortDay, moment, decimal, setValues, target, day, daysAgo }
 }

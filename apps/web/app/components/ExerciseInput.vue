@@ -21,7 +21,7 @@ const open = computed(() => focused.value && total.value > 0)
 watch(text, () => { index.value = 0 })
 const summary = computed(() => {
   const p = quick.value.patch
-  return p.target ? `${p.sets} × ${p.target.min === p.target.max ? p.target.max : `${p.target.min}-${p.target.max}`}${p.load ? `, ${decimal(p.load)} kg` : ''}` : ''
+  return p.target ? `${p.sets} × ${p.target.min === p.target.max ? p.target.max : `${p.target.min}-${p.target.max}`}${p.percent ? `, ${String(p.percent).replace('.', ',')}%` : p.load ? `, ${decimal(p.load)} kg` : ''}` : ''
 })
 const busy = ref(false)
 async function choose(i: number) {
