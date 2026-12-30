@@ -276,6 +276,11 @@ Nulla in questo piano equivale a una dichiarazione di conformità.
 10. Diritti sui contenuti della libreria e sui video dei coach.
 11. Peso e attività letti da Health Connect: testo del consenso, base giuridica e rispetto delle regole di Google per i dati sanitari.
 12. Calorie e macronutrienti indicati dal coach: in Italia i piani alimentari personalizzati sono riservati a medici, dietisti e biologi nutrizionisti. Chiarire fin dove può spingersi un personal trainer, la responsabilità di BUILDUP e il testo degli avvisi.
+13. **Passi, sonno e calorie importate:** sono dati in più sulla salute, letti anche in modo continuativo. Vanno rivisti testo del consenso, minimizzazione e tempi di conservazione.
+14. **Video di tecnica:** il cliente si riprende in palestra, dove possono comparire altre persone. Servono conservazione massima e regole per i minorenni.
+15. **Registro dei pagamenti:** non è un documento fiscale. Il coach deve sapere che ricevute e fatture restano a suo carico.
+16. **Notifiche:** passano da Google Firebase, che riceve un identificativo del telefono. Va aggiunto tra i fornitori, con i trasferimenti fuori dall'UE.
+17. **Progressione automatica:** è una proposta calcolata, confermata da una persona. Va descritta così nei termini.
 
 ## 10. Decisioni aperte
 

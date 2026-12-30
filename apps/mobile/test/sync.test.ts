@@ -113,6 +113,21 @@ describe('sincronizzazione del telefono', () => {
     expect([0, 1, 5, 30].map(n => backoff(n, 0.5))).toEqual([2000, 4000, 64_000, 900_000])
   })
 
+  it('i tentativi falliti senza rete non allungano l\'attesa quando la rete torna', async () => {
+    await begin()
+    server.down = true
+    for (let i = 0; i < 12; i++) {
+      now += 20 * 60_000
+      await run()
+    }
+    // Torna la rete, ma la prima risposta si perde.
+    server.down = false
+    server.lose = 1
+    expect(await run(repo, true)).toBe('waiting')
+    now += 3000
+    expect(await run()).toBe('synced')
+  })
+
   it('più di un lotto resta in ordine', async () => {
     const id = await begin()
     for (let i = 0; i < 120; i++) await log(repo, id, i)

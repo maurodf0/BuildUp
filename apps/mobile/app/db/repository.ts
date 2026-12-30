@@ -64,7 +64,7 @@ const timerStatement = (timer: RestTimer | null): Statement => timer
   : { sql: 'DELETE FROM rest_timer WHERE id = 1' }
 
 /** `apiUrl` si salva solo nelle versioni di prova, senza un indirizzo fissato in compilazione. */
-export type MetaKey = 'mode' | 'user' | 'clientId' | 'apiUrl' | 'remote' | 'syncedAt' | 'healthReadAt' | 'healthScope' | 'intake'
+export type MetaKey = 'mode' | 'user' | 'clientId' | 'apiUrl' | 'remote' | 'syncedAt' | 'healthReadAt' | 'healthScope' | 'intake' | 'daily' | 'pushToken'
 const metaStatement = (key: MetaKey, value: string): Statement => ({ sql: 'INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value', params: [key, value] })
 
 export function createRepository(db: SqlDriver) {
@@ -256,8 +256,8 @@ export function createRepository(db: SqlDriver) {
       : { sql: 'UPDATE outbox SET state = ?, outcome = ? WHERE op_id = ?', params: [outcome.status, JSON.stringify(outcome), opId] })),
 
     /** Nuovo tentativo sempre più distante. Vale per tutta la coda, che resta in ordine. */
-    postpone: (seq: number, nextAttemptAt: number) =>
-      db.transaction([{ sql: 'UPDATE outbox SET attempts = attempts + 1, next_attempt_at = ? WHERE seq = ?', params: [nextAttemptAt, seq] }]),
+    postpone: (seq: number, nextAttemptAt: number, attempts: number) =>
+      db.transaction([{ sql: 'UPDATE outbox SET attempts = ?, next_attempt_at = ? WHERE seq = ?', params: [attempts, nextAttemptAt, seq] }]),
 
     retryRejected: () => db.transaction([{ sql: `UPDATE outbox SET state = 'pending', outcome = NULL, attempts = 0, next_attempt_at = 0 WHERE state = 'rejected'` }]),
 
@@ -344,8 +344,8 @@ export function createRepository(db: SqlDriver) {
       }
       statements.push({ sql: 'DELETE FROM remote_check' })
       for (const c of state.checks) statements.push({ sql: 'INSERT INTO remote_check (id, data) VALUES (?, ?)', params: [c.id, JSON.stringify(c)] })
-      const { coach, brand, contact, measurements, activities, nutrition, consents, photosAvailable } = state
-      statements.push(metaStatement('remote', JSON.stringify({ coach, brand, contact, measurements, activities, nutrition, consents, photosAvailable })), metaStatement('syncedAt', String(Date.now())))
+      const { coach, brand, contact, measurements, activities, nutrition, consents, photosAvailable, habits, daily, muscles, pack, notify, pushAvailable, noticesAvailable } = state
+      statements.push(metaStatement('remote', JSON.stringify({ coach, brand, contact, measurements, activities, nutrition, consents, photosAvailable, habits, daily, muscles, pack, notify, pushAvailable, noticesAvailable })), metaStatement('syncedAt', String(Date.now())))
       await db.transaction(statements)
     },
 
@@ -389,6 +389,13 @@ export function createRepository(db: SqlDriver) {
         lifts.set(exerciseId, lift)
       }
       return [...lifts.values()].sort((a, b) => b.points.length - a.points.length || a.name.localeCompare(b.name))
+    },
+    /** Tutte le serie degli allenamenti conclusi, per volume e massimale stimato. */
+    async doneSets(from = 0): Promise<{ startedAt: number, status: string, sets: LoggedSet[] }[]> {
+      const rows = await db.query<SetRow & { started_at: number }>(
+        `SELECT ${SET_COLUMNS}, w.started_at FROM set_log s JOIN workout_session w ON w.id = s.session_id
+         WHERE s.deleted_at IS NULL AND w.status = 'completed' AND w.started_at >= ? ORDER BY w.started_at`, [from])
+      return [...Map.groupBy(rows, r => r.session_id).values()].map(list => ({ startedAt: list[0]!.started_at, status: 'completed', sets: list.map(toSet) }))
     },
     /** Quando sono iniziati gli allenamenti conclusi, dal più vecchio. */
     async completedAt(since: number): Promise<number[]> {

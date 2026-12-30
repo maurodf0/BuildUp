@@ -1,4 +1,4 @@
-import { activitySchema, appBrandSchema, checkAnswersSchema, checkQuestionsSchema, daySnapshotSchema, decimalSchema, measurementKindSchema, nutritionTargetSchema, programContentSchema } from '@buildup/shared'
+import { activitySchema, appBrandSchema, CONSENT_KINDS, dailySchema, habitGoalsSchema, checkAnswersSchema, checkQuestionsSchema, daySnapshotSchema, decimalSchema, measurementKindSchema, nutritionTargetSchema, programContentSchema } from '@buildup/shared'
 import { z } from 'zod'
 
 /** Ciò che il server manda al telefono. Una risposta malformata non entra nel database. */
@@ -26,8 +26,16 @@ export const remoteStateSchema = z.object({
   /** Assente nei server precedenti. */
   activities: z.array(activitySchema).default([]),
   nutrition: nutritionTargetSchema.extend({ since: z.number() }).nullable().default(null),
-  consents: z.array(z.object({ kind: z.enum(['health', 'photos', 'import']), textVersion: z.string(), grantedAt: z.string() })),
+  /** Da qui in giù: assenti nei server precedenti. Un valore non valido non deve bloccare la sincronizzazione delle serie. */
+  habits: habitGoalsSchema.nullable().default(null).catch(null),
+  daily: z.array(dailySchema).default([]).catch([]),
+  muscles: z.record(z.string(), z.string()).default({}).catch({}),
+  pack: z.object({ title: z.string(), sessions: z.int().nullable(), uses: z.array(z.string()), endsOn: z.string().nullable() }).nullable().default(null).catch(null),
+  notify: z.boolean().default(true),
+  pushAvailable: z.boolean().default(false),
+  noticesAvailable: z.boolean().default(false),
+  consents: z.array(z.object({ kind: z.enum(CONSENT_KINDS), textVersion: z.string(), grantedAt: z.string() })),
   photosAvailable: z.boolean(),
 })
 export type RemoteState = z.infer<typeof remoteStateSchema>
-export type RemoteExtras = Pick<RemoteState, 'coach' | 'brand' | 'contact' | 'measurements' | 'activities' | 'nutrition' | 'consents' | 'photosAvailable'>
+export type RemoteExtras = Pick<RemoteState, 'coach' | 'brand' | 'contact' | 'measurements' | 'activities' | 'nutrition' | 'consents' | 'photosAvailable' | 'habits' | 'daily' | 'muscles' | 'pack' | 'notify' | 'pushAvailable' | 'noticesAvailable'>

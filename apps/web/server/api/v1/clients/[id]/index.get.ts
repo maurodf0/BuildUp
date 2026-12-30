@@ -2,6 +2,9 @@ import { and, desc, eq } from 'drizzle-orm'
 import { check, measurement, program } from '../../../../db/schema.ts'
 import { audit } from '../../../../services/account.ts'
 import { activitiesOf, sessionsOf } from '../../../../services/history.ts'
+import { dailyOf } from '../../../../services/daily.ts'
+import { increasesOf } from '../../../../services/increases.ts'
+import { packagesOf } from '../../../../services/packages.ts'
 import { nutritionOf } from '../../../../services/nutrition.ts'
 
 export default coachHandler({ params: idParams }, async (context, { params }) => {
@@ -15,6 +18,9 @@ export default coachHandler({ params: idParams }, async (context, { params }) =>
       .from(program).where(and(eq(program.organizationId, organizationId), eq(program.clientId, params.id))).orderBy(desc(program.updatedAt)),
     sessions: await sessionsOf(tx, organizationId, params.id, 60),
     activities: await activitiesOf(tx, organizationId, params.id),
+    daily: await dailyOf(tx, organizationId, params.id),
+    packages: await packagesOf(tx, organizationId, params.id),
+    increases: await increasesOf(tx, organizationId, params.id),
     nutrition: await nutritionOf(tx, organizationId, params.id),
     checks: await tx.select().from(check).where(and(eq(check.organizationId, organizationId), eq(check.clientId, params.id))).orderBy(desc(check.dueOn)).limit(50),
     measurements: await tx.select({ id: measurement.id, kind: measurement.kind, value: measurement.value, measuredOn: measurement.measuredOn })

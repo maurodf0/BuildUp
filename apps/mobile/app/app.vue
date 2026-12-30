@@ -17,6 +17,7 @@ async function open() {
     await account.boot()
     await store.loadToday()
     await sync.load()
+    await useHabitsStore().load()
     if (account.mode === 'none' && route.path !== '/accesso') await router.replace('/accesso')
     // Un allenamento aperto si riprende da dove era, senza passaggi intermedi.
     if (store.today?.active) {

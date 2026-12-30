@@ -50,6 +50,13 @@
       "when": 1798407464730,
       "tag": "0006_giornate",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798620855814,
+      "tag": "0007_risultati",
+      "breakpoints": true
     }
   ]
 }

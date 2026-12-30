@@ -1,7 +1,7 @@
 import type { HealthReading } from '@buildup/shared'
 import { Capacitor, registerPlugin } from '@capacitor/core'
 
-export interface HealthStatus { available: 'yes' | 'update' | 'no', weight: boolean, sessions: boolean, history: boolean, historySupported: boolean }
+export interface HealthStatus { available: 'yes' | 'update' | 'no', weight: boolean, sessions: boolean, steps: boolean, sleep: boolean, burned: boolean, eaten: boolean, history: boolean, historySupported: boolean }
 interface HealthHistoryPlugin {
   status: () => Promise<HealthStatus>
   connect: () => Promise<HealthStatus>

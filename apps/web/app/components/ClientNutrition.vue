@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { carbCycle, carbsToFill, fitAverage, headline, LOW_KCAL, macroEnergy, macros, macroShares, MOMENTS, newId, nutritionTargetSchema, weekAverage } from '@buildup/shared'
+import { carbCycle, carbsToFill, fitAverage, headline, LOW_KCAL, macroEnergy, macros, macroShares, MOMENTS, newId, nutritionTargetSchema, weekAverage, averageOf, lastDays } from '@buildup/shared'
 import type { DayTarget, NutritionPlan, Supplement } from '@buildup/shared'
 
 type Mode = NutritionPlan['mode']
@@ -7,7 +7,7 @@ const props = defineProps<{ data: ClientDetail }>()
 const emit = defineEmits<{ saved: [] }>()
 const { t } = useI18n()
 const { attempt } = useErrors()
-const { date, decimal, number, signed } = useWhen()
+const { date, decimal, number, shortDate, signed } = useWhen()
 const target = computed(() => props.data.nutrition.find(n => n.until === null))
 
 interface Form { mode: Mode, days: DayTarget[], week: string[], fiber: number | undefined, water: number | undefined, supplements: Supplement[], note: string }
@@ -94,6 +94,8 @@ async function save() {
 async function remove() {
   if (await attempt(() => $fetch(path as string, { method: 'DELETE' }))) emit('saved')
 }
+/** Calorie lette da Health Connect: bruciate in tutta la giornata, e mangiate se il cliente le segna in un'altra app. */
+const energy = computed(() => (['eaten', 'burned'] as const).map(kind => ({ kind, days: lastDays(props.data.daily, kind, 28, isoDay()) })).filter(x => x.days.some(d => d.value !== null)).map(x => ({ ...x, average: averageOf(x.days)! })))
 const past = computed(() => props.data.nutrition.filter(x => x.until !== null))
 const heading = 'text-xl font-semibold tracking-tight text-highlighted'
 </script>
@@ -186,6 +188,16 @@ const heading = 'text-xl font-semibold tracking-tight text-highlighted'
         <dl class="mt-6 space-y-2 w-56"><div v-for="m in macros" :key="m" class="num flex items-center gap-2"><dt class="flex flex-1 items-center gap-2"><span class="size-2.5 rounded-full" :style="{ background: `var(--macro-${m})` }" aria-hidden="true" />{{ t(`nutrition.macro.${m}`) }}</dt><dd class="font-semibold text-highlighted">{{ n(preview[m]) }} g</dd><dd class="w-11 text-right text-muted">{{ shares[m] }}%</dd></div></dl>
       </figure>
     </form>
+    <section v-if="energy.length" class="mt-14" aria-labelledby="energy">
+      <h2 id="energy" :class="heading">{{ t('nutrition.energy') }}</h2>
+      <p class="mt-1 mb-6 text-toned max-w-prose">{{ t('nutrition.energyText') }}</p>
+      <div class="grid gap-x-14 gap-y-10 lg:grid-cols-2">
+        <div v-for="x in energy" :key="x.kind">
+          <DayBars :days="x.days" :label="t(`nutrition.${x.kind}`)" :goal="x.kind === 'eaten' ? target?.kcal : null" :goal-label="x.kind === 'eaten' && target ? t('nutrition.goal', { n: number(target.kcal) }) : undefined" :format="v => `${number(v)} kcal`" :date="shortDate" :missing="t('habits.missing')" />
+          <p class="num mt-2 font-semibold text-highlighted">{{ t('habits.average', { n: `${number(x.average)} kcal` }) }}</p>
+        </div>
+      </div>
+    </section>
     <section v-if="past.length || weight.length > 1" class="mt-14 grid grid-cols-[minmax(0,1fr)] gap-x-14 gap-y-10 lg:grid-cols-2">
       <LineChart v-if="weight.length > 1" :date="date" :decimal="decimal" :points="weight" :label="t('measure.weight')" :odd="values => t('measure.odd', { values })" unit="kg" />
       <div v-if="past.length">

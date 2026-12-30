@@ -1,9 +1,13 @@
-import { and, desc, eq, isNull } from 'drizzle-orm'
+import { and, desc, eq, inArray, isNull } from 'drizzle-orm'
 import type { AnyPgColumn } from 'drizzle-orm/pg-core'
-import { check, consent, measurement, organization, programVersion } from '../../../db/schema.ts'
+import { check, client, consent, exercise, measurement, organization, programVersion } from '../../../db/schema.ts'
 import { activitiesOf, sessionsOf } from '../../../services/history.ts'
+import { dailyOf } from '../../../services/daily.ts'
 import { nutritionOf } from '../../../services/nutrition.ts'
 import { appBrandOf } from '../../../services/profile.ts'
+import { packagesOf } from '../../../services/packages.ts'
+import { hasMail } from '../../../services/mail.ts'
+import { hasPush } from '../../../services/push.ts'
 import { hasStorage } from '../../../services/storage.ts'
 
 /** Tutto ciò che serve al telefono per lavorare offline. Le note private del coach non ci sono. */
@@ -12,11 +16,24 @@ export default clientHandler({}, async ({ tx, organizationId, clientId }) => {
   const [coach] = await tx.select({ name: organization.name }).from(organization).where(eq(organization.id, organizationId))
   const [version] = await tx.select().from(programVersion).where(mine(programVersion)).orderBy(desc(programVersion.publishedAt)).limit(1)
   const [target] = await nutritionOf(tx, organizationId, clientId)
+  const [person] = await tx.select({ habits: client.habits, notify: client.notify }).from(client).where(and(eq(client.organizationId, organizationId), eq(client.id, clientId)))
+  const sessions = await sessionsOf(tx, organizationId, clientId, 90)
+  const used = [...new Set(sessions.flatMap(s => s.sets.map(x => x.exerciseId)))]
+  const muscles = used.length ? await tx.select({ id: exercise.id, muscle: exercise.muscle }).from(exercise).where(inArray(exercise.id, used)) : []
+  const [current] = await packagesOf(tx, organizationId, clientId)
   return {
     coach: coach!.name,
     ...await appBrandOf(tx, organizationId),
     program: version ? { id: version.id, programId: version.programId, number: version.number, content: version.content, publishedAt: version.publishedAt.getTime() } : null,
-    sessions: await sessionsOf(tx, organizationId, clientId, 90),
+    sessions,
+    muscles: Object.fromEntries(muscles.map(m => [m.id, m.muscle])),
+    habits: person!.habits,
+    daily: await dailyOf(tx, organizationId, clientId),
+    /** Solo sedute e scadenza: i pagamenti restano tra il coach e il suo registro. */
+    pack: current ? { title: current.title, sessions: current.sessions, uses: current.uses, endsOn: current.endsOn } : null,
+    notify: person!.notify,
+    pushAvailable: hasPush(),
+    noticesAvailable: hasPush() || hasMail(),
     checks: await tx.select({ id: check.id, name: check.name, questions: check.questions, dueOn: check.dueOn, answers: check.answers, submittedAt: check.submittedAt, reply: check.reply, repliedAt: check.repliedAt })
       .from(check).where(mine(check)).orderBy(desc(check.dueOn)).limit(30),
     measurements: (await tx.select({ id: measurement.id, kind: measurement.kind, value: measurement.value, measuredOn: measurement.measuredOn }).from(measurement).where(mine(measurement)).orderBy(measurement.measuredOn))

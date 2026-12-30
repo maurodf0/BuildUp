@@ -25,6 +25,7 @@
     "@capacitor/ios": "9.2.0",
     "@capacitor/keyboard": "9.0.0",
     "@capacitor/local-notifications": "9.0.1",
+    "@capacitor/push-notifications": "9.0.3",
     "@capacitor/share": "9.0.3",
     "@iconify-json/lucide": "1.2.169",
     "@nuxt/ui": "4.13.3",

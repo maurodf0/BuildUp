@@ -1,6 +1,8 @@
-import { eq } from 'drizzle-orm'
+import { and, eq, isNotNull } from 'drizzle-orm'
 import { PgBoss } from 'pg-boss'
-import { exercise } from '../db/schema.ts'
+import { exercise, formVideo } from '../db/schema.ts'
+import { deliver } from './notify.ts'
+import type { NoticeJob } from './notify.ts'
 import { useStorageBucket } from './storage.ts'
 
 const DELETE_FILE = 'delete-file'
@@ -17,8 +19,13 @@ export const useJobs = (): Promise<PgBoss> => boss ??= (async () => {
   await instance.work<{ key: string }>(DROP_UNUSED_VIDEO, async ([job]) => {
     const { key } = job!.data
     const [used] = await useDatabase().select({ id: exercise.id }).from(exercise).where(eq(exercise.videoKey, key))
-    if (!used) await useStorageBucket().remove(key)
+    const [sent] = await useDatabase().select({ id: formVideo.id }).from(formVideo).where(and(eq(formVideo.storageKey, key), isNotNull(formVideo.uploadedAt)))
+    if (used || sent) return
+    await useDatabase().delete(formVideo).where(eq(formVideo.storageKey, key))
+    await useStorageBucket().remove(key)
   })
+  await instance.createQueue('notify', { retryLimit: 5, retryBackoff: true })
+  await instance.work<NoticeJob>('notify', async ([job]) => { await deliver(job!.data) })
   return instance
 })()
 
@@ -29,7 +36,7 @@ export async function deleteFiles(keys: string[]): Promise<void> {
   await jobs.insert(DELETE_FILE, keys.map(key => ({ data: { key } })))
 }
 
-/** Un video caricato ma mai salvato in un esercizio sparisce dopo un giorno. */
+/** Un video caricato ma mai confermato o salvato in un esercizio sparisce dopo un giorno. */
 export async function dropIfUnused(key: string): Promise<void> {
   await (await useJobs()).send(DROP_UNUSED_VIDEO, { key }, { startAfter: 86_400 })
 }

@@ -67,3 +67,16 @@ Scelte minori, prese senza chiedere conferma. Quelle costose da cambiare sono in
 | 2026-12-27 | Se il colore scelto è troppo chiaro si scurisce da solo | Il testo bianco dei pulsanti deve restare leggibile |
 | 2026-12-27 | Pagina pubblica in HTML dal server, senza JavaScript né cookie; si contano le visite, non le persone | Veloce, leggibile nelle anteprime dei link, nessun tracciamento |
 | 2026-12-27 | I messaggi pronti si inviano dal WhatsApp o dalla posta del coach | BUILDUP non spedisce nulla a nome suo e non serve un altro fornitore |
+| 2026-12-30 | La progressione automatica propone, non cambia: il carico sale solo quando il coach conferma | Un carico non deve mai comparire senza che il coach lo decida |
+| 2026-12-30 | La proposta nasce dall'ultimo allenamento di ogni giorno, solo se tutte le serie sono fatte, con lo stesso esercizio e almeno al carico previsto | Un risultato parziale non dice che il peso è pronto a salire |
+| 2026-12-30 | Confermare un aumento pubblica solo quel carico, partendo dalla versione che il cliente ha già | Le modifiche che il coach sta ancora scrivendo restano in bozza |
+| 2026-12-30 | Massimale stimato con Epley, solo fino a 12 ripetizioni | Oltre, la stima non è affidabile |
+| 2026-12-30 | Pacchetti e pagamenti sono un registro del coach; il cliente vede sedute e scadenza, non gli importi | Nessun incasso in BUILDUP |
+| 2026-12-30 | Passi, sonno e acqua si salvano come totale del giorno, prima sul telefono | Rimandare lo stesso valore non può sommarlo due volte |
+| 2026-12-30 | Da Health Connect anche passi, sonno, calorie bruciate e totale delle mangiate; mai i singoli alimenti | Richiesta; il totale basta per confrontarlo con l'obiettivo |
+| 2026-12-30 | Passi, sonno e calorie: al massimo l'ultimo anno | Bastano per le tendenze e la prima lettura resta veloce |
+| 2026-12-30 | Dati nuovi, consenso nuovo: il testo ha una versione e si chiede di nuovo | Chi aveva accettato peso e attività non ha accettato il sonno |
+| 2026-12-30 | Notifiche con Firebase, chiamato direttamente dal server senza la sua libreria; testi generici | Android non offre altro canale affidabile. A schermo bloccato non si deve leggere nulla di personale |
+| 2026-12-30 | L'email parte solo se nessun telefono ha ricevuto l'avviso | Un avviso solo, non due |
+| 2026-12-30 | PDF creati dal server, con il carattere e il marchio del coach | Stesso risultato da ogni browser, e un file vero da inviare |
+| 2026-12-30 | Quando torna la rete o si riapre l'app, l'attesa tra i tentativi riparte da 2 secondi | I tentativi falliti senza rete facevano aspettare fino a 15 minuti anche a rete tornata |

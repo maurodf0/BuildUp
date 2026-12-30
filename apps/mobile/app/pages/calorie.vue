@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { macros, macroShares, weekdayOf } from '@buildup/shared'
+import { averageOf, lastDays, macros, macroShares, weekdayOf } from '@buildup/shared'
 
 const { t, localeProperties } = useI18n()
 const account = useAccountStore()
@@ -16,6 +16,8 @@ const shares = computed(() => shown.value && macroShares(shown.value))
 const dayName = (i: number, weekday: 'narrow' | 'long') => new Intl.DateTimeFormat(localeProperties.value.language ?? 'it-IT', { weekday, timeZone: 'UTC' }).format(Date.UTC(2027, 0, 4 + i))
 const week = computed(() => Array.from({ length: 7 }, (_, i) => ({ i, day: intake.forDay(i)! })))
 const top = computed(() => Math.max(1, ...week.value.map(w => w.day.kcal)))
+/** Lette da Health Connect: mangiate, se le segni in un'altra app, e bruciate. */
+const energy = computed(() => (['eaten', 'burned'] as const).map(kind => ({ kind, days: lastDays(account.extras?.daily ?? [], kind, 14, isoDay()) })).filter(x => x.days.some(d => d.value !== null)))
 const moments = computed(() => [...Map.groupBy(intake.supplements, s => s.when)])
 </script>
 
@@ -56,6 +58,14 @@ const moments = computed(() => [...Map.groupBy(intake.supplements, s => s.when)]
           <span v-if="intake.plan.water" class="flex items-center gap-2"><UIcon name="i-lucide-glass-water" class="size-5 text-muted" />{{ t('calories.water', { n: format.decimal(String(intake.plan.water)) }) }}</span>
           <span v-if="intake.plan.fiber" class="flex items-center gap-2"><UIcon name="i-lucide-wheat" class="size-5 text-muted" />{{ t('calories.fiber', { n: intake.plan.fiber }) }}</span>
         </p>
+
+        <section v-if="energy.length" class="mt-10 space-y-8" aria-labelledby="energy">
+          <div><h2 id="energy" class="text-xl font-semibold text-highlighted">{{ t('calories.energy') }}</h2><p class="text-toned text-pretty">{{ t('calories.energyText') }}</p></div>
+          <div v-for="x in energy" :key="x.kind">
+            <DayBars :days="x.days" :label="t(`calories.${x.kind}`)" :goal="x.kind === 'eaten' ? shown.kcal : null" :format="v => t('calories.kcal', { n: format.number(v) })" :date="format.shortDay" :missing="t('habits.none')" />
+            <p class="num mt-2 text-lg font-semibold text-highlighted">{{ t('habits.average', { n: t('calories.kcal', { n: format.number(averageOf(x.days)!) }) }) }}</p>
+          </div>
+        </section>
 
         <section v-if="moments.length" class="mt-10" aria-labelledby="supplements">
           <h2 id="supplements" class="text-xl font-semibold text-highlighted">{{ t('calories.supplements') }}</h2>

@@ -9,8 +9,13 @@ import androidx.health.connect.client.HealthConnectFeatures
 import androidx.health.connect.client.PermissionController
 import androidx.health.connect.client.permission.HealthPermission
 import androidx.health.connect.client.records.ExerciseSessionRecord
+import androidx.health.connect.client.records.NutritionRecord
 import androidx.health.connect.client.records.Record
+import androidx.health.connect.client.records.SleepSessionRecord
+import androidx.health.connect.client.records.StepsRecord
+import androidx.health.connect.client.records.TotalCaloriesBurnedRecord
 import androidx.health.connect.client.records.WeightRecord
+import androidx.health.connect.client.request.AggregateGroupByPeriodRequest
 import androidx.health.connect.client.request.ReadRecordsRequest
 import androidx.health.connect.client.time.TimeRangeFilter
 import com.getcapacitor.JSArray
@@ -21,6 +26,9 @@ import com.getcapacitor.PluginMethod
 import com.getcapacitor.annotation.CapacitorPlugin
 import java.time.Duration
 import java.time.Instant
+import java.time.LocalDate
+import java.time.Period
+import java.time.ZoneId
 import kotlin.reflect.KClass
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -30,8 +38,8 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 
 /**
- * Legge da Health Connect solo peso e sessioni di allenamento, e non scrive nulla.
- * Calorie, percorsi, battito, titoli e note delle sessioni non vengono richiesti né restituiti.
+ * Legge da Health Connect peso, sessioni di allenamento, sonno e totali giornalieri di passi e calorie. Non scrive nulla.
+ * Percorsi, battito, pasti, titoli e note non vengono restituiti: delle calorie mangiate esce solo il totale del giorno.
  */
 @CapacitorPlugin(name = "HealthHistory")
 class HealthHistoryPlugin : Plugin() {
@@ -41,6 +49,11 @@ class HealthHistoryPlugin : Plugin() {
 
     private val weight = HealthPermission.getReadPermission(WeightRecord::class)
     private val sessions = HealthPermission.getReadPermission(ExerciseSessionRecord::class)
+    private val steps = HealthPermission.getReadPermission(StepsRecord::class)
+    private val sleep = HealthPermission.getReadPermission(SleepSessionRecord::class)
+    private val burned = HealthPermission.getReadPermission(TotalCaloriesBurnedRecord::class)
+    private val eaten = HealthPermission.getReadPermission(NutritionRecord::class)
+    private val readable = setOf(weight, sessions, steps, sleep, burned, eaten)
     private val history = HealthPermission.PERMISSION_READ_HEALTH_DATA_HISTORY
 
     override fun load() {
@@ -62,7 +75,7 @@ class HealthHistoryPlugin : Plugin() {
     fun connect(call: PluginCall) {
         if (HealthConnectClient.getSdkStatus(context) != HealthConnectClient.SDK_AVAILABLE) return settle(call) { status() }
         try {
-            val wanted = if (supportsHistory()) setOf(weight, sessions, history) else setOf(weight, sessions)
+            val wanted = if (supportsHistory()) readable + history else readable
             waiting?.reject("replaced")
             waiting = call
             launcher!!.launch(wanted)
@@ -90,7 +103,44 @@ class HealthHistoryPlugin : Plugin() {
                     .put("end", it.endTime.toEpochMilli()).put("source", it.metadata.dataOrigin.packageName),
             )
         }
-        JSObject().put("weights", weights).put("sessions", found)
+        val sleeps = JSArray()
+        if (sleep in granted) all(client, SleepSessionRecord::class, maxOf(from, yearAgo())) {
+            val awake = it.stages.filter { stage -> stage.stage in AWAKE }.sumOf { stage -> Duration.between(stage.startTime, stage.endTime).toMillis() }
+            sleeps.put(JSObject().put("start", it.startTime.toEpochMilli()).put("end", it.endTime.toEpochMilli()).put("awake", awake).put("source", it.metadata.dataOrigin.packageName))
+        }
+        JSObject().put("weights", weights).put("sessions", found).put("sleeps", sleeps).put("daily", daily(client, granted, from))
+    }
+
+    private fun yearAgo() = Instant.now().minus(Duration.ofDays(365))
+
+    /** Totali per giorno di calendario, al massimo dell'ultimo anno. Li somma Health Connect, che scarta i doppioni tra app diverse. */
+    private suspend fun daily(client: HealthConnectClient, granted: Set<String>, from: Instant): JSArray {
+        val list = JSArray()
+        val metrics = buildSet {
+            if (steps in granted) add(StepsRecord.COUNT_TOTAL)
+            if (burned in granted) add(TotalCaloriesBurnedRecord.ENERGY_TOTAL)
+            if (eaten in granted) add(NutritionRecord.ENERGY_TOTAL)
+        }
+        if (metrics.isEmpty()) return list
+        // Si parte dal giorno intero successivo: un giorno letto a metà darebbe un totale troppo basso.
+        val limit = maxOf(from, yearAgo())
+        val first = limit.atZone(ZoneId.systemDefault()).toLocalDate().plusDays(1)
+        val tomorrow = LocalDate.now().plusDays(1)
+        for (metric in metrics) {
+            val days = client.aggregateGroupByPeriod(
+                AggregateGroupByPeriodRequest(setOf(metric), TimeRangeFilter.between(first.atStartOfDay(), tomorrow.atStartOfDay()), Period.ofDays(1)),
+            )
+            for (day in days) {
+                // Senza un'app che le misura Health Connect restituisce una stima fissa del consumo a riposo: non è un dato.
+                if (day.result.dataOrigins.isEmpty()) continue
+                val entry = JSObject().put("day", day.startTime.toLocalDate().toString())
+                day.result[StepsRecord.COUNT_TOTAL]?.let { entry.put("steps", it) }
+                day.result[TotalCaloriesBurnedRecord.ENERGY_TOTAL]?.let { entry.put("burned", it.inKilocalories) }
+                day.result[NutritionRecord.ENERGY_TOTAL]?.let { entry.put("eaten", it.inKilocalories) }
+                list.put(entry)
+            }
+        }
+        return list
     }
 
     /** Impostazioni di Health Connect, oppure la sua pagina sul Play Store se manca o va aggiornato. */
@@ -118,6 +168,10 @@ class HealthHistoryPlugin : Plugin() {
             .put("available", if (ready) "yes" else if (sdk == HealthConnectClient.SDK_UNAVAILABLE_PROVIDER_UPDATE_REQUIRED) "update" else "no")
             .put("weight", weight in granted)
             .put("sessions", sessions in granted)
+            .put("steps", steps in granted)
+            .put("sleep", sleep in granted)
+            .put("burned", burned in granted)
+            .put("eaten", eaten in granted)
             .put("history", history in granted)
             .put("historySupported", ready && supportsHistory())
     }
@@ -148,6 +202,10 @@ class HealthHistoryPlugin : Plugin() {
     private fun fail(call: PluginCall, e: Exception) {
         Log.w("HealthHistory", e.javaClass.simpleName)
         call.reject("health_connect", e.javaClass.simpleName)
+    }
+
+    private companion object {
+        val AWAKE = setOf(SleepSessionRecord.STAGE_TYPE_AWAKE, SleepSessionRecord.STAGE_TYPE_AWAKE_IN_BED, SleepSessionRecord.STAGE_TYPE_OUT_OF_BED)
     }
 
     private fun kind(type: Int): String = when (type) {

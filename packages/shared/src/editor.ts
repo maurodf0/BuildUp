@@ -1,6 +1,6 @@
 import { formatDecimal, parseDecimal, stepDecimal } from './decimal.ts'
 import { newId } from './ids.ts'
-import type { Block, Day, Slot } from './program.ts'
+import type { Block, Day, Progression, Slot } from './program.ts'
 
 /**
  * Operazioni dell'editor schede. Ognuna riceve i giorni e ne restituisce di nuovi, senza toccare gli originali:
@@ -168,6 +168,15 @@ export const raiseLoads = (days: Days, week: number, stepOf: (exerciseId: string
   for (const slot of d.filter(x => x.week === week).flatMap(x => x.blocks).flatMap(b => b.slots)) {
     const step = stepOf(slot.exerciseId)
     if (slot.load !== undefined && step) slot.load = stepDecimal(slot.load, step, 1)
+  }
+})
+
+/** Stessa regola di progressione su ogni esercizio con carico, con il passo proprio di ognuno. Senza `when` la toglie. */
+export const ruleAll = (days: Days, when: Progression['when'] | undefined, stepOf: (exerciseId: string) => string | undefined): Days => edit(days, (d) => {
+  for (const slot of d.flatMap(x => x.blocks).flatMap(b => b.slots)) {
+    const step = stepOf(slot.exerciseId)
+    if (when && step) slot.progression = { step: slot.progression?.step ?? step, when }
+    else delete slot.progression
   }
 })
 

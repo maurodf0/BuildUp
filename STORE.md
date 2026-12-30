@@ -40,8 +40,20 @@ Nessuna pubblicità, nessun tracciamento, nessun dato a terzi oltre ai fornitori
 5. Foto da fotocamera e galleria.
 6. TalkBack e VoiceOver, testo ingrandito, uso con una mano.
 
+## Notifiche del coach
+Il codice è pronto e resta spento finché mancano questi passaggi, tutti gratuiti.
+1. Su console.firebase.google.com crea un progetto. Google Analytics non serve: lascialo spento.
+2. Aggiungi un'app Android con nome del pacchetto `app.buildup.client` e scarica `google-services.json`.
+3. Metti il file in `apps/mobile/android/app/` sul computer che compila l'APK. È già escluso da git.
+4. Impostazioni progetto, Account di servizio, "Genera nuova chiave privata": scarica il file JSON. **È un segreto**: va solo su Render.
+5. Su Render, nel servizio `buildup-app`, aggiungi `NUXT_FIREBASE_KEY` e incolla tutto il contenuto di quel file.
+6. Compila un nuovo APK. Dal profilo dell'app compare "Avvisi dal coach".
+
+Da provare su telefono: avviso ad app chiusa, tocco sull'avviso, uscita dall'account (gli avvisi devono fermarsi).
+
 ## Health Connect
 - Compilare in Play Console la dichiarazione delle app per la salute, voce Health Connect. Google la esamina: senza approvazione l'app non può essere pubblicata con questi permessi.
-- Permessi da dichiarare, tutti in sola lettura: `READ_WEIGHT` (andamento del peso), `READ_EXERCISE` (attività svolte fuori dalla scheda), `READ_HEALTH_DATA_HISTORY` (storico oltre 30 giorni).
+- Permessi da dichiarare, tutti in sola lettura: `READ_WEIGHT` (andamento del peso), `READ_EXERCISE` (attività svolte fuori dalla scheda), `READ_STEPS` e `READ_SLEEP` (obiettivi di passi e sonno dati dal coach), `READ_TOTAL_CALORIES_BURNED` (consumo giornaliero), `READ_NUTRITION` (solo il totale di calorie del giorno, accanto all'obiettivo), `READ_HEALTH_DATA_HISTORY` (storico oltre 30 giorni).
 - L'informativa indicata in `privacy_url` (`android/app/src/main/res/values/strings.xml`) deve essere quella definitiva, sul dominio definitivo.
-- Da provare su telefono: finestra dei permessi, storico oltre 30 giorni, link alle norme sulla privacy dentro Health Connect, permesso tolto e ridato.
+- Più permessi significano un esame più severo: se Google rifiuta `READ_NUTRITION` o `READ_TOTAL_CALORIES_BURNED`, si tolgono dal manifest e dal ponte e il resto continua a funzionare.
+- Da provare su telefono: passi, sonno e calorie reali confrontati con l'app di origine, finestra dei permessi, storico oltre 30 giorni, link alle norme sulla privacy dentro Health Connect, permesso tolto e ridato.

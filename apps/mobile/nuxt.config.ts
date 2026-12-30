@@ -1,3 +1,6 @@
+import { existsSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+
 export default defineNuxtConfig({
   extends: ['@buildup/ui'],
   modules: ['@pinia/nuxt', '@nuxtjs/i18n'],
@@ -12,7 +15,7 @@ export default defineNuxtConfig({
     },
   },
   /** Indirizzo del server, fissato in compilazione: NUXT_PUBLIC_API_URL. Vuoto nelle versioni di prova, che lo chiedono. */
-  runtimeConfig: { public: { apiUrl: '' } },
+  runtimeConfig: { public: { apiUrl: '', /** Vero solo se l'app contiene la configurazione di Firebase: senza, registrarsi la farebbe chiudere. */ push: existsSync(fileURLToPath(new URL('android/app/google-services.json', import.meta.url))) } },
   compatibilityDate: '2026-12-01',
   vite: {
     optimizeDeps: { exclude: ['@sqlite.org/sqlite-wasm'] },

@@ -1,18 +1,20 @@
-/** Cambia insieme al testo: resta traccia di cosa è stato accettato. */
-const CONSENT_VERSION = '2026-12'
+import { CONSENT_VERSIONS } from '@buildup/shared'
+import type { ConsentKind } from '@buildup/shared'
 
-export function useConsent(kind: 'health' | 'photos' | 'import') {
+export function useConsent(kind: ConsentKind) {
   const account = useAccountStore()
   const sync = useSyncStore()
   const problem = useProblem()
   const busy = ref(false)
   const error = ref('')
   const granted = computed(() => !!account.extras?.consents.some(c => c.kind === kind))
+  /** Il testo più recente: serve per i dati aggiunti dopo il primo consenso. */
+  const current = computed(() => !!account.extras?.consents.some(c => c.kind === kind && c.textVersion >= CONSENT_VERSIONS[kind]))
   async function set(value: boolean): Promise<boolean> {
     busy.value = true
     error.value = ''
     try {
-      await account.api.call('POST', '/api/v1/client/consents', { kind, granted: value, textVersion: CONSENT_VERSION })
+      await account.api.call('POST', '/api/v1/client/consents', { kind, granted: value, textVersion: CONSENT_VERSIONS[kind] })
       await sync.run(true)
       return true
     }
@@ -22,5 +24,5 @@ export function useConsent(kind: 'health' | 'photos' | 'import') {
     }
     finally { busy.value = false }
   }
-  return { granted, busy, error, set }
+  return { granted, current, busy, error, set }
 }

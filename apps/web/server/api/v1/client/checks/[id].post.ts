@@ -3,6 +3,7 @@ import { checkAnswersSchema, invalidAnswers } from '@buildup/shared'
 import { and, eq } from 'drizzle-orm'
 import { z } from 'zod'
 import { check, measurement } from '../../../../db/schema.ts'
+import { notifyCheck } from '../../../../services/notify.ts'
 
 export default clientHandler({ params: idParams, body: z.object({ answers: checkAnswersSchema, day: localDay }) }, async (context, { params, body }) => {
   await requireConsent(context, 'health')
@@ -23,7 +24,8 @@ export default clientHandler({ params: idParams, body: z.object({ answers: check
   }
   if (found.everyDays) {
     const dueOn = new Date(Date.now() + found.everyDays * 86_400_000).toISOString().slice(0, 10)
-    await tx.insert(check).values({ organizationId, clientId, name: found.name, questions: found.questions, dueOn, everyDays: found.everyDays })
+    const [next] = await tx.insert(check).values({ organizationId, clientId, name: found.name, questions: found.questions, dueOn, everyDays: found.everyDays }).returning({ id: check.id })
+    await notifyCheck(organizationId, clientId, next!.id, dueOn)
   }
   return { ok: true }
 })

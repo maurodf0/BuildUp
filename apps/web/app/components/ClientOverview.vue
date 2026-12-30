@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { checkTrends, lastChange, splitOddWeights, trainingBetween, weekly } from '@buildup/shared'
+import { checkTrends, lastChange, packageState, splitOddWeights, trainingBetween, weekly } from '@buildup/shared'
 
 const props = defineProps<{ data: ClientDetail, lifts: ClientLift[] }>()
 defineEmits<{ program: [] }>()
@@ -35,6 +35,9 @@ const signals = computed(() => {
     const recent = l.points.slice(-4)
     if (recent.length === 4 && now - recent[3]!.at < 21 * DAY && Math.max(...recent.map(p => p.value)) === recent[0]!.value) found.push({ id: l.id, icon: 'i-lucide-move-right', text: t('overview.stalled', { name: l.name, weight: decimal(String(recent[0]!.value)) }), to: { vista: 'progressi', esercizio: l.id } })
   }
+  const pack = props.data.packages[0]
+  const ends = pack && packageState(pack, isoDay()).state
+  if (pack && ends !== 'open') found.unshift({ id: 'pack', icon: 'i-lucide-clock-alert', text: `${pack.title}: ${t(`packages.state.${ends}`).toLowerCase()}`, to: { vista: 'note' } })
   return found.slice(0, 5)
 })
 const stat = 'num text-3xl font-bold tracking-tight text-highlighted'

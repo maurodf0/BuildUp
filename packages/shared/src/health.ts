@@ -1,7 +1,9 @@
 import { z } from 'zod'
 import { decimalSchema } from './program.ts'
+import { dailySchema } from './progress.ts'
+import type { Daily } from './progress.ts'
 
-/** Dati letti da Health Connect. Solo peso e attività: niente calorie, battito, percorsi o titoli scritti a mano. */
+/** Dati letti da Health Connect: peso, attività e totali giornalieri di passi, sonno e calorie. Mai battito, percorsi, pasti o titoli scritti a mano. */
 export const activityKinds = ['strength', 'walking', 'running', 'cycling', 'swimming', 'hiit', 'yoga', 'pilates', 'rowing', 'elliptical', 'stairs', 'hiking', 'dancing', 'skiing', 'climbing', 'team', 'racket', 'martial', 'stretching', 'other'] as const
 export const activityKindSchema = z.enum(activityKinds)
 export type ActivityKind = z.infer<typeof activityKindSchema>
@@ -21,12 +23,32 @@ export const importedWeightSchema = z.object({ measuredOn: z.iso.date(), value: 
 export type ImportedWeight = z.infer<typeof importedWeightSchema>
 
 export const HEALTH_BATCH = 500
-export const healthImportSchema = z.object({ weights: z.array(importedWeightSchema).max(HEALTH_BATCH), activities: z.array(activitySchema).max(HEALTH_BATCH) })
+export const healthImportSchema = z.object({ weights: z.array(importedWeightSchema).max(HEALTH_BATCH), activities: z.array(activitySchema).max(HEALTH_BATCH), daily: z.array(dailySchema).max(HEALTH_BATCH).default([]) })
 export type HealthImport = z.infer<typeof healthImportSchema>
 
 export interface HealthReading {
   weights: { at: number, kg: number }[]
   sessions: { id: string, kind: string, start: number, end: number, source: string }[]
+  /** Totali per giorno, già senza doppioni tra app: li calcola Health Connect. */
+  daily?: { day: string, steps?: number, burned?: number, eaten?: number }[]
+  /** `awake`: millisecondi svegli a letto, da non contare. */
+  sleeps?: { start: number, end: number, source: string, awake?: number }[]
+}
+
+/** Minuti di sonno per giorno di risveglio. Se due app registrano la stessa notte vale quella che ha misurato di più, non la somma. */
+export function sleepByDay(sleeps: { start: number, end: number, source: string, awake?: number }[]): Daily[] {
+  const days = new Map<string, Map<string, { until: number, ms: number }>>()
+  for (const s of [...sleeps].sort((a, b) => a.start - b.start)) {
+    if (s.end <= s.start) continue
+    const day = localDay(s.end)
+    const sources = days.get(day) ?? new Map<string, { until: number, ms: number }>()
+    const known = sources.get(s.source) ?? { until: 0, ms: 0 }
+    known.ms += Math.max(0, s.end - Math.max(s.start, known.until) - (s.awake ?? 0))
+    known.until = Math.max(known.until, s.end)
+    sources.set(s.source, known)
+    days.set(day, sources)
+  }
+  return [...days].map(([day, sources]) => ({ day, kind: 'sleep' as const, value: Math.round(Math.max(...[...sources.values()].map(x => x.ms)) / 60_000) }))
 }
 
 const localDay = (at: number) => {
@@ -46,9 +68,13 @@ export function prepareHealthImport(reading: HealthReading): HealthImport[] {
     const parsed = activitySchema.safeParse({ externalId: s.id, kind: kind.success ? kind.data : 'other', startedAt: s.start, endedAt: s.end, source: s.source })
     return parsed.success ? [parsed.data] : []
   })
+  const daily = [
+    ...(reading.daily ?? []).flatMap(d => (['steps', 'burned', 'eaten'] as const).flatMap(kind => d[kind] ? [{ day: d.day, kind, value: Math.round(d[kind]) }] : [])),
+    ...sleepByDay(reading.sleeps ?? []),
+  ].filter(d => dailySchema.safeParse(d).success)
   const weights = [...byDay.values()]
   const batches: HealthImport[] = []
-  for (let i = 0; i < Math.max(weights.length, activities.length); i += HEALTH_BATCH) batches.push({ weights: weights.slice(i, i + HEALTH_BATCH), activities: activities.slice(i, i + HEALTH_BATCH) })
+  for (let i = 0; i < Math.max(weights.length, activities.length, daily.length); i += HEALTH_BATCH) batches.push({ weights: weights.slice(i, i + HEALTH_BATCH), activities: activities.slice(i, i + HEALTH_BATCH), daily: daily.slice(i, i + HEALTH_BATCH) })
   return batches
 }
 

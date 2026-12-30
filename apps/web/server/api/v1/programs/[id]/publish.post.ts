@@ -1,6 +1,7 @@
 import { estimateMinutes, programContentSchema, usedExerciseIds } from '@buildup/shared'
 import { and, eq, inArray, isNull, max, or } from 'drizzle-orm'
 import { exercise, program, programVersion } from '../../../../db/schema.ts'
+import { notify } from '../../../../services/notify.ts'
 
 /** Congela la bozza in una nuova versione. Le precedenti e gli allenamenti già iniziati non cambiano. */
 export default coachHandler({ params: idParams }, async ({ tx, organizationId }, { params }) => {
@@ -19,5 +20,6 @@ export default coachHandler({ params: idParams }, async ({ tx, organizationId },
   const number = (previous?.number ?? 0) + 1
   await tx.insert(programVersion).values({ organizationId, clientId: found.clientId, programId: found.id, number, content: parsed.data })
   await tx.update(program).set({ publishedRev: found.draftRev }).where(eq(program.id, found.id))
+  await notify(organizationId, found.clientId, 'program')
   return { number, rev: found.draftRev }
 })

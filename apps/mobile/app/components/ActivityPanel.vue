@@ -54,6 +54,10 @@ onBeforeUnmount(() => document.removeEventListener('visibilitychange', recheck))
         <div><h2 class="text-lg font-semibold text-highlighted">{{ t('health.name') }}</h2><p class="num text-sm text-muted" role="status">{{ health.running ? t('health.reading') : health.readAt ? t('sync.last', { when: format.moment(health.readAt) }) : t('health.never') }}</p></div>
         <UButton variant="soft" size="xl" icon="i-lucide-refresh-cw" :loading="health.running" :label="t('health.refresh')" @click="health.pull(true)" />
       </div>
+      <div v-if="health.partial" class="mt-4 rounded-2xl bg-muted p-4">
+        <p class="text-toned text-pretty">{{ t('health.partial') }}</p>
+        <UButton class="mt-2 -ml-3 px-3" variant="ghost" :label="t('health.allowMore')" @click="health.connect()" />
+      </div>
       <div v-if="health.status.historySupported && !health.status.history" class="mt-4 rounded-2xl bg-muted p-4">
         <p class="text-toned text-pretty">{{ t('health.recentOnly') }}</p>
         <UButton class="mt-2 -ml-3 px-3" variant="ghost" :label="t('health.allowHistory')" @click="HealthHistory.openSettings()" />

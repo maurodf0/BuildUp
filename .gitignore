@@ -11,3 +11,6 @@ dist
 test-results
 playwright-report
 screenshots
+# Configurazione Firebase: si aggiunge a mano dove si compila
+google-services.json
+GoogleService-Info.plist

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { rhythm, measurementKindSchema, newId, parseDecimal, stepDecimal } from '@buildup/shared'
+import { bestEstimate, rhythm, setsPerMuscle, measurementKindSchema, newId, parseDecimal, stepDecimal } from '@buildup/shared'
 import type { MeasurementKind } from '@buildup/shared'
 import type { Lift } from '~/db/repository'
 
@@ -27,8 +27,17 @@ const sinceFirst = (list: { at: number, value: number }[], unit: string) => {
   return change ? t('progress.since', { change: `${format.signed(change)} ${unit}`, date: format.shortDay(list[0]!.at) }) : t('progress.sinceSame', { date: format.shortDay(list[0]!.at) })
 }
 const records = computed(() => lifts.value.map(l => ({ id: l.exerciseId, label: l.name, value: `${format.decimal(l.best.weightKg!)} × ${l.best.amount}`, detail: sinceFirst(l.points, 'kg'), values: l.points.map(p => p.value) })))
+type Done = Awaited<ReturnType<Awaited<ReturnType<typeof $database>>['doneSets']>>
+const sessions = shallowRef<Done>([])
+const reading = ref<'best' | 'max'>('best')
+const muscles = computed(() => setsPerMuscle(sessions.value, id => account.extras?.muscles?.[id], 6))
+const estimate = computed(() => sessions.value.flatMap((s) => {
+  const value = bestEstimate(s.sets.filter(x => x.exerciseId === lift.value?.exerciseId))
+  return value === undefined ? [] : [{ at: s.startedAt, value }]
+}))
 async function load() {
   const db = await $database()
+  sessions.value = await db.doneSets()
   lifts.value = await db.lifts()
   times.value = await db.completedAt(Date.now() - 40 * 86_400_000)
 }
@@ -109,14 +118,28 @@ useTone(() => undefined)
 
       <template v-if="tab === 'lifts'">
         <template v-if="lift">
-          <LineChart :key="lift.exerciseId" :points="lift.points" :label="lift.name" unit="kg" :date="format.shortDay" :decimal="format.decimal" />
+          <div role="group" :aria-label="t('progress.reading')" class="mb-4 flex gap-2">
+            <button v-for="r in (['best', 'max'] as const)" :key="r" type="button" :aria-pressed="reading === r" class="h-12 px-4 rounded-full font-medium" :class="reading === r ? 'bg-(--selected) text-(--selected-text)' : 'text-toned'" @click="reading = r">{{ t(`progress.readings.${r}`) }}</button>
+          </div>
+          <LineChart v-if="reading === 'best'" :key="lift.exerciseId" :points="lift.points" :label="lift.name" unit="kg" :date="format.shortDay" :decimal="format.decimal" />
+          <template v-else>
+            <LineChart v-if="estimate.length" :key="`max-${lift.exerciseId}`" :points="estimate" :label="lift.name" unit="kg" :date="format.shortDay" :decimal="format.decimal" />
+            <p v-else class="py-6 text-toned">{{ t('progress.noEstimate') }}</p>
+            <p class="mt-2 text-sm text-muted text-pretty">{{ t('progress.estimateText') }}</p>
+          </template>
           <h2 class="mt-8 mb-1 text-xl font-semibold text-highlighted">{{ t('progress.records') }}</h2>
           <TrendPicker v-model="chosen" :items="records" />
+          <template v-if="muscles.length">
+            <h2 class="mt-10 mb-2 text-xl font-semibold text-highlighted">{{ t('progress.muscles') }}</h2>
+            <MuscleWeeks :rows="muscles" :label="t('progress.muscles')" :this-week="t('progress.week')" :average="t('progress.average')" />
+          </template>
         </template>
         <div v-else class="py-4"><h2 class="text-xl font-semibold text-highlighted">{{ t('progress.none') }}</h2><p class="mt-1 text-toned">{{ t('progress.noneText') }}</p></div>
       </template>
 
-      <ConsentGate v-else-if="tab === 'measures'" kind="health">
+      <NuxtLink v-if="tab === 'lifts' && account.extras?.photosAvailable" to="/tecnica" class="mt-8 flex items-center gap-4 min-h-18 px-4 rounded-3xl bg-muted active:brightness-95"><UIcon name="i-lucide-video" class="size-6 shrink-0 text-(--selected-text)" /><span class="flex-1"><span class="block text-lg font-semibold text-highlighted">{{ t('technique.title') }}</span><span class="block text-sm text-toned">{{ t('technique.link') }}</span></span><UIcon name="i-lucide-chevron-right" class="size-5 shrink-0 text-muted" /></NuxtLink>
+
+      <ConsentGate v-if="tab === 'measures'" kind="health">
         <div class="-mx-5 px-5 mb-5 flex gap-2 overflow-x-auto" role="group" :aria-label="t('progress.measures')">
           <button v-for="k in KINDS" :key="k" type="button" :aria-pressed="kind === k" class="h-12 px-4 shrink-0 rounded-full font-medium" :class="kind === k ? 'bg-(--selected) text-(--selected-text)' : 'text-toned'" @click="kind = k">{{ t(`measure.${k}`) }}</button>
         </div>
@@ -126,9 +149,9 @@ useTone(() => undefined)
         <UButton class="mt-6" size="xl" block icon="i-lucide-plus" :label="t('progress.add')" @click="open" />
       </ConsentGate>
 
-      <ConsentGate v-else-if="tab === 'activity'" kind="import"><ActivityPanel /></ConsentGate>
+      <ConsentGate v-else-if="tab === 'activity'" kind="import" current><ActivityPanel /></ConsentGate>
 
-      <ConsentGate v-else kind="photos" @granted="loadPhotos">
+      <ConsentGate v-else-if="tab === 'photos'" kind="photos" @granted="loadPhotos">
         <PhotoAdd @added="loadPhotos" />
         <p v-if="photosError" role="alert" class="mt-4 text-error">{{ photosError }}</p>
         <section v-for="[date, list] in byDay" :key="date" class="mt-7">

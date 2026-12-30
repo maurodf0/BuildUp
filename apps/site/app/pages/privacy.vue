@@ -15,7 +15,9 @@ useSeoMeta({ title: 'Privacy, BUILDUP', robots: company.name ? undefined : 'noin
     <ul>
       <li>Nome, email e allenamenti registrati, che vede solo chi ti allena.</li>
       <li>Misure e risposte ai check, solo se dai il consenso.</li>
-      <li>Peso e attività di altre app, letti da Health Connect solo se lo colleghi e dai un consenso a parte: tipo, durata, orario e app di origine. Li leggiamo soltanto, per mostrarli a te e a chi ti allena. Non li usiamo per la pubblicità e non li cediamo. Puoi eliminarli in ogni momento dall'app.</li>
+      <li>Dati di altre app, letti da Health Connect solo se lo colleghi e dai un consenso a parte: peso, attività (tipo, durata, orario e app di origine), passi, sonno, calorie bruciate e totale giornaliero di quelle mangiate. Non leggiamo cosa mangi. Li leggiamo soltanto, per mostrarli a te e a chi ti allena. Non li usiamo per la pubblicità e non li cediamo. Puoi eliminarli in ogni momento dall'app.</li>
+      <li>Passi, sonno e acqua che scrivi a mano, e i video di tecnica che scegli di inviare. I video li vedete solo tu e chi ti allena, e il file può contenere il luogo in cui è stato girato.</li>
+      <li>Se attivi gli avvisi dal coach, un identificativo del telefono, che passa dal servizio di notifiche di Google. Il testo degli avvisi non contiene dati personali.</li>
       <li>Foto dei progressi, solo se dai un consenso a parte. Prima dell'invio togliamo la posizione e gli altri dati nascosti nel file. Si aprono con link che scadono in pochi minuti.</li>
     </ul>
     <p>Puoi ritirare un consenso in ogni momento dal profilo dell'app.</p>

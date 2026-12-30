@@ -33,7 +33,9 @@ export async function synchronize(repo: Repository, api: Api, options: { now: ()
     }
     catch (e) {
       if (e instanceof ApiError && e.status === 401) return 'signed-out'
-      await repo.postpone(head.seq, options.now() + backoff(head.attempts))
+      // Un invio forzato segue un fatto nuovo (rete tornata, app riaperta): i tentativi falliti senza rete non devono allungare l'attesa.
+      const failed = options.force ? 0 : head.attempts
+      await repo.postpone(head.seq, options.now() + backoff(failed), failed + 1)
       return 'waiting'
     }
   }

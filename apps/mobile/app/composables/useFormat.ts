@@ -1,5 +1,5 @@
 import { formatDecimal } from '@buildup/shared'
-import type { Exercise, LoggedSet, Slot } from '@buildup/shared'
+import type { Exercise, Habit, LoggedSet, Slot } from '@buildup/shared'
 
 type SetValues = Pick<LoggedSet, 'weightKg' | 'amount'>
 
@@ -9,6 +9,7 @@ export function useFormat() {
 
   const decimal = (value: string) => formatDecimal(value, language.value)
   const number = (value: number) => new Intl.NumberFormat(language.value, { maximumFractionDigits: 1, useGrouping: 'always' }).format(value)
+  const habit = (h: Habit, v: number) => h === 'sleep' ? t('habits.value.sleep', { n: Math.floor(v / 60), m: String(v % 60).padStart(2, '0') }) : t(`habits.value.${h}`, { n: h === 'water' ? decimal(String(v / 1000)) : new Intl.NumberFormat(language.value, { useGrouping: 'always' }).format(v) })
   const signed = (value: number) => new Intl.NumberFormat(language.value, { maximumFractionDigits: 2, signDisplay: 'exceptZero' }).format(value)
   const weekday = (at: number) => new Intl.DateTimeFormat(language.value, { weekday: 'narrow' }).format(at)
   const setValues = (set: SetValues, exercise: Exercise) => {
@@ -28,5 +29,5 @@ export function useFormat() {
   }
   const shortDay = (at: number) => new Intl.DateTimeFormat(language.value, { day: 'numeric', month: 'short', ...(new Date(at).getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' }) }).format(at)
   const moment = (at: number) => new Intl.DateTimeFormat(language.value, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(at)
-  return { number, signed, weekday, shortDay, moment, decimal, setValues, target, day, daysAgo }
+  return { habit, number, signed, weekday, shortDay, moment, decimal, setValues, target, day, daysAgo }
 }

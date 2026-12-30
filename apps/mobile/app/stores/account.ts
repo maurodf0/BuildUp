@@ -91,6 +91,7 @@ export const useAccountStore = defineStore('account', () => {
   }
   async function signOut() {
     // Se la rete manca la sessione sul server scade da sola: uscire dal telefono deve riuscire comunque.
+    if (mode.value === 'account') await nuxt.runWithContext(() => usePush().stop()).catch(() => undefined)
     if (mode.value === 'account') await api.call('POST', '/api/auth/sign-out', {}).catch(() => undefined)
     await forget()
   }

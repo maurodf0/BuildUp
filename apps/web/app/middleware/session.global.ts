@@ -1,6 +1,6 @@
 const PUBLIC = ['/accesso', '/password-dimenticata']
 /** Si aprono da un link: valgono sia con sia senza accesso. */
-const OPEN = ['/invito', '/nuova-password', '/verifica']
+const OPEN = ['/invito', '/apri', '/nuova-password', '/verifica']
 
 export default defineNuxtRouteMiddleware(async (to) => {
   const { me, refresh } = useMe()

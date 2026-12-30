@@ -3,8 +3,8 @@ import {
   boolean, date, foreignKey, index, integer, jsonb, numeric, pgTable, primaryKey, text, timestamp, unique, uniqueIndex, uuid,
 } from 'drizzle-orm/pg-core'
 import type { AnyPgColumn } from 'drizzle-orm/pg-core'
-import { LEAD_STATES } from '@buildup/shared'
-import type { ActivityKind, CheckAnswers, CheckQuestion, Contact, DaySnapshot, NutritionPlan, ProgramContent, PublicPage, SyncOutcome } from '@buildup/shared'
+import { LEAD_STATES, PAY_METHODS } from '@buildup/shared'
+import type { ActivityKind, CheckAnswers, CheckQuestion, Contact, DailyKind, DaySnapshot, HabitGoals, NutritionPlan, ProgramContent, PublicPage, SyncOutcome } from '@buildup/shared'
 
 const at = (name: string) => timestamp(name, { withTimezone: true, mode: 'date' })
 const createdAt = () => at('created_at').notNull().defaultNow()
@@ -87,6 +87,10 @@ export const client = pgTable('client', {
   tags: text('tags').array().notNull().default(sql`'{}'::text[]`),
   /** Fine del periodo concordato con il coach. Solo un promemoria: i pagamenti restano fuori. */
   renewsOn: date('renews_on', { mode: 'string' }),
+  /** Obiettivi giornalieri scelti dal coach. */
+  habits: jsonb('habits').$type<HabitGoals>(),
+  /** Avvisi su telefono ed email. Li spegne il cliente dal profilo. */
+  notify: boolean('notify').notNull().default(true),
   archivedAt: at('archived_at'),
   createdAt: createdAt(),
 }, t => [unique('client_org_id').on(t.organizationId, t.id)])
@@ -264,6 +268,63 @@ export const nutritionTarget = pgTable('nutrition_target', {
   endedAt: at('ended_at'),
 }, t => [clientKey(t), uniqueIndex().on(t.clientId).where(sql`${t.endedAt} is null`)])
 
+/** Un totale per giorno: passi, sonno (minuti), acqua (ml), calorie. Un valore importato non sostituisce mai uno scritto a mano. */
+export const dailyLog = pgTable('daily_log', {
+  ...clientColumns(),
+  day: date('day', { mode: 'string' }).notNull(),
+  kind: text('kind').$type<DailyKind>().notNull(),
+  value: integer('value').notNull(),
+  source: text('source', { enum: ['health_connect'] }),
+}, t => [primaryKey({ columns: [t.clientId, t.kind, t.day] }), clientKey(t)])
+
+/** Registro di pacchetti e scadenze. Nessun incasso: solo ciò che il coach annota. */
+export const clientPackage = pgTable('client_package', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  ...clientColumns(),
+  title: text('title').notNull(),
+  sessions: integer('sessions'),
+  price: numeric('price', { precision: 8, scale: 2 }),
+  paid: numeric('paid', { precision: 8, scale: 2 }).notNull().default('0'),
+  method: text('method', { enum: PAY_METHODS }),
+  startsOn: date('starts_on', { mode: 'string' }).notNull(),
+  endsOn: date('ends_on', { mode: 'string' }),
+  note: text('note').notNull().default(''),
+  /** Giorni delle sedute svolte, uno per seduta. */
+  uses: jsonb('uses').$type<string[]>().notNull().default([]),
+  createdAt: createdAt(),
+}, t => [clientKey(t), index().on(t.clientId, t.startsOn)])
+
+/** Cosa ha deciso il coach su un aumento proposto: non si propone due volte lo stesso. */
+export const progressionDecision = pgTable('progression_decision', {
+  ...clientColumns(),
+  sessionId: uuid('session_id').notNull(),
+  slotId: text('slot_id').notNull(),
+  accepted: boolean('accepted').notNull(),
+  createdAt: createdAt(),
+}, t => [primaryKey({ columns: [t.sessionId, t.slotId] }), clientKey(t)])
+
+/** Video di tecnica girati dal cliente, con il commento del coach. */
+export const formVideo = pgTable('form_video', {
+  id: uuid('id').primaryKey(),
+  ...clientColumns(),
+  storageKey: text('storage_key').notNull().unique(),
+  exerciseId: text('exercise_id').notNull(),
+  exerciseName: text('exercise_name').notNull(),
+  note: text('note').notNull().default(''),
+  createdAt: createdAt(),
+  uploadedAt: at('uploaded_at'),
+  reply: text('reply'),
+  repliedAt: at('replied_at'),
+}, t => [clientKey(t), index().on(t.clientId, t.createdAt)])
+
+/** Telefoni che ricevono notifiche. Il token non dice nulla sulla persona. */
+export const device = pgTable('device', {
+  token: text('token').primaryKey(),
+  ...clientColumns(),
+  platform: text('platform', { enum: ['android', 'ios'] }).notNull(),
+  updatedAt: at('updated_at').notNull().defaultNow(),
+}, t => [clientKey(t), index().on(t.clientId)])
+
 export const photo = pgTable('photo', {
   id: uuid('id').primaryKey(),
   ...clientColumns(),
@@ -276,7 +337,7 @@ export const photo = pgTable('photo', {
 export const consent = pgTable('consent', {
   id: uuid('id').primaryKey().defaultRandom(),
   ...clientColumns(),
-  kind: text('kind', { enum: ['health', 'photos', 'import'] }).notNull(),
+  kind: text('kind', { enum: ['health', 'photos', 'import', 'videos'] }).notNull(),
   textVersion: text('text_version').notNull(),
   grantedAt: at('granted_at').notNull().defaultNow(),
   revokedAt: at('revoked_at'),

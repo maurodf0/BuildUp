@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import {
   addDay, addSlot, bestSet, daySlots, duplicateDay, duplicateWeek, emptyLoads, estimateMinutes, fillLoads, formatClock, formatEffort, formatTarget, groupSlots, insertBlocks, moveDay, moveSlots, nudgeSlots,
-  parseDecimal, parseEffort, parseQuickAdd, parseRest, parseTarget, pickBlocks, raiseLoads, removeDay, removeSlots, removeWeek, ungroupSlots, updateDay, updateRest, updateSlots, weekCount,
+  parseDecimal, parseEffort, parseQuickAdd, parseRest, parseTarget, pickBlocks, raiseLoads, removeDay, removeSlots, removeWeek, ruleAll, slugify, ungroupSlots, updateDay, updateRest, updateSlots, weekCount,
 } from '@buildup/shared'
 import type { Block, Day, Days, Slot, SlotPatch } from '@buildup/shared'
 
@@ -15,6 +15,13 @@ const { exercises, byId, refresh: refreshLibrary } = useExercises()
 const editor = useProgramEditor(props.program)
 const { state, save } = editor
 const days = computed(() => state.value.days)
+
+async function pdf() {
+  await editor.flush()
+  // Il PDF parte dalla copia del server: se non è aggiornata, l'avviso di salvataggio è già in vista.
+  if (save.value !== 'saved') return
+  await attempt(() => downloadPdf(`/api/v1/programs/${props.program.id}/pdf`, slugify(state.value.name) || 'scheda'))
+}
 
 /* Settimane */
 const week = ref(1)
@@ -372,6 +379,7 @@ const shortcuts = computed(() => ([
         <UTooltip :text="t('editor.undo')" :kbds="['Ctrl', 'Z']"><UButton variant="ghost" color="neutral" icon="i-lucide-undo-2" :disabled="!editor.canUndo.value" :aria-label="t('editor.undo')" @click="editor.undo()" /></UTooltip>
         <UTooltip :text="t('editor.redo')" :kbds="['Ctrl', 'Shift', 'Z']"><UButton variant="ghost" color="neutral" icon="i-lucide-redo-2" :disabled="!editor.canRedo.value" :aria-label="t('editor.redo')" @click="editor.redo()" /></UTooltip>
         <UButton variant="ghost" color="neutral" icon="i-lucide-keyboard" class="max-md:hidden" :aria-label="t('editor.shortcuts')" @click="help = true" />
+        <UTooltip :text="t('editor.pdf')"><UButton variant="ghost" color="neutral" icon="i-lucide-file-down" :aria-label="t('editor.pdf')" loading-auto @click="pdf" /></UTooltip>
         <UButton v-if="program.clientId" variant="ghost" color="neutral" icon="i-lucide-bookmark-plus" class="max-lg:hidden" @click="copyAs(null, state.name)">{{ t('editor.saveTemplate') }}</UButton>
         <UButton v-if="program.clientId" :loading="publishing" :disabled="isPublished" :icon="isPublished ? 'i-lucide-check' : 'i-lucide-send'" class="ml-1" @click="publish">{{ t(isPublished ? 'program.published' : 'editor.publish') }}</UButton>
         <UButton v-else class="ml-1" @click="assigning = true">{{ t('templates.assignAction') }}</UButton>
@@ -471,7 +479,7 @@ const shortcuts = computed(() => ([
             <button v-for="s in ['library', 'details'] as const" :key="s" type="button" :aria-pressed="side === s" class="flex-1 min-h-9 rounded-full font-medium" :class="side === s ? 'tone-button text-white' : 'text-toned'" @click="side = s">{{ t(`editor.sides.${s}`) }}</button>
           </div>
           <ExercisePicker v-if="side === 'library'" v-model:day="targetDay" class="flex-1 min-h-0" :exercises="exercises" :days="shown" :used="usedIn" @pick="addFromLibrary" />
-          <EditorPanel v-else class="flex-1 min-h-0 overflow-y-auto px-1" :slot-data="active" :exercises="exercises" :by-id="byId" :last="active && program.last[active.exerciseId]" :has-client="!!program.clientId" :days="shown" @patch="p => active && patch(active.id, p)" />
+          <EditorPanel v-else class="flex-1 min-h-0 overflow-y-auto px-1" :slot-data="active" :exercises="exercises" :by-id="byId" :last="active && program.last[active.exerciseId]" :has-client="!!program.clientId" :days="shown" @patch="p => active && patch(active.id, p)" @rule-all="when => change(ruleAll(days, when, x => { const e = byId.get(x); return e?.loaded ? e.step : undefined }))" />
         </div>
       </aside>
     </div>
@@ -489,7 +497,7 @@ const shortcuts = computed(() => ([
       <template #body><ExercisePicker v-model:day="targetDay" class="h-full" :exercises="exercises" :days="shown" :used="usedIn" @pick="addFromLibrary" /></template>
     </USlideover>
     <USlideover v-model:open="panel" side="right" :title="t('editor.details')">
-      <template #body><EditorPanel :slot-data="active" :exercises="exercises" :by-id="byId" :last="active && program.last[active.exerciseId]" :has-client="!!program.clientId" :days="shown" @patch="p => active && patch(active.id, p)" /></template>
+      <template #body><EditorPanel :slot-data="active" :exercises="exercises" :by-id="byId" :last="active && program.last[active.exerciseId]" :has-client="!!program.clientId" :days="shown" @patch="p => active && patch(active.id, p)" @rule-all="when => change(ruleAll(days, when, x => { const e = byId.get(x); return e?.loaded ? e.step : undefined }))" /></template>
     </USlideover>
     <UModal v-model:open="help" :title="t('editor.shortcuts')" :description="t('editor.shortcutsText')">
       <template #body><dl class="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2"><template v-for="s in shortcuts" :key="s.keys"><dt><kbd class="num font-sans font-semibold text-highlighted">{{ s.keys }}</kbd></dt><dd>{{ s.text }}</dd></template></dl></template>

@@ -15,6 +15,8 @@ export default defineNuxtConfig({
     s3: { endpoint: '', region: 'eu-central-1', bucket: '', accessKeyId: '', secretAccessKey: '' },
     /** smtps://utente:password@host. Senza, niente recupero password né verifica dell'indirizzo. */
     smtp: { url: '', from: '' },
+    /** Notifiche sul telefono: contenuto del file JSON dell'account di servizio Firebase, anche in base64. Senza, restano spente. */
+    firebase: { key: '', endpoint: 'https://fcm.googleapis.com' },
     stripe: { secretKey: '', webhookSecret: '', priceId: '', /** Piano con il marchio del coach nell'app. */ studioPriceId: '' },
   },
   compatibilityDate: '2026-12-01',

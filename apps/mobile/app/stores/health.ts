@@ -1,11 +1,11 @@
-import { prepareHealthImport } from '@buildup/shared'
+import { CONSENT_VERSIONS, prepareHealthImport } from '@buildup/shared'
 import type { HealthStatus } from '~/utils/health'
 
 const EVERY = 6 * 3_600_000
 /** Un orologio può consegnare i dati in ritardo: si rilegge sempre l'ultima settimana. */
 const OVERLAP = 7 * 86_400_000
 
-/** Porta sul server peso e attività di Health Connect. La prima volta tutto lo storico permesso, poi solo le novità. */
+/** Porta sul server peso, attività, passi, sonno e calorie di Health Connect. La prima volta tutto lo storico permesso, poi solo le novità. */
 export const useHealthStore = defineStore('health', () => {
   const nuxt = useNuxtApp()
   const account = useAccountStore()
@@ -14,7 +14,11 @@ export const useHealthStore = defineStore('health', () => {
   const running = ref(false)
   const error = ref<'network' | 'health' | ''>('')
   const consented = computed(() => !!account.extras?.consents.some(c => c.kind === 'import'))
-  const linked = computed(() => !!status.value && (status.value.weight || status.value.sessions))
+  /** Passi, sonno e calorie partono solo con il consenso al testo che li nomina. */
+  const widened = computed(() => !!account.extras?.consents.some(c => c.kind === 'import' && c.textVersion >= CONSENT_VERSIONS.import))
+  const linked = computed(() => !!status.value && (status.value.weight || status.value.sessions || status.value.steps || status.value.sleep || status.value.burned || status.value.eaten))
+  /** Collegato prima che esistessero passi, sonno e calorie. */
+  const partial = computed(() => linked.value && !(status.value!.steps && status.value!.sleep && status.value!.burned && status.value!.eaten))
 
   async function load() {
     if (!hasHealth()) return
@@ -32,7 +36,8 @@ export const useHealthStore = defineStore('health', () => {
       await load()
       if (!linked.value) return
       const db = await nuxt.$database()
-      const scope = `${status.value!.weight}-${status.value!.sessions}-${status.value!.history}`
+      const s = status.value!
+      const scope = [s.weight, s.sessions, s.history, s.steps, s.sleep, s.burned, s.eaten, widened.value].join('-')
       // Un permesso concesso dopo, per esempio sullo storico, richiede di rileggere da capo.
       const known = await db.meta('healthScope') === scope ? readAt.value : null
       const now = Date.now()
@@ -42,7 +47,7 @@ export const useHealthStore = defineStore('health', () => {
         return { weights: [], sessions: [] }
       }))
       if (error.value) return
-      for (const batch of batches) await account.api.call('POST', '/api/v1/client/health', batch)
+      for (const batch of batches) await account.api.call('POST', '/api/v1/client/health', widened.value ? batch : { ...batch, daily: [] })
       // Solo ora: se un blocco si perde, la prossima volta si ricomincia, e il server ignora i doppioni.
       await db.setMeta({ healthReadAt: String(now), healthScope: scope })
       readAt.value = now
@@ -64,5 +69,5 @@ export const useHealthStore = defineStore('health', () => {
     readAt.value = null
     await useSyncStore().run(true)
   }
-  return { status, readAt, running, error, linked, load, pull, connect, forget }
+  return { status, readAt, running, error, linked, partial, load, pull, connect, forget }
 })

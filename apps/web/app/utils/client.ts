@@ -1,9 +1,15 @@
-import type { Activity, CheckAnswers, CheckQuestion, DaySnapshot, LoggedSet, NutritionTarget } from '@buildup/shared'
+import type { Activity, CheckAnswers, CheckQuestion, Daily, DaySnapshot, HabitGoals, LoggedSet, NutritionTarget, PackageInput } from '@buildup/shared'
 
 /** Risposta di GET /api/v1/clients/:id, condivisa dalle viste della pagina. */
 export interface ClientSession { id: string, dayId: string, snapshot: DaySnapshot, slots: Record<string, { note?: string, substituteId?: string }>, startedAt: number, endedAt: number | null, status: string, sets: LoggedSet[] }
 export interface ClientCheck { id: string, name: string, questions: CheckQuestion[], dueOn: string, everyDays: number | null, answers: CheckAnswers | null, submittedAt: string | null, reply: string | null, repliedAt: string | null }
+export type ClientPackage = PackageInput & { id: string, clientId: string, uses: string[] }
+export interface ClientIncrease { sessionId: string, slotId: string, exercise: string, day: string, from: string, to: string, at: number }
 export interface ClientDetail {
+  habits: HabitGoals | null
+  daily: Daily[]
+  packages: ClientPackage[]
+  increases: ClientIncrease[]
   id: string
   name: string
   goal: string
@@ -21,5 +27,7 @@ export interface ClientDetail {
   measurements: { id: string, kind: string, value: string, measuredOn: string }[]
 }
 export interface ClientLift { id: string, name: string, points: { at: number, value: number }[], best: LoggedSet, bestAt: number }
+/** Scarica un PDF. L'errore resta nella pagina, invece di aprirne una bianca. */
+export const downloadPdf = async (path: string, name: string) => download(await $fetch<Blob>(path, { responseType: 'blob' }), `${name}.pdf`)
 export const measurePoints = (list: ClientDetail['measurements'], kind: string) =>
   list.filter(m => m.kind === kind).map(m => ({ at: new Date(`${m.measuredOn}T12:00`).getTime(), value: Number(m.value) }))

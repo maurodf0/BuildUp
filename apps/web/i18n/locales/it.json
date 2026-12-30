@@ -188,7 +188,13 @@
     "requests": "Richieste da seguire",
     "wrote": "Ti ha scritto {when}",
     "renewals": "Percorsi in scadenza",
-    "renews": "Termina {when}"
+    "renews": "Termina {when}",
+    "increases": "Carichi da confermare",
+    "increaseCount": "Nessun carico | Un carico pronto da aumentare | {n} carichi pronti da aumentare",
+    "confirm": "Decidi",
+    "videos": "Video da commentare",
+    "watch": "Guarda",
+    "packages": "Pacchetti in scadenza"
   },
   "clients": {
     "add": "Nuovo cliente",
@@ -237,7 +243,7 @@
     "archivedText": "Cliente archiviato: non compare in Oggi.",
     "delete": "Elimina",
     "deleteTitle": "Eliminare {name}?",
-    "deleteText": "Si cancellano schede, allenamenti, check, misure e foto. Non si può annullare. Per tenere lo storico, archivia.",
+    "deleteText": "Si cancellano schede, allenamenti, check, misure, foto, video e pacchetti. Non si può annullare. Per tenere lo storico, archivia.",
     "deleteAction": "Elimina tutto",
     "views": "Sezioni del cliente",
     "view": {
@@ -245,9 +251,10 @@
       "schede": "Schede",
       "storico": "Storico",
       "progressi": "Progressi",
-      "check": "Check",
-      "note": "Dati e note",
-      "calorie": "Calorie"
+      "check": "Check e video",
+      "note": "Accordi e note",
+      "calorie": "Calorie",
+      "abitudini": "Abitudini"
     },
     "newProgram": "Nuova scheda",
     "program": "Scheda",
@@ -290,7 +297,19 @@
     "tags": "Etichette",
     "tagsHelp": "Per esempio: online, mattina, agonista. Le usi per filtrare i clienti.",
     "addTag": "Aggiungi e premi Invio",
-    "removeTag": "Togli {tag}"
+    "removeTag": "Togli {tag}",
+    "reading": "Cosa mostrare",
+    "readings": {
+      "best": "Serie migliore",
+      "max": "Massimale stimato"
+    },
+    "estimated": "{name}, massimale stimato",
+    "noEstimate": "Servono serie con carico fino a 12 ripetizioni.",
+    "estimateText": "Formula di Epley, dalla serie migliore di ogni allenamento. È una stima: serve a vedere la tendenza, non a scegliere un carico massimo.",
+    "muscles": "Serie per muscolo",
+    "musclesText": "Serie registrate ogni settimana, nelle ultime otto.",
+    "thisWeek": "Questa sett.",
+    "weekAverage": "Media prima"
   },
   "pose": {
     "front": "Fronte",
@@ -670,7 +689,18 @@
     "searchLibrary": "Cerca un esercizio",
     "allMuscles": "Tutti",
     "inDay": "già nel giorno",
-    "noExercise": "Nessun esercizio trovato"
+    "noExercise": "Nessun esercizio trovato",
+    "rule": {
+      "title": "Progressione automatica",
+      "text": "Quando raggiunge l'obiettivo ti proponiamo più carico. Decidi sempre tu.",
+      "off": "Nessuna regola",
+      "top": "Tutte le serie a {max}",
+      "done": "Tutte le serie almeno a {min}",
+      "step": "Aumento in kg",
+      "all": "Usa questa regola in tutta la scheda",
+      "none": "Togli la regola da tutta la scheda"
+    },
+    "pdf": "Scarica in PDF"
   },
   "invalid": {
     "sets": "Da 1 a 20",
@@ -823,7 +853,12 @@
     "water": "Acqua al giorno",
     "litres": "litri",
     "fiber": "Fibre al giorno",
-    "lowCarbs": "Carboidrati bassi"
+    "lowCarbs": "Carboidrati bassi",
+    "energy": "Calorie da Health Connect",
+    "energyText": "Le bruciate comprendono il consumo a riposo e sono stime dell'orologio o del telefono: guarda la tendenza, non il singolo giorno.",
+    "burned": "Bruciate al giorno",
+    "eaten": "Mangiate al giorno",
+    "goal": "Obiettivo {n} kcal"
   },
   "paste": {
     "title": "Incolla la scheda",
@@ -1043,5 +1078,110 @@
       "won": "Clienti"
     },
     "how": "Le visite si contano senza cookie e senza riconoscere le persone: chi apre la pagina due volte conta due volte. Un cliente è uscito quando lo archivi."
+  },
+  "openApp": {
+    "title": "Apri BUILDUP sul telefono",
+    "text": "Trovi tutto nell'app, dove ti alleni di solito."
+  },
+  "increase": {
+    "title": "Nessun carico da aumentare | Un carico pronto da aumentare | {n} carichi pronti da aumentare",
+    "text": "Ha completato l'obiettivo che avevi fissato. Se confermi, l'app mostra il nuovo carico dal prossimo allenamento.",
+    "all": "Aumenta tutti",
+    "raise": "Aumenta",
+    "keep": "Lascia così",
+    "to": "diventa",
+    "raiseLabel": "Porta {name} a {weight} kg",
+    "keepLabel": "Lascia {name} al carico attuale",
+    "done": "Nessun carico cambiato | Carico aggiornato nell'app | {n} carichi aggiornati nell'app"
+  },
+  "habits": {
+    "steps": "Passi",
+    "sleep": "Sonno",
+    "water": "Acqua",
+    "unit": {
+      "steps": "al giorno",
+      "sleep": "ore",
+      "water": "litri"
+    },
+    "value": {
+      "steps": "{n} passi",
+      "sleep": "{n} h {m}",
+      "water": "{n} litri"
+    },
+    "goals": "Obiettivi giornalieri",
+    "goalsText": "Il cliente li vede nell'app e può segnare i valori a mano o importarli da Health Connect. Lascia vuoto ciò che non ti serve.",
+    "save": "Salva obiettivi",
+    "trend": "Andamento",
+    "days": "Ultimi {n} giorni",
+    "span": "Periodo",
+    "goal": "Obiettivo {n}",
+    "average": "In media {n}",
+    "met": "obiettivo raggiunto {n} giorni su {of}",
+    "missing": "nessun dato",
+    "empty": "Ancora nessun dato",
+    "emptyText": "Compaiono qui quando il cliente segna passi, sonno o acqua nell'app."
+  },
+  "packages": {
+    "title": "Pacchetti e scadenze",
+    "text": "Il tuo registro di sedute e pagamenti. Qui non passano soldi. Il cliente vede solo sedute rimaste e scadenza.",
+    "add": "Nuovo pacchetto",
+    "edit": "Modifica",
+    "formText": "Sedute, durata o entrambe.",
+    "name": "Nome",
+    "namePlaceholder": "10 sedute in presenza",
+    "sessions": "Numero di sedute",
+    "sessionsHelp": "Vuoto se vale a tempo, per esempio un abbonamento mensile.",
+    "startsOn": "Inizio",
+    "endsOn": "Scadenza",
+    "total": "Prezzo",
+    "paid": "Già pagato",
+    "badPrice": "Scrivi un importo, per esempio 120,50",
+    "methodLabel": "Come paga",
+    "method": {
+      "none": "Non indicato",
+      "cash": "contanti",
+      "transfer": "bonifico",
+      "card": "carta",
+      "other": "altro"
+    },
+    "note": "Nota per te",
+    "save": "Salva pacchetto",
+    "range": "Dal {from} al {to}",
+    "from": "Dal {from}",
+    "left": "rimaste su {of} | rimasta su {of} | rimaste su {of}",
+    "due": "{n} € da ricevere",
+    "settled": "Pagato",
+    "price": "Prezzo {n} €",
+    "use": "Segna una seduta",
+    "settle": "Segna come pagato",
+    "uses": "Nessuna seduta svolta | Una seduta svolta | {n} sedute svolte",
+    "unuse": "Togli una seduta del {date}",
+    "remove": "Elimina {name}",
+    "removeTitle": "Eliminare il pacchetto?",
+    "removeText": "Si cancellano anche le sedute segnate e i pagamenti annotati.",
+    "removeAction": "Elimina pacchetto",
+    "state": {
+      "open": "In corso",
+      "ending": "Sta per finire",
+      "finished": "Terminato"
+    }
+  },
+  "technique": {
+    "title": "Video di tecnica",
+    "video": "Video di {name}",
+    "sent": "Inviato {when}",
+    "yours": "Il tuo commento",
+    "comment": "Commento su {name}",
+    "placeholder": "Cosa va bene e cosa correggere",
+    "send": "Invia commento",
+    "error": "I video non si caricano. Riprova tra poco."
+  },
+  "report": {
+    "menu": "Report in PDF",
+    "days": {
+      "28": "Ultime 4 settimane",
+      "84": "Ultimi 3 mesi",
+      "182": "Ultimi 6 mesi"
+    }
   }
 }

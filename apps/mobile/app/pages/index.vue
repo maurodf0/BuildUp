@@ -48,7 +48,9 @@ watch(() => [store.today, sync.syncedAt], async () => { times.value = await (awa
 const days = computed(() => rhythm(times.value, 1)[0]!)
 const trained = computed(() => times.value.length)
 
-onMounted(async () => { await store.loadToday(); await intake.load() })
+const habits = useHabitsStore()
+const tracked = computed(() => account.mode === 'account' ? habits.items.filter(i => i.goal || i.value !== null) : [])
+onMounted(async () => { await store.loadToday(); await intake.load(); await habits.load() })
 const { brand } = useBrand()
 </script>
 
@@ -96,6 +98,17 @@ const { brand } = useBrand()
       <NuxtLink v-if="target" to="/calorie" replace class="mt-7 flex items-center gap-4 min-h-18 px-4 rounded-3xl bg-muted active:brightness-95">
         <MacroRing :grams="target" class="size-12 shrink-0"><UIcon name="i-lucide-flame" class="size-5 text-toned" /></MacroRing>
         <span class="flex-1"><span class="block text-sm text-toned">{{ target.name ? $t('calories.todayNamed', { name: target.name }) : $t('calories.today') }}</span><span class="num block text-lg font-semibold text-highlighted">{{ $t('calories.kcal', { n: format.number(target.kcal) }) }}</span></span>
+        <UIcon name="i-lucide-chevron-right" class="size-5 shrink-0 text-muted" />
+      </NuxtLink>
+
+      <NuxtLink v-if="account.mode === 'account'" to="/abitudini" class="mt-3 flex items-center gap-4 min-h-18 px-4 py-3 rounded-3xl bg-muted active:brightness-95">
+        <span class="flex-1 min-w-0">
+          <span class="block text-lg font-semibold text-highlighted">{{ $t('habits.title') }}</span>
+          <span v-if="tracked.length" class="num mt-1 grid gap-x-5" :style="{ gridTemplateColumns: `repeat(${tracked.length}, minmax(0, 1fr))` }">
+            <span v-for="i in tracked" :key="i.habit"><span class="block text-sm text-toned">{{ $t(`habits.${i.habit}`) }}</span><span class="block font-semibold text-highlighted">{{ i.value === null ? '–' : format.habit(i.habit, i.value) }}</span><span class="mt-1 block h-1.5 rounded-full bg-accented overflow-hidden" aria-hidden="true"><span class="block h-full rounded-full tone-button origin-left" :style="{ transform: `scaleX(${i.goal ? Math.min(1, (i.value ?? 0) / i.goal) : i.value ? 1 : 0})` }" /></span></span>
+          </span>
+          <span v-else class="block text-sm text-toned">{{ $t('habits.start') }}</span>
+        </span>
         <UIcon name="i-lucide-chevron-right" class="size-5 shrink-0 text-muted" />
       </NuxtLink>
 

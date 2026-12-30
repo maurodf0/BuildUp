@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { bestSet, sourceName } from '@buildup/shared'
+import { bestEstimate, bestSet, setsPerMuscle, slugify, sourceName } from '@buildup/shared'
 import { useDebounceFn } from '@vueuse/core'
 
-const VIEWS = ['panoramica', 'schede', 'storico', 'progressi', 'calorie', 'check', 'note'] as const
+const VIEWS = ['panoramica', 'schede', 'storico', 'progressi', 'abitudini', 'calorie', 'check', 'note'] as const
 type View = typeof VIEWS[number]
 
 const { t } = useI18n()
@@ -34,6 +34,20 @@ const lifts = computed(() => {
   }
   return [...found.values()].sort((a, b) => b.points.length - a.points.length)
 })
+/** Massimale stimato: utile per confrontare serie con ripetizioni diverse. */
+const estimates = computed(() => {
+  const found = new Map<string, { at: number, value: number }[]>()
+  for (const s of [...data.value?.sessions ?? []].reverse()) {
+    for (const [exerciseId, sets] of Map.groupBy(s.sets, x => x.exerciseId)) {
+      const value = bestEstimate(sets)
+      if (value !== undefined) found.set(exerciseId, [...found.get(exerciseId) ?? [], { at: s.startedAt, value }])
+    }
+  }
+  return found
+})
+const reading = ref<'best' | 'max'>('best')
+const { byId: library } = useExercises()
+const muscles = computed(() => setsPerMuscle(data.value?.sessions ?? [], x => library.value.get(x)?.muscle, 8))
 const chosen = ref(typeof route.query.esercizio === 'string' ? route.query.esercizio : undefined)
 watch(() => route.query.esercizio, (v) => { if (typeof v === 'string') chosen.value = v })
 const lift = computed(() => lifts.value.find(l => l.id === chosen.value) ?? lifts.value[0])
@@ -90,10 +104,12 @@ function addTag() {
 }
 const menu = computed(() => [[
   { label: t('growth.write'), icon: 'i-lucide-message-circle', onSelect: () => { writing.value = true } },
+  { label: t('report.menu'), icon: 'i-lucide-file-down', children: [28, 84, 182].map(n => ({ label: t(`report.days.${n}`), onSelect: () => report(n) })) },
   { label: t('client.edit'), icon: 'i-lucide-pencil', onSelect: () => navigateTo({ query: { vista: 'note' } }) },
   { label: t(data.value?.archivedAt ? 'client.restore' : 'client.archive'), icon: 'i-lucide-archive', onSelect: () => patch({ archived: !data.value?.archivedAt }) },
 ], [{ label: t('client.delete'), icon: 'i-lucide-trash-2', color: 'error' as const, onSelect: () => { deleting.value = true } }]])
 const pendingChecks = computed(() => data.value?.checks.filter(c => c.submittedAt && !c.repliedAt).length ?? 0)
+const report = (days: number) => attempt(() => downloadPdf(`/api/v1/clients/${id}/report?days=${days}`, `progressi-${slugify(data.value!.name)}`))
 </script>
 
 <template>
@@ -128,7 +144,10 @@ const pendingChecks = computed(() => data.value?.checks.filter(c => c.submittedA
             </ul>
           </nav>
 
-          <ClientOverview v-if="view === 'panoramica'" :data="data" :lifts="lifts" @program="programming = true" />
+          <div v-if="view === 'panoramica'" class="space-y-10">
+            <ClientIncreases v-if="data.increases.length && !data.archivedAt" :client-id="id" :increases="data.increases" @changed="refresh()" />
+            <ClientOverview :data="data" :lifts="lifts" @program="programming = true" />
+          </div>
 
           <div v-else-if="view === 'schede'">
             <EmptyState v-if="!data.programs.length" :title="t('client.noProgram')" :text="t('client.noProgramText')"><UButton icon="i-lucide-plus" @click="programming = true">{{ t('client.newProgram') }}</UButton></EmptyState>
@@ -154,7 +173,22 @@ const pendingChecks = computed(() => data.value?.checks.filter(c => c.submittedA
                   </li>
                 </ul>
               </div>
-              <LineChart :key="lift.id" :date="date" :decimal="decimal" :points="lift.points" :label="t('client.bestSet', { name: lift.name })" unit="kg" />
+              <div>
+                <div role="group" :aria-label="t('client.reading')" class="mb-4 inline-flex gap-1 p-1 rounded-full bg-muted">
+                  <button v-for="r in (['best', 'max'] as const)" :key="r" type="button" :aria-pressed="reading === r" class="min-h-9 px-4 rounded-full font-medium" :class="reading === r ? 'tone-button text-white' : 'text-toned hover:text-highlighted'" @click="reading = r">{{ t(`client.readings.${r}`) }}</button>
+                </div>
+                <LineChart v-if="reading === 'best'" :key="lift.id" :date="date" :decimal="decimal" :points="lift.points" :label="t('client.bestSet', { name: lift.name })" unit="kg" />
+                <template v-else>
+                  <LineChart v-if="estimates.get(lift.id)" :key="`max-${lift.id}`" :date="date" :decimal="decimal" :points="estimates.get(lift.id)!" :label="t('client.estimated', { name: lift.name })" unit="kg" />
+                  <p v-else class="py-6 text-toned">{{ t('client.noEstimate') }}</p>
+                  <p class="mt-2 text-sm text-muted max-w-prose">{{ t('client.estimateText') }}</p>
+                </template>
+              </div>
+            </section>
+            <section v-if="muscles.length" class="max-w-2xl">
+              <h2 class="text-lg font-semibold text-highlighted">{{ t('client.muscles') }}</h2>
+              <p class="mb-3 text-toned">{{ t('client.musclesText') }}</p>
+              <MuscleWeeks :rows="muscles" :label="t('client.muscles')" :this-week="t('client.thisWeek')" :average="t('client.weekAverage')" />
             </section>
             <section v-if="measures.length">
               <h2 class="text-lg font-semibold text-highlighted mb-4">{{ t('client.measures') }}</h2>
@@ -175,27 +209,32 @@ const pendingChecks = computed(() => data.value?.checks.filter(c => c.submittedA
             </section>
           </div>
 
+          <ClientHabits v-else-if="view === 'abitudini'" :key="JSON.stringify(data.habits)" :data="data" @changed="refresh()" />
+
           <ClientNutrition v-else-if="view === 'calorie'" :key="data.nutrition[0]?.since" :data="data" @saved="refresh()" />
 
-          <ClientChecks v-else-if="view === 'check'" :data="data" @request="openRequest" @changed="refresh()" />
+          <div v-else-if="view === 'check'"><ClientVideos :client-id="id" /><ClientChecks :data="data" @request="openRequest" @changed="refresh()" /></div>
 
-          <div v-else class="max-w-2xl space-y-6">
-            <div class="grid sm:grid-cols-2 gap-4">
-              <UFormField :label="t('clients.name')"><UInput v-model="name" class="w-full" maxlength="80" @change="name.trim() && patch({ name })" /></UFormField>
-              <UFormField :label="t('clients.goal')"><UInput v-model="goal" class="w-full" maxlength="500" @change="patch({ goal })" /></UFormField>
-            </div>
-            <div class="grid sm:grid-cols-2 gap-4">
-              <UFormField :label="t('growth.field.phone')" :help="t('client.phoneHelp')"><UInput :model-value="data.phone" type="tel" maxlength="30" class="w-full" @change="patch({ phone: ($event.target as HTMLInputElement).value })" /></UFormField>
-              <UFormField :label="t('client.renewsOn')" :help="t('client.renewsHelp')"><UInput :model-value="data.renewsOn ?? ''" type="date" class="w-full" @change="patch({ renewsOn: ($event.target as HTMLInputElement).value || null })" /></UFormField>
-            </div>
-            <UFormField :label="t('client.tags')" :help="t('client.tagsHelp')">
-              <div class="flex flex-wrap items-center gap-1.5">
-                <span v-for="x in data.tags" :key="x" class="inline-flex items-center rounded-full bg-(--selected) text-(--selected-text) pl-3 text-sm font-medium">{{ x }}<button type="button" class="size-8 grid place-items-center rounded-full" :aria-label="t('client.removeTag', { tag: x })" @click="patch({ tags: data!.tags.filter(y => y !== x) })"><UIcon name="i-lucide-x" class="size-3.5" /></button></span>
-                <UInput v-if="data.tags.length < 10" v-model="tag" maxlength="30" class="w-44" :placeholder="t('client.addTag')" @keydown.enter.prevent="addTag" @blur="addTag" />
+          <div v-else class="max-w-3xl space-y-12">
+            <ClientPackages :data="data" @changed="refresh()" />
+            <div class="max-w-2xl space-y-6">
+              <div class="grid sm:grid-cols-2 gap-4">
+                <UFormField :label="t('clients.name')"><UInput v-model="name" class="w-full" maxlength="80" @change="name.trim() && patch({ name })" /></UFormField>
+                <UFormField :label="t('clients.goal')"><UInput v-model="goal" class="w-full" maxlength="500" @change="patch({ goal })" /></UFormField>
               </div>
-            </UFormField>
-            <UFormField :label="t('client.privateNote')" :help="t('client.privateHelp')"><UTextarea v-model="note" autoresize :rows="8" class="w-full" maxlength="10000" @update:model-value="noteState = 'saving'; saveNote()" /></UFormField>
-            <SaveStatus :state="noteState" :label="t(`save.${noteState}`)" />
+              <div class="grid sm:grid-cols-2 gap-4">
+                <UFormField :label="t('growth.field.phone')" :help="t('client.phoneHelp')"><UInput :model-value="data.phone" type="tel" maxlength="30" class="w-full" @change="patch({ phone: ($event.target as HTMLInputElement).value })" /></UFormField>
+                <UFormField :label="t('client.renewsOn')" :help="t('client.renewsHelp')"><UInput :model-value="data.renewsOn ?? ''" type="date" class="w-full" @change="patch({ renewsOn: ($event.target as HTMLInputElement).value || null })" /></UFormField>
+              </div>
+              <UFormField :label="t('client.tags')" :help="t('client.tagsHelp')">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span v-for="x in data.tags" :key="x" class="inline-flex items-center rounded-full bg-(--selected) text-(--selected-text) pl-3 text-sm font-medium">{{ x }}<button type="button" class="size-8 grid place-items-center rounded-full" :aria-label="t('client.removeTag', { tag: x })" @click="patch({ tags: data!.tags.filter(y => y !== x) })"><UIcon name="i-lucide-x" class="size-3.5" /></button></span>
+                  <UInput v-if="data.tags.length < 10" v-model="tag" maxlength="30" class="w-44" :placeholder="t('client.addTag')" @keydown.enter.prevent="addTag" @blur="addTag" />
+                </div>
+              </UFormField>
+              <UFormField :label="t('client.privateNote')" :help="t('client.privateHelp')"><UTextarea v-model="note" autoresize :rows="8" class="w-full" maxlength="10000" @update:model-value="noteState = 'saving'; saveNote()" /></UFormField>
+              <SaveStatus :state="noteState" :label="t(`save.${noteState}`)" />
+            </div>
           </div>
         </template>
       </PageState>

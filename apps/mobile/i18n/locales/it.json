@@ -239,9 +239,9 @@
     "on": "Consenso dato",
     "off": "Consenso non dato",
     "health": {
-      "short": "Misure e check",
-      "title": "Misure e risposte ai check",
-      "text": "Peso, misure e risposte possono dire qualcosa sulla tua salute. Li vede solo chi ti allena, per adattare la scheda."
+      "short": "Misure, abitudini e check",
+      "title": "Misure, abitudini e check",
+      "text": "Peso, misure, passi, sonno, acqua e risposte ai check possono dire qualcosa sulla tua salute. Li vede solo chi ti allena, per adattare il lavoro."
     },
     "photos": {
       "short": "Foto dei progressi",
@@ -251,7 +251,13 @@
     "import": {
       "short": "Dati da altre app",
       "title": "Dati da altre app",
-      "text": "Importiamo peso e allenamenti da Health Connect: tipo di attività, durata e app di origine. Possono dire qualcosa sulla tua salute. Li vede solo chi ti allena."
+      "text": "Importiamo da Health Connect peso, allenamenti, passi, sonno e calorie bruciate e mangiate, più l'app di origine. Delle calorie arriva solo il totale del giorno, mai cosa hai mangiato. Possono dire qualcosa sulla tua salute. Li vede solo chi ti allena."
+    },
+    "again": "Abbiamo aggiunto nuovi dati: ti chiediamo di nuovo il consenso.",
+    "videos": {
+      "short": "Video di tecnica",
+      "title": "Video di tecnica",
+      "text": "I video sono privati: li vedete solo tu e chi ti allena. Il file può contenere il luogo in cui è stato girato. Se si vedono altre persone, chiedi prima il loro permesso."
     }
   },
   "progress": {
@@ -270,7 +276,17 @@
     "rhythm": "Ultime 5 settimane",
     "since": "{change} dal {date}",
     "sinceSame": "Stabile dal {date}",
-    "first": "Prima misura"
+    "first": "Prima misura",
+    "reading": "Cosa mostrare",
+    "readings": {
+      "best": "Serie migliore",
+      "max": "Massimale stimato"
+    },
+    "noEstimate": "Servono serie con carico fino a 12 ripetizioni.",
+    "estimateText": "È un calcolo dalle tue serie migliori. Guarda se cresce, non provarlo da solo.",
+    "muscles": "Serie per muscolo",
+    "week": "Settimana",
+    "average": "Media"
   },
   "measure": {
     "weight": "Peso",
@@ -339,7 +355,7 @@
     "exportText": "Un file con allenamenti, misure e check",
     "delete": "Elimina account",
     "deleteTitle": "Eliminare l'account?",
-    "deleteText": "Si cancellano allenamenti, misure, check e foto, anche dal server. Non si può annullare.",
+    "deleteText": "Si cancellano allenamenti, misure, abitudini, check, foto e video, anche dal server. Non si può annullare.",
     "password": "Conferma con la password",
     "deleteAction": "Elimina per sempre",
     "leave": "Esci",
@@ -361,7 +377,7 @@
   "health": {
     "name": "Health Connect",
     "connectTitle": "Porta qui il tuo storico",
-    "connectText": "Android ti chiederà cosa condividere: peso, allenamenti e dati precedenti. BUILDUP li legge soltanto, non scrive nulla.",
+    "connectText": "Android ti chiederà cosa condividere: peso, allenamenti, passi, sonno, calorie e dati precedenti. Puoi scegliere solo alcune voci. BUILDUP legge soltanto, non scrive nulla.",
     "connect": "Collega Health Connect",
     "fit": "Usi Google Fit? Nelle sue impostazioni attiva la sincronizzazione con Health Connect, così i dati arrivano fin qui.",
     "updateTitle": "Health Connect va installato o aggiornato",
@@ -380,13 +396,15 @@
     "more": "Mostra altre",
     "forget": "Scollega ed elimina",
     "forgetTitle": "Eliminare i dati importati?",
-    "forgetText": "Si cancellano le attività e i pesi arrivati da altre app. Allenamenti, misure scritte a mano e check restano.",
+    "forgetText": "Si cancellano attività, pesi, passi, sonno e calorie arrivati da altre app. Allenamenti, valori scritti a mano e check restano.",
     "error": {
       "network": "I dati non sono ancora partiti. Riproviamo da soli quando torna la rete.",
       "health": "Health Connect non risponde. Riprova tra poco."
     },
     "weekly": "Minuti per settimana",
-    "thisWeek": "questa settimana"
+    "thisWeek": "questa settimana",
+    "partial": "Puoi aggiungere passi, sonno e calorie. Scegli tu quali.",
+    "allowMore": "Scegli cosa aggiungere"
   },
   "activity": {
     "strength": "Forza",
@@ -448,6 +466,68 @@
       "after": "Dopo l'allenamento",
       "evening": "Prima di dormire",
       "any": "Quando preferisci"
-    }
+    },
+    "energy": "Mangiate e bruciate",
+    "energyText": "Da Health Connect. Sono stime: guarda la tendenza.",
+    "eaten": "Mangiate",
+    "burned": "Bruciate, riposo compreso"
+  },
+  "habits": {
+    "title": "Abitudini",
+    "text": "Pochi secondi al giorno. {coach} vede come va.",
+    "steps": "Passi",
+    "sleep": "Sonno",
+    "water": "Acqua",
+    "value": {
+      "steps": "{n}",
+      "sleep": "{n} h {m}",
+      "water": "{n} l"
+    },
+    "goal": "su {n}",
+    "none": "Nessun dato",
+    "glass": "Un bicchiere",
+    "write": "Scrivi",
+    "edit": "Correggi",
+    "editLabel": "Scrivi o correggi: {name}",
+    "today": "Totale di oggi",
+    "save": "Salva",
+    "trend": "Ultime due settimane",
+    "average": "In media {n}",
+    "import": "Importa passi e sonno da Health Connect",
+    "start": "Segna passi, sonno e acqua"
+  },
+  "technique": {
+    "title": "Video di tecnica",
+    "link": "Fatti correggere un esercizio",
+    "text": "Riprendi una serie: {coach} la guarda e ti risponde qui.",
+    "exercise": "Esercizio",
+    "choose": "Scegli l'esercizio",
+    "pick": "Scegli o registra un video",
+    "ready": "Video pronto",
+    "size": "{n} MB",
+    "limit": "Fino a 100 MB: bastano 20-30 secondi",
+    "note": "Cosa vuoi chiedere",
+    "noteHint": "Per esempio: scendo abbastanza?",
+    "send": "Invia al coach",
+    "sending": "Invio in corso, {n}%",
+    "failed": "Video non inviato. Controlla la connessione e riprova.",
+    "type": "Questo formato non è supportato. Usa un video MP4, MOV o WebM.",
+    "big": "Il video supera 100 MB. Accorcialo e riprova.",
+    "from": "Commento di {coach}",
+    "waiting": "In attesa del commento",
+    "remove": "Elimina il video di {name}",
+    "removeTitle": "Eliminare il video?",
+    "removeText": "Sparisce anche per chi ti allena, insieme al commento.",
+    "removeAction": "Elimina video"
+  },
+  "push": {
+    "channel": "Avvisi del coach",
+    "title": "Avvisi dal coach",
+    "text": "Scheda aggiornata, check da compilare, risposte",
+    "mail": "Li ricevi via email"
+  },
+  "pack": {
+    "left": "Sedute terminate | Una seduta rimasta su {of} | {n} sedute rimaste su {of}",
+    "until": "fino al {date}"
   }
 }

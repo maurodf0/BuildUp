@@ -23,6 +23,10 @@ export const exerciseSchema = z.object({
 })
 export type Exercise = z.infer<typeof exerciseSchema>
 
+/** Quando proporre più carico: tutte le serie al massimo dell'intervallo ("top"), oppure tutte almeno al minimo ("done"). */
+export const progressionSchema = z.object({ step: decimalSchema.refine(v => Number(v) > 0 && Number(v) <= 50), when: z.enum(['top', 'done']) })
+export type Progression = z.infer<typeof progressionSchema>
+
 export const slotSchema = z.object({
   id: z.string().min(1),
   exerciseId: z.string().min(1),
@@ -34,6 +38,7 @@ export const slotSchema = z.object({
   tempo: z.string().max(20).optional(),
   note: z.string().max(1000).optional(),
   alternatives: z.array(z.string()).default([]),
+  progression: progressionSchema.optional(),
 })
 export type Slot = z.infer<typeof slotSchema>
 

@@ -18,16 +18,21 @@ async function fakeHealth(page: Page, status: Record<string, unknown>) {
         if (w.health.broken) throw new Error('health_connect')
         return w.health.status
       },
-      connect: async () => (w.health.status = { ...w.health.status, weight: true, sessions: true }),
+      connect: async () => (w.health.status = { ...w.health.status, weight: true, sessions: true, steps: true, sleep: true, burned: true, eaten: true }),
       openSettings: async () => undefined,
       read: async ({ from }: { from: number }) => {
         w.health.reads.push(from)
+        const d = new Date()
+        const day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+        const woke = new Date().setHours(0, 30, 0, 0)
         return {
           weights: [{ at: now - 900 * DAY, kg: 82.349999 }, { at: now - 2 * DAY, kg: 78.1 }],
           sessions: [
             { id: 'a', kind: 'running', start: now - 800 * DAY, end: now - 800 * DAY + 1_860_000, source: 'com.google.android.apps.fitness' },
             { id: 'b', kind: 'strength', start: now - DAY, end: now - DAY + 3_600_000, source: 'com.strava' },
           ],
+          daily: [{ day, steps: 8123 }, { day, burned: 2310.6 }, { day, eaten: 1890 }],
+          sleeps: [{ start: woke - 8 * 3_600_000, end: woke, awake: 1_800_000, source: 'com.fitbit' }],
         }
       },
     }
@@ -81,6 +86,8 @@ test('Health Connect: consenso, storico, niente doppioni, il coach lo vede, si e
   expect(first.activities.map((a: any) => a.kind)).toEqual(['strength', 'running'])
   expect(first.measurements.map((m: any) => Number(m.value)).sort()).toEqual([78.1, 82.35])
 
+  expect(first.daily.map((d: any) => `${d.kind} ${d.value}`).sort()).toEqual(['burned 2311', 'eaten 1890', 'sleep 450', 'steps 8123'])
+
   // Con il permesso sullo storico si rilegge da capo, e nulla si duplica.
   await page.evaluate(() => { (window as any).health.status.history = true })
   await page.getByRole('button', { name: 'Aggiorna' }).click()
@@ -99,6 +106,6 @@ test('Health Connect: consenso, storico, niente doppioni, il coach lo vede, si e
   await page.getByRole('switch', { name: 'Dati da altre app' }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Scollega ed elimina' }).click()
   await expect(page.getByRole('button', { name: 'Acconsento' })).toBeVisible()
-  expect(await seen()).toMatchObject({ activities: [], measurements: [] })
+  expect(await seen()).toMatchObject({ activities: [], measurements: [], daily: [] })
   await api.dispose()
 })

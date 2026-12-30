@@ -1,6 +1,9 @@
+import { packageState } from '@buildup/shared'
 import type { Day } from '@buildup/shared'
 import { and, asc, desc, eq, gte, isNotNull, isNull, lte, max, sql } from 'drizzle-orm'
-import { check, client, lead, program, workoutSession } from '../../db/schema.ts'
+import { check, client, formVideo, lead, program, workoutSession } from '../../db/schema.ts'
+import { increasesOf } from '../../services/increases.ts'
+import { packagesOf } from '../../services/packages.ts'
 
 const DAY = 86_400_000
 export default coachHandler({}, async ({ tx, organizationId }) => {
@@ -39,8 +42,18 @@ export default coachHandler({}, async ({ tx, organizationId }) => {
   const requests = await tx.select({ id: lead.id, name: lead.name, state: lead.state, nextOn: lead.nextOn, createdAt: lead.createdAt }).from(lead)
     .where(and(eq(lead.organizationId, organizationId), sql`(${lead.state} = 'new' or (${lead.state} in ('contacted', 'trial') and ${lead.nextOn} <= current_date + 1))`)).orderBy(asc(lead.createdAt)).limit(50)
 
+  const increases = Map.groupBy(await increasesOf(tx, organizationId), i => i.clientId)
+  const videos = await tx.select({ id: formVideo.id, clientId: client.id, name: client.name, exercise: formVideo.exerciseName, createdAt: formVideo.createdAt }).from(formVideo)
+    .innerJoin(client, and(eq(client.organizationId, organizationId), eq(client.id, formVideo.clientId), isNull(client.archivedAt)))
+    .where(and(eq(formVideo.organizationId, organizationId), isNotNull(formVideo.uploadedAt), isNull(formVideo.repliedAt))).orderBy(asc(formVideo.createdAt)).limit(50)
+  const names = new Map(people.map(p => [p.id, p.name]))
+  // Per ogni cliente conta il pacchetto più recente: uno vecchio e finito non è una scadenza.
+  const packages = [...new Map((await packagesOf(tx, organizationId)).toReversed().map(p => [p.clientId, p])).values()]
+    .flatMap(p => names.has(p.clientId) ? [{ id: p.id, clientId: p.clientId, name: names.get(p.clientId)!, title: p.title, endsOn: p.endsOn, ...packageState(p, utcDay()) }] : []).filter(p => p.state !== 'open')
+
   const idle = people.filter(p => p.joined && Date.now() - (p.lastWorkoutAt ?? p.createdAt).getTime() > 7 * DAY)
     .map(p => ({ id: p.id, name: p.name, lastWorkoutAt: p.lastWorkoutAt }))
-  return { clients: people.length, waiting: people.filter(p => !p.joined).map(p => ({ id: p.id, name: p.name })), trained, idle, checks, expiring, renewals, requests,
+  return { clients: people.length, waiting: people.filter(p => !p.joined).map(p => ({ id: p.id, name: p.name })), trained, idle, checks, expiring, renewals, requests, videos, packages,
+    increases: [...increases].map(([id, list]) => ({ id, name: list[0]!.client, count: list.length })),
     rhythm: people.filter(p => p.joined).map(p => ({ id: p.id, name: p.name, times: (byClient.get(p.id) ?? []).map(r => r.startedAt.getTime()) })) }
 })

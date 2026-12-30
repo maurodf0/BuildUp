@@ -26,12 +26,15 @@ export const useSyncStore = defineStore('sync', () => {
     if (account.mode !== 'account' || account.expired) return load()
     running.value = true
     try {
+      await useHabitsStore().push().catch(() => undefined)
       const end = await synchronize(await nuxt.$database(), account.api, { now: Date.now, force })
       if (end === 'signed-out') account.expired = true
       await load()
       if (end === 'synced') {
         await account.loadExtras()
+        await useHabitsStore().settle()
         await useWorkoutStore().refresh()
+        void usePush().start().catch(() => undefined)
         void useHealthStore().pull()
       }
       else if (end === 'waiting') schedule(RETRY_CHECK)

@@ -14,7 +14,7 @@ let a: Team
 let b: Team
 let ids: Record<string, string>
 
-const TABLES = ['client', 'invite', 'program', 'program_version', 'workout_session', 'set_log', 'set_log_revision', 'sync_op', 'check_template', 'check', 'measurement', 'activity', 'nutrition_target', 'lead', 'page_visit', 'profile', 'photo', 'consent', 'exercise', 'organization']
+const TABLES = ['client', 'invite', 'program', 'program_version', 'workout_session', 'set_log', 'set_log_revision', 'sync_op', 'check_template', 'check', 'measurement', 'activity', 'nutrition_target', 'lead', 'page_visit', 'profile', 'photo', 'consent', 'client_package', 'daily_log', 'progression_decision', 'form_video', 'device', 'exercise', 'organization']
 const orgOf = async (team: Team) => (await db.execute<{ id: string }>(sql`select organization_id as id from client where id = ${team.clientId}`)).rows[0]!.id
 /** Fotografia di tutti i dati di un'organizzazione, per provare che nessuna richiesta li ha cambiati. */
 async function fingerprint(team: Team) {
@@ -39,7 +39,13 @@ beforeAll(async () => {
   const lead = await a.coach.ok('POST', '/api/v1/leads', { name: 'Interessata segreta', phone: '3331234567' })
   await a.coach.ok('PUT', '/api/v1/profile', { contact: { phone: '', email: '', instagram: '', website: '' } })
   await db.execute(sql`insert into page_visit (organization_id, day, source, count) values (${await orgOf(a)}, '2026-12-01', 'segreto', 3)`)
-  ids = { 'leads': lead.id, 'clients': a.clientId, 'programs': a.programId, 'check-templates': template.id, 'checks': check.id, 'client/checks': check.id, 'client/photos': newId(), 'exercises': exercise.id, 'videos': exercise.id }
+  const pack = await a.coach.ok('POST', `/api/v1/clients/${a.clientId}/packages`, { title: 'Pacchetto segreto', sessions: 10, price: '400', startsOn: '2026-12-01', endsOn: null })
+  await a.trainee.ok('PUT', '/api/v1/client/daily', { items: [{ day: new Date().toISOString().slice(0, 10), kind: 'steps', value: 8123 }] })
+  const org = await orgOf(a)
+  const video = newId()
+  await db.execute(sql`insert into form_video (id, organization_id, client_id, storage_key, exercise_id, exercise_name, uploaded_at) values (${video}, ${org}, ${a.clientId}, 'segreto', 'x', 'Segreto', now())`)
+  await db.execute(sql`insert into device (token, organization_id, client_id, platform) values ('telefono-segreto-di-anna', ${org}, ${a.clientId}, 'android')`)
+  ids = { 'packages': pack.id, 'form-videos': video, 'client/videos': video, 'leads': lead.id, 'clients': a.clientId, 'programs': a.programId, 'check-templates': template.id, 'checks': check.id, 'client/checks': check.id, 'client/photos': newId(), 'exercises': exercise.id, 'videos': exercise.id }
 })
 
 /** Le rotte con un id si leggono dai file: una rotta nuova entra da sola nel test. */
@@ -53,6 +59,11 @@ const bodies: Record<string, () => unknown> = {
   'PATCH clients/[id]': () => ({ name: 'Rubato' }),
   'POST clients/[id]/checks': () => ({ templateId: ids['check-templates'], dueOn: '2027-01-01', everyDays: null }),
   'PUT clients/[id]/nutrition': () => ({ kcal: 900, protein: 1, carbs: 1, fat: 1, note: 'Rubato' }),
+  'POST clients/[id]/packages': () => ({ title: 'Rubato', sessions: 1, price: null, startsOn: '2027-01-01', endsOn: null }),
+  'POST clients/[id]/increases': () => ({ accept: [], dismiss: [] }),
+  'PUT packages/[id]': () => ({ title: 'Rubato', sessions: 1, price: null, startsOn: '2027-01-01', endsOn: null }),
+  'POST packages/[id]/uses': () => ({ day: '2027-01-01' }),
+  'POST form-videos/[id]/reply': () => ({ reply: 'Rubato' }),
   'PUT programs/[id]/draft': () => ({ baseRev: 2, draft: { name: 'Rubata', days: [] }, endsOn: null }),
   'PUT check-templates/[id]': () => ({ name: 'Rubato', questions: [{ id: 'q', label: 'x', kind: 'text', required: false }] }),
   'POST checks/[id]/reply': () => ({ reply: 'Rubato' }),
@@ -61,7 +72,7 @@ const bodies: Record<string, () => unknown> = {
 }
 
 describe('accettazione 7: un coach non raggiunge i dati di un altro', () => {
-  it('trova tutte le rotte con un id', () => expect(routes.length).toBeGreaterThanOrEqual(16))
+  it('trova tutte le rotte con un id', () => expect(routes.length).toBeGreaterThanOrEqual(28))
 
   it.each(routes)('$method $path', async ({ path, method }) => {
     const prefix = path.split('/[id]')[0]!

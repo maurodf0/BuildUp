@@ -15,7 +15,21 @@ const colorMode = useColorMode()
 const health = useConsent('health')
 const photos = useConsent('photos')
 const imports = useConsent('import')
-const consents = [{ kind: 'health' as const, ...health }, { kind: 'photos' as const, ...photos }, ...hasHealth() ? [{ kind: 'import' as const, ...imports }] : []]
+const videos = useConsent('videos')
+const push = usePush()
+const pack = computed(() => {
+  const p = account.extras?.pack
+  if (!p) return
+  const left = p.sessions === null ? '' : t('pack.left', { n: Math.max(0, p.sessions - p.uses.length), of: p.sessions }, Math.max(0, p.sessions - p.uses.length))
+  const until = p.endsOn ? t('pack.until', { date: format.shortDay(new Date(`${p.endsOn}T12:00`).getTime()) }) : ''
+  return { title: p.title, text: [left, until].filter(Boolean).join(', ') }
+})
+const setNotices = (value: boolean) => act('notices', async () => {
+  await account.api.call('PATCH', '/api/v1/client/settings', { notify: value })
+  await sync.run(true)
+  if (value) await push.start(true)
+})
+const consents = [{ kind: 'health' as const, ...health }, { kind: 'photos' as const, ...photos }, ...account.extras?.photosAvailable ? [{ kind: 'videos' as const, ...videos }] : [], ...hasHealth() ? [{ kind: 'import' as const, ...imports }] : []]
 const error = ref('')
 const busy = ref('')
 const leaving = ref(false)
@@ -72,6 +86,8 @@ const row = 'flex items-center justify-between gap-4 min-h-16 py-2 border-t bord
         <UButton v-else class="mt-4" size="xl" block variant="soft" icon="i-lucide-refresh-cw" :loading="sync.running" :label="t('sync.now')" @click="sync.run(true)" />
       </section>
 
+      <section v-if="pack" aria-labelledby="pack"><h2 id="pack" class="text-xl font-semibold text-highlighted">{{ pack.title }}</h2><p class="num mt-1 text-lg text-toned">{{ pack.text }}</p></section>
+
       <CoachContacts />
 
       <section aria-labelledby="look">
@@ -82,6 +98,10 @@ const row = 'flex items-center justify-between gap-4 min-h-16 py-2 border-t bord
         <div v-if="alert.permission.value !== 'unsupported'" class="mt-3" :class="row">
           <span><span class="block text-lg font-medium text-highlighted">{{ t('alert.askTitle') }}</span><span class="block text-sm text-muted">{{ t(`profile.alert.${alert.permission.value}`) }}</span></span>
           <UButton v-if="alert.permission.value === 'unknown' || alert.permission.value === 'inexact'" variant="soft" :label="t('profile.enable')" @click="alert.request()" />
+        </div>
+        <div v-if="account.mode === 'account' && account.extras?.noticesAvailable" class="mt-3" :class="row">
+          <span class="flex-1"><span class="block text-lg font-medium text-highlighted">{{ t('push.title') }}</span><span class="block text-sm text-muted text-pretty">{{ t(push.possible.value ? 'push.text' : 'push.mail') }}</span></span>
+          <USwitch size="xl" :model-value="account.extras.notify" :disabled="busy === 'notices'" :aria-label="t('push.title')" class="p-3 -mr-3" @update:model-value="setNotices" />
         </div>
       </section>
 

@@ -1,16 +1,24 @@
 <script setup lang="ts">
-import { setsByMuscle } from '@buildup/shared'
-import type { Days, Slot, SlotPatch } from '@buildup/shared'
+import { parseDecimal, setsByMuscle } from '@buildup/shared'
+import type { Days, Progression, Slot, SlotPatch } from '@buildup/shared'
 
 /** Accanto alla scheda: tutto sull'esercizio attivo, e il volume della settimana. */
 const props = defineProps<{ slotData?: Slot, exercises: LibraryExercise[], byId: Map<string, LibraryExercise>, last?: LastResult, hasClient: boolean, days: Days }>()
-const emit = defineEmits<{ patch: [patch: SlotPatch] }>()
+const emit = defineEmits<{ patch: [patch: SlotPatch], ruleAll: [when: Progression['when'] | undefined] }>()
 const { t } = useI18n()
-const { relative, set } = useWhen()
+const { relative, set, decimal } = useWhen()
 const exercise = computed(() => props.slotData && props.byId.get(props.slotData.exerciseId))
 const volume = computed(() => setsByMuscle(props.days, id => props.byId.get(id)?.muscle))
 const top = computed(() => volume.value[0]?.[1] ?? 1)
 const adding = ref(false)
+const rule = computed(() => props.slotData?.progression)
+const setRule = (when: string) => emit('patch', { progression: when === 'off' ? undefined : { step: rule.value?.step ?? exercise.value?.step ?? '2.5', when: when as Progression['when'] } })
+const stepWrong = ref(false)
+function setStep(text: string) {
+  const parsed = parseDecimal(text)
+  stepWrong.value = !parsed.ok || Number(parsed.value) <= 0 || Number(parsed.value) > 50
+  if (parsed.ok && !stepWrong.value && rule.value) emit('patch', { progression: { ...rule.value, step: parsed.value } })
+}
 watch(() => props.slotData?.id, () => { adding.value = false })
 </script>
 
@@ -24,6 +32,15 @@ watch(() => props.slotData?.id, () => { adding.value = false })
         <ol v-if="last" class="mt-1"><li v-for="(s, i) in last.sets" :key="i" class="num flex gap-4 py-0.5"><span class="text-muted w-4">{{ i + 1 }}</span><span class="font-medium text-highlighted">{{ set(s) }}</span></li></ol>
         <p v-else class="mt-1 text-toned">{{ t('editor.neverDone') }}</p>
       </template>
+      <div v-if="exercise.loaded" class="mt-6">
+        <h3 class="font-medium text-highlighted">{{ t('editor.rule.title') }}</h3>
+        <p class="text-sm text-muted text-pretty">{{ t('editor.rule.text') }}</p>
+        <div class="mt-2 grid gap-2">
+          <USelect :model-value="rule?.when ?? 'off'" :items="['off', 'top', 'done'].map(v => ({ value: v, label: t(`editor.rule.${v}`, { max: slotData!.target.max, min: slotData!.target.min }) }))" :aria-label="t('editor.rule.title')" class="w-full" @update:model-value="v => setRule(String(v))" />
+          <UInput v-if="rule" :key="slotData.id + rule.step" :model-value="decimal(rule.step)" inputmode="decimal" :aria-label="t('editor.rule.step')" :aria-invalid="stepWrong || undefined" :color="stepWrong ? 'error' : 'primary'" class="num w-full" @change="setStep(($event.target as HTMLInputElement).value)"><template #leading><span class="text-muted">+</span></template><template #trailing><span class="text-muted">kg</span></template></UInput>
+        </div>
+        <UButton size="sm" variant="ghost" class="mt-1 -ml-2" @click="emit('ruleAll', rule?.when)">{{ t(rule ? 'editor.rule.all' : 'editor.rule.none') }}</UButton>
+      </div>
       <UFormField class="mt-5" :label="t('editor.note')"><UTextarea :key="slotData.id" :model-value="slotData.note ?? ''" :rows="2" autoresize maxlength="1000" class="w-full" :placeholder="t('editor.noteHint')" @change="emit('patch', { note: ($event.target as HTMLTextAreaElement).value.trim() || undefined })" /></UFormField>
       <h3 class="mt-5 font-medium text-highlighted">{{ t('editor.alternatives') }}</h3>
       <p class="text-sm text-muted">{{ t('editor.alternativesText') }}</p>
