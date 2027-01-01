@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { bestSet, checkTrends, daySlots, lastChange, packageState, plannedSets, splitOddWeights, trainingBetween, weekly, workoutMinutes } from '@buildup/shared'
+import { bestSet, checkTrends, daySlots, lastChange, loadJump, loadWeeks, packageState, plannedSets, splitOddWeights, trainingBetween, weekly, workoutMinutes } from '@buildup/shared'
 
 const props = defineProps<{ data: ClientDetail, lifts: ClientLift[] }>()
 defineEmits<{ program: [] }>()
@@ -37,10 +37,9 @@ const signals = computed(() => {
     const change = lastChange(trend.points)
     if (trend.kind === 'scale' && change !== undefined && Math.abs(change) >= 3) found.push({ id: trend.id, icon: change < 0 ? 'i-lucide-trending-down' : 'i-lucide-trending-up', text: t('overview.jump', { label: trend.label, from: trend.points.at(-2)!.value, to: trend.points.at(-1)!.value }), to: { vista: 'check' } })
   }
-  for (const l of props.lifts) {
-    const recent = l.points.slice(-4)
-    if (recent.length === 4 && now - recent[3]!.at < 21 * DAY && Math.max(...recent.map(p => p.value)) === recent[0]!.value) found.push({ id: l.id, icon: 'i-lucide-move-right', text: t('overview.stalled', { name: l.name, weight: decimal(String(recent[0]!.value)) }), to: { vista: 'progressi', esercizio: l.id } })
-  }
+  const jump = loadJump(loadWeeks(props.data.sessions, 6, now))
+  if (jump) found.push({ id: 'jump', icon: 'i-lucide-chart-no-axes-column-increasing', text: t(`load.jump.${jump.kind}`, { value: number(jump.value), usual: number(jump.usual), when: shortDate(jump.at) }), to: { vista: 'progressi' } })
+  for (const g of props.data.goals) if (g.state === 'behind' || g.state === 'over') found.push({ id: g.id, icon: 'i-lucide-target', text: t(`overview.goal.${g.state}`, { name: g.kind === 'weight' ? t('goal.weight') : g.name, target: number(g.target) }), to: { vista: 'progressi' } })
   const pack = props.data.packages[0]
   const ends = pack && packageState(pack, isoDay()).state
   if (pack && ends !== 'open') found.unshift({ id: 'pack', icon: 'i-lucide-clock-alert', text: `${pack.title}: ${t(`packages.state.${ends}`).toLowerCase()}`, to: { vista: 'note' } })

@@ -104,7 +104,11 @@
     "unknown_exercise": "Un esercizio non esiste più. Ricarica la pagina e riprova.",
     "owner_only": "Può farlo solo il titolare dello studio.",
     "team_full": "Lo studio ha raggiunto il numero massimo di collaboratori.",
-    "event_started": "L'incontro è già iniziato."
+    "event_started": "L'incontro è già iniziato.",
+    "already_done": "Hai già deciso. Ricarica la pagina.",
+    "too_many": "Hai raggiunto il massimo: eliminane uno per aggiungerne un altro.",
+    "goal_reached": "È già a questo valore. Scegli un obiettivo più ambizioso.",
+    "goal_past": "La data deve essere futura."
   },
   "access": {
     "signInTitle": "Accedi",
@@ -212,7 +216,13 @@
     "checks": "Check da leggere",
     "reviewText": "Ha scritto una recensione, {when}",
     "read": "Leggi",
-    "testText": "Test di {name}: {kg} kg"
+    "testText": "Test di {name}: {kg} kg",
+    "complete": "Completa",
+    "stallText": "Carico fermo: {names} | Carico fermo: {names} | Carichi fermi: {names} | Carichi fermi: {names} e altri {n}",
+    "path": {
+      "late": "{name} doveva partire {when}, ma la scheda non è completa",
+      "ending": "{name}: il percorso finisce {when}"
+    }
   },
   "clients": {
     "add": "Nuovo cliente",
@@ -805,14 +815,17 @@
     "signals": "Da guardare",
     "unread": "Nessun check da leggere | Un check da leggere | {n} check da leggere",
     "jump": "{label} Da {from} a {to} su 10",
-    "stalled": "{name}: fermo a {weight} kg da 4 allenamenti",
     "weekly": "Allenamenti per settimana",
     "thisWeek": "questa settimana",
     "pains": "Ha segnalato un fastidio: {area} | Ha segnalato un fastidio: {area} | Ha segnalato {n} fastidi",
     "certificate": "Il certificato medico è scaduto",
     "editProgram": "Modifica la scheda",
     "others": "e un altro esercizio | e altri {n} esercizi",
-    "sets": "serie"
+    "sets": "serie",
+    "goal": {
+      "behind": "{name}: indietro rispetto all'obiettivo di {target} kg",
+      "over": "{name}: obiettivo di {target} kg non raggiunto in tempo"
+    }
   },
   "nutrition": {
     "text": "Il cliente vede questi valori nella sezione Calorie dell'app, anche senza rete.",
@@ -1760,5 +1773,197 @@
     "score": "Aderenza",
     "skipped": "Saltati",
     "asPlanN": "Come la scheda ({n} a settimana)"
+  },
+  "load": {
+    "title": "Carico di lavoro",
+    "reading": "Cosa mostrare",
+    "readings": {
+      "volume": "Spostati",
+      "sets": "Serie",
+      "effort": "Sforzo"
+    },
+    "label": {
+      "volume": "Spostati a settimana, in migliaia di kg",
+      "sets": "Serie a settimana",
+      "effort": "Sforzo medio, da 1 a 10 (RPE)"
+    },
+    "unit": {
+      "sets": "serie"
+    },
+    "jump": {
+      "sets": "Settimana del {when}: {value} serie, di solito {usual}.",
+      "volume": "Settimana del {when}: {value} kg spostati, di solito {usual}."
+    },
+    "jumpText": "Controlla che l'aumento sia voluto e chiedi come si sente.",
+    "noEffort": "Non ha ancora segnato quante ripetizioni restavano dopo una serie."
+  },
+  "stall": {
+    "title": "Nessun carico fermo | Un carico fermo | {n} carichi fermi",
+    "text": "Scegli come sbloccarlo: la scheda si aggiorna nell'app dal prossimo allenamento. Lo storico non cambia.",
+    "since": "{set} è ancora il meglio, da {n} settimane. | {set} è ancora il meglio, da una settimana. | {set} è ancora il meglio, da {n} settimane.",
+    "why": {
+      "raise": "Ripetizioni che restano, in media: {n}. C'è margine per salire.",
+      "deload": "Ripetizioni che restano, in media: {n}. Lavora al limite: meglio scaricare e risalire.",
+      "reps": "Ripetizioni che restano, in media: {n}. Conviene cambiare stimolo.",
+      "unknown": "Non segna lo sforzo: uno scarico è la scelta più prudente."
+    },
+    "to": {
+      "raise": "Sali a {kg} kg",
+      "deload": "Scarica a {kg} kg",
+      "reps": "Passa a {reps} ripetizioni, {kg} kg"
+    },
+    "swap": "Cambia esercizio",
+    "swapWith": "Al posto di {name}",
+    "keep": "Lascia così",
+    "keepOf": "Lascia {name} così",
+    "done": "Scheda aggiornata nell'app"
+  },
+  "goal": {
+    "title": "Obiettivi con una data",
+    "add": "Nuovo obiettivo",
+    "text": "Il cliente lo vede nei suoi progressi, con quanto manca.",
+    "empty": "Per esempio panca 100 kg entro giugno. Vedi subito se il passo è quello giusto.",
+    "kindLabel": "Cosa vuole raggiungere",
+    "kind": {
+      "lift": "Un carico",
+      "weight": "Un peso corporeo"
+    },
+    "weight": "Peso corporeo",
+    "liftReps": "{name}, {n} ripetizioni",
+    "exercise": "Cerca l'esercizio",
+    "change": "Cambia",
+    "load": "Carico",
+    "target": "Peso",
+    "reps": "Ripetizioni",
+    "by": "Entro il",
+    "save": "Salva obiettivo",
+    "remove": "Elimina l'obiettivo {name}",
+    "from": "Da {n} kg",
+    "due": "Entro il {date}",
+    "weightNote": "Il cliente legge questo valore ogni volta che apre i progressi. Concordatelo insieme.",
+    "state": {
+      "reached": "Raggiunto il {on}",
+      "ok": "In linea: ora {current} kg",
+      "behind": "Indietro: ora {current} kg, a questo punto servirebbero {expected}",
+      "over": "Scaduto il {due}: è arrivato a {current} kg",
+      "nodata": "Ancora nessun dato per misurarlo",
+      "close": "Ci siamo: la stima è {current} kg, resta da sollevarli"
+    },
+    "estimate": "Il valore di oggi è una stima dalle serie migliori delle ultime sei settimane."
+  },
+  "path": {
+    "title": "Percorsi",
+    "tabs": "Schede e percorsi",
+    "programs": "Schede",
+    "text": "Schede, check e obiettivi già in fila. Li prepari una volta, poi li assegni e ogni cosa parte alla sua settimana.",
+    "add": "Nuovo percorso",
+    "untitled": "Nuovo percorso",
+    "emptyTitle": "Nessun percorso",
+    "emptyText": "Per esempio «12 settimane forza»: tre schede, un check ogni due settimane e gli obiettivi.",
+    "blank": "Ancora vuoto",
+    "deleted": "Eliminato, scegline un altro",
+    "active": "nessuno lo segue | una persona lo segue | {n} persone lo seguono",
+    "startsIn": "settimana {n}: {name}",
+    "checksCount": "nessun check | un check | {n} check",
+    "delete": "Elimina percorso",
+    "deleteText": "Chi lo sta già seguendo continua senza cambiamenti.",
+    "name": "Nome del percorso",
+    "weeks": "Durata in settimane",
+    "note": "Nota per te",
+    "notSaved": "Non salvato",
+    "gap": "Senza scheda",
+    "weekN": "Settimana {n}",
+    "programsText": "Ogni scheda resta attiva finché non parte la successiva.",
+    "addProgram": "Aggiungi una scheda",
+    "weekOf": "Settimana di inizio della scheda {n}",
+    "programOf": "Scheda {n}",
+    "removeProgram": "Togli la scheda {n}",
+    "noTemplates": "Ti serve almeno un modello di scheda.",
+    "checksText": "Arriva all'inizio della settimana, da compilare entro la fine.",
+    "addCheck": "Aggiungi un check",
+    "checkWeekOf": "Settimana di inizio del check {n}",
+    "checkOf": "Check {n}",
+    "repeatOf": "Ripetizione del check {n}",
+    "removeCheck": "Togli il check {n}",
+    "noChecks": "Non hai ancora preparato le domande.",
+    "goals": "Obiettivi",
+    "goalsText": "Valgono dal primo giorno. Ciò che lasci vuoto non cambia quello che il cliente ha già.",
+    "weekly": "Allenamenti a settimana",
+    "asProgram": "Non cambiare",
+    "phasesText": "Accumulo, intensificazione, scarico. Il cliente vede quella in corso.",
+    "wrong": {
+      "name": "Dai un nome al percorso.",
+      "weeks": "La durata va da 1 a 52 settimane.",
+      "twice": "Due schede partono nella stessa settimana: spostane una.",
+      "phases": "Le fasi durano più del percorso.",
+      "week": "Qualcosa parte dopo la fine del percorso: allunga la durata o anticipalo."
+    },
+    "assign": "Assegna {name}",
+    "assignTo": "Percorso per {name}",
+    "assignText": "Le schede future nascono come bozze: puoi adattarle prima che partano.",
+    "assignAction": "Assegna un percorso",
+    "assignCount": "Assegna | Assegna a una persona | Assegna a {n} persone",
+    "assigned": "Assegnato | Assegnato a una persona | Assegnato a {n} persone",
+    "assignedTo": "Assegnato a {name}",
+    "one": "Percorso",
+    "who": "A chi",
+    "startsOn": "Inizio",
+    "ends": "Finisce il {date}",
+    "renew": "Segna la fine del percorso",
+    "renewText": "Te la ricordiamo in Oggi una settimana prima.",
+    "replaces": "Se qualcuno segue già un percorso, questo lo sostituisce. Se ha delle fasi, prendono il posto di quelle attuali.",
+    "problem": {
+      "empty": "Il percorso è vuoto: aggiungi almeno una scheda, un check o un obiettivo.",
+      "deleted": "Una scheda o un check del percorso è stato eliminato. Apri il percorso e scegline un altro.",
+      "programs": "Completa prima queste schede: {names}."
+    },
+    "ready": "Percorso",
+    "none": "Assegna schede, check e obiettivi già pronti: ogni cosa parte alla sua settimana.",
+    "change": "Cambia percorso",
+    "stop": "Interrompi",
+    "stopTitle": "Interrompere {name}?",
+    "stopText": "Ciò che è già partito resta. Le schede future rimangono come bozze e i check futuri non partono.",
+    "soon": "Comincia il {date}",
+    "over": "Concluso il {date}",
+    "week": "Settimana {n} di {total}",
+    "late": "Scheda incompleta: completala per farla partire",
+    "state": {
+      "waiting": "parte il {date}",
+      "done": "partito il {date}",
+      "skipped": "saltato"
+    },
+    "adapt": "Le schede che devono ancora partire sono bozze: aprile per adattarle."
+  },
+  "marks": {
+    "failed": "Il video non si apre in questo browser. Puoi commentarlo comunque.",
+    "play": "Riproduci",
+    "pause": "Ferma",
+    "back": "Indietro di un fotogramma",
+    "forward": "Avanti di un fotogramma",
+    "position": "Punto del video",
+    "speed": "Velocità",
+    "times": "{n}×",
+    "add": "Segna questo momento",
+    "moment": "Momento a {time}",
+    "drop": "Togli",
+    "note": "Cosa guardare in questo momento",
+    "notePlaceholder": "Per esempio: il ginocchio cede verso l'interno",
+    "kind": {
+      "line": "Linea",
+      "angle": "Angolo",
+      "circle": "Cerchio"
+    },
+    "hint": {
+      "line": "Tocca l'inizio e la fine. Da tastiera: frecce e Invio.",
+      "angle": "Tocca un lato, il vertice e l'altro lato. Da tastiera: frecce e Invio.",
+      "circle": "Tocca il centro e il bordo. Da tastiera: frecce e Invio."
+    },
+    "undo": "Togli l'ultimo segno",
+    "list": "Nessun momento con una nota o un segno | Un momento segnato | {n} momenti segnati",
+    "open": "Vai a {time}. {note}",
+    "yours": "I momenti che hai segnato",
+    "goTo": "Guarda a {time}",
+    "help": "Facoltativo, se hai segnato dei momenti sul video.",
+    "comment": "Commenta"
   }
 }

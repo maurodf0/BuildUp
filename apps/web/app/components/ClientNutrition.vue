@@ -33,27 +33,40 @@ const changed = computed(() => !target.value || JSON.stringify(parsed.value.data
 
 /* Giornate */
 const modes: Mode[] = ['same', 'training', 'week']
-const start = (): DayTarget => form.days[0]!
+type Numbers = Omit<DayTarget, 'id' | 'name'>
+const print = () => JSON.stringify([form.days, form.week])
+/** Da quali numeri è nata la forma attuale. Vale finché il coach non tocca nulla: poi conta la media della settimana. */
+let origin: { base: Numbers, print: string } | undefined
+/** Ciò che c'era in ogni modo, per ritrovarlo identico cambiando idea. */
+let kept: Partial<Record<Mode, Pick<Form, 'days' | 'week'>>> = {}
+const copy = (v: Pick<Form, 'days' | 'week'>) => JSON.parse(JSON.stringify(v)) as Pick<Form, 'days' | 'week'>
+function reshape(mode: Mode, make: (base: Numbers) => Pick<Form, 'days' | 'week'>, restore = true) {
+  const untouched = !origin || origin.print === print()
+  const base = untouched && origin ? origin.base : average.value
+  // Con dei numeri nuovi, quelli lasciati negli altri modi non valgono più.
+  if (!untouched) kept = {}
+  kept[form.mode] = copy({ days: form.days, week: form.week })
+  Object.assign(form, copy((restore && kept[mode]) || make(base)), { mode })
+  origin = { base, print: print() }
+  shown.value = 0
+}
 function setMode(mode: Mode) {
   if (mode === form.mode) return
-  const base = start()
-  if (mode === 'same') form.days = [{ ...base, id: 'base', name: t('nutrition.everyDay') }]
-  else if (mode === 'training') {
-    const less = Math.round(n(base.carbs) * 0.3)
-    form.days = [{ ...base, id: 'on', name: t('nutrition.on') }, { ...base, id: 'off', name: t('nutrition.off'), carbs: n(base.carbs) - less, kcal: Math.max(800, n(base.kcal) - less * 4) }]
-  }
-  else {
-    form.days = form.days.length > 1 ? form.days : [{ ...base, name: t('nutrition.type', { n: 1 }) }]
-    form.week = form.week.map((_, i) => form.mode === 'training' ? form.days[i % 2]!.id : form.days[0]!.id)
-  }
-  form.mode = mode
-  shown.value = 0
+  const from = form.mode
+  reshape(mode, (base) => {
+    if (mode === 'same') return { days: [{ ...base, id: 'base', name: t('nutrition.everyDay') }], week: Array<string>(7).fill('base') }
+    if (mode === 'training') {
+      const less = Math.round(base.carbs * 0.3)
+      return { days: [{ ...base, id: 'on', name: t('nutrition.on') }, { ...base, id: 'off', name: t('nutrition.off'), carbs: base.carbs - less, kcal: Math.max(800, base.kcal - less * 4) }], week: form.week }
+    }
+    const days = from === 'training' ? form.days : [{ ...form.days[0]!, name: t('nutrition.type', { n: 1 }) }]
+    return { days, week: form.week.map((_, i) => days[i % days.length]!.id) }
+  })
 }
-function cycle() {
-  const base = form.mode === 'week' ? { ...start(), ...weekAverage(form) } : start()
-  Object.assign(form, carbCycle({ kcal: n(base.kcal), protein: n(base.protein), carbs: n(base.carbs), fat: n(base.fat) }, [t('nutrition.high'), t('nutrition.medium'), t('nutrition.lowCarbs')]))
-  shown.value = 0
-}
+const cycle = () => reshape('week', (base) => {
+  const { days, week } = carbCycle(base, [t('nutrition.high'), t('nutrition.medium'), t('nutrition.lowCarbs')])
+  return { days, week: week! }
+}, false)
 const addDay = () => { form.days.push({ ...form.days.at(-1)!, id: newId(), name: t('nutrition.type', { n: form.days.length + 1 }) }) }
 function removeDay(i: number) {
   const [gone] = form.days.splice(i, 1)

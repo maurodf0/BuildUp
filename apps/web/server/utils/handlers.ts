@@ -80,6 +80,11 @@ export function clientHandler<R, P extends z.ZodType = z.ZodUndefined, B extends
   })
 }
 
+export async function requireSolo({ tx, organizationId }: ClientContext): Promise<void> {
+  const [found] = await tx.select({ kind: organization.kind }).from(organization).where(eq(organization.id, organizationId))
+  if (found?.kind !== 'solo') throw createError({ statusCode: 403, statusMessage: 'coach_decides' })
+}
+
 /** Cliente dell'organizzazione corrente, oppure 404: non si rivela che l'id esiste altrove. */
 export async function findClient({ tx, organizationId }: CoachContext, id: string, options: { active?: boolean } = {}) {
   const [found] = await tx.select().from(client).where(and(

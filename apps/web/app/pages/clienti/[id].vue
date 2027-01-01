@@ -166,6 +166,7 @@ const report = (days: number) => attempt(() => downloadPdf(`/api/v1/clients/${id
 
           <div v-if="view === 'panoramica'" class="space-y-10">
             <ClientIncreases v-if="data.increases.length && !data.archivedAt" :client-id="id" :increases="data.increases" @changed="refresh()" />
+            <ClientStalls v-if="data.stalls.length && !data.archivedAt" :client-id="id" :stalls="data.stalls" @changed="refresh()" />
             <ClientTests v-if="data.tests.length && !data.archivedAt" :client-id="id" :client-name="data.name" :tests="data.tests" @changed="refresh()" />
             <ClientOverview :data="data" :lifts="lifts" @program="programming = true" />
           </div>
@@ -175,7 +176,8 @@ const report = (days: number) => attempt(() => downloadPdf(`/api/v1/clients/${id
           <ClientStart v-else-if="view === 'partenza'" :data="data" @save="patch" @changed="refresh()" />
 
           <div v-else-if="view === 'schede'" class="space-y-10">
-            <ClientPhases :plan="data.phases" @save="phases => patch({ phases })" />
+            <ClientPath :data="data" @changed="refresh()" />
+            <ClientPhases :key="JSON.stringify(data.phases)" :plan="data.phases" @save="phases => patch({ phases })" />
             <div>
               <h2 class="text-lg font-semibold text-highlighted mb-1">{{ t('client.programs') }}</h2>
               <EmptyState v-if="!data.programs.length" :title="t('client.noProgram')" :text="t('client.noProgramText')"><UButton icon="i-lucide-plus" @click="programming = true">{{ t('client.newProgram') }}</UButton></EmptyState>
@@ -190,6 +192,7 @@ const report = (days: number) => attempt(() => downloadPdf(`/api/v1/clients/${id
           <ClientHistory v-else-if="view === 'storico'" :data="data" />
 
           <div v-else-if="view === 'progressi'" class="space-y-12">
+            <ClientGoals :data="data" @changed="refresh()" />
             <EmptyState v-if="!lift && !measures.length && !photos.length && !data.activities.length && !data.folds.length" :title="t('client.noProgress')" :text="t('client.noProgressText')" />
             <section v-if="lift" class="grid gap-8 lg:grid-cols-[minmax(0,17rem)_minmax(0,1fr)]">
               <div>
@@ -214,6 +217,7 @@ const report = (days: number) => attempt(() => downloadPdf(`/api/v1/clients/${id
                 </template>
               </div>
             </section>
+            <ClientLoad :sessions="data.sessions" />
             <ClientMaxes :data="data" @changed="refresh()" />
             <section v-if="muscles.length" class="max-w-2xl">
               <h2 class="text-lg font-semibold text-highlighted">{{ t('client.muscles') }}</h2>

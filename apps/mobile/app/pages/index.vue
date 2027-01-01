@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { addDays, phaseOn, rhythm, weekStart } from '@buildup/shared'
+import { addDays, pathWeek, phaseOn, rhythm, weekStart } from '@buildup/shared'
 import type { Day, Exercise } from '@buildup/shared'
 
 const store = useWorkoutStore()
@@ -65,6 +65,12 @@ const habits = useHabitsStore()
 const tracked = computed(() => account.mode === 'account' ? habits.items.filter(i => i.goal || i.value !== null) : [])
 onMounted(async () => { await store.loadToday(); await intake.load(); await habits.load() })
 const phase = computed(() => phaseOn(account.extras?.phases, isoDay()))
+/** Il percorso in corso, se il coach ne ha assegnato uno. */
+const path = computed(() => {
+  const found = account.extras?.path
+  const week = found ? pathWeek(found.startsOn, isoDay()) : 0
+  return found && week >= 1 && week <= found.weeks ? { ...found, week } : undefined
+})
 const { brand } = useBrand()
 const { t } = useI18n()
 const now = useNow(30_000)
@@ -91,8 +97,9 @@ const meeting = computed(() => account.extras?.events?.find(e => e.startsAt + e.
         </p>
         <MeterBar v-if="active" class="mt-2 mb-3" :value="doneCount" :total="total" />
         <p class="mt-1 flex items-center gap-1.5 text-sm"><UIcon :name="saveState.state === 'error' ? 'i-lucide-triangle-alert' : saveState.state === 'saving' ? 'i-lucide-loader-circle' : 'i-lucide-check'" class="size-4" />{{ account.mode === 'demo' ? $t('today.demo') : saveState.label }}</p>
-        <p v-if="weeks > 1" class="num mt-4 font-semibold">{{ $t('today.week', { n: day.week, total: weeks }) }}</p>
-        <p v-if="phase" class="num font-semibold" :class="{ 'mt-4': weeks < 2 }">{{ $t('phase.now', { name: $t(`phase.${phase.phase.kind}`), n: phase.week, total: phase.phase.weeks }) }}</p>
+        <p v-if="path" class="num mt-4 font-semibold text-pretty">{{ $t('today.path', { name: path.name, n: path.week, total: path.weeks }) }}</p>
+        <p v-if="weeks > 1" class="num font-semibold" :class="{ 'mt-4': !path }">{{ $t('today.week', { n: day.week, total: weeks }) }}</p>
+        <p v-if="phase" class="num font-semibold" :class="{ 'mt-4': weeks < 2 && !path }">{{ $t('phase.now', { name: $t(`phase.${phase.phase.kind}`), n: phase.week, total: phase.phase.weeks }) }}</p>
         <p v-if="phase?.phase.note" class="text-pretty">{{ phase.phase.note }}</p>
         <ol class="flex flex-wrap gap-x-5 gap-y-1" :class="weeks > 1 ? 'mt-1' : 'mt-5'" :aria-label="$t('today.sequence')">
           <li v-for="d in week" :key="d.id" :aria-current="d.id === day.id ? 'step' : undefined" class="flex items-center gap-2" :class="d.id === day.id ? 'font-bold' : 'opacity-90'"><span v-if="d.id === day.id" class="size-2 rounded-full bg-white" aria-hidden="true" />{{ d.name }}</li>

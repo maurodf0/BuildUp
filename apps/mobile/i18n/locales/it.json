@@ -33,7 +33,8 @@
     "thisWeek": "Questa settimana",
     "workouts": "Nessun allenamento | Un allenamento | {n} allenamenti",
     "sets": "Una serie | {n} serie",
-    "exerciseDone": "Completato"
+    "exerciseDone": "Completato",
+    "path": "{name}, settimana {n} di {total}"
   },
   "workout": {
     "back": "Torna a oggi",
@@ -276,7 +277,11 @@
     "owner_only": "Può farlo solo il titolare dello studio.",
     "not_found": "Non è più disponibile, o non lo segui più.",
     "already_joined": "Ha già accettato l'invito.",
-    "exercise_unknown": "Un esercizio della scheda non esiste più. Sostituiscilo e riprova."
+    "exercise_unknown": "Un esercizio della scheda non esiste più. Sostituiscilo e riprova.",
+    "goal_reached": "Ci arrivi già. Scegli un carico più alto.",
+    "goal_past": "Scegli una data futura.",
+    "already_done": "Hai già deciso. Aggiorna la pagina.",
+    "unknown_exercise": "Questo esercizio non è più disponibile."
   },
   "consent": {
     "accept": "Acconsento",
@@ -580,7 +585,9 @@
     "remove": "Elimina il video di {name}",
     "removeTitle": "Eliminare il video?",
     "removeText": "Sparisce anche per chi ti allena, insieme al commento.",
-    "removeAction": "Elimina video"
+    "removeAction": "Elimina video",
+    "moments": "I momenti segnati da {coach}",
+    "goTo": "Guarda a {time}"
   },
   "push": {
     "channel": "Avvisi del coach",
@@ -973,7 +980,16 @@
       "idle": "Ultimo allenamento {when}",
       "never": "Ancora nessun allenamento",
       "slowing": "{recent} allenamenti a settimana, prima {before}",
-      "waiting": "Non ha ancora accettato l'invito"
+      "waiting": "Non ha ancora accettato l'invito",
+      "stall": "Carico fermo: {names} | Carichi fermi: {names}",
+      "jump": {
+        "sets": "{value} serie in una settimana, di solito {usual}",
+        "volume": "{value} kg spostati in una settimana, di solito {usual}"
+      },
+      "path": {
+        "late": "{name} doveva partire {when}, ma la scheda non è completa",
+        "ending": "{name}: il percorso finisce {when}"
+      }
     },
     "asOf": "Dati delle {when}",
     "retry": "Riprova",
@@ -1076,6 +1092,55 @@
       "habits": "Abitudini"
     },
     "outOf": "{done} di {of}",
-    "share": "{n}%"
+    "share": "{n}%",
+    "stalls": "Carichi fermi",
+    "stallsText": "Scegli come sbloccarli: la scheda si aggiorna nell'app del cliente. Per cambiare esercizio usa il pannello.",
+    "stallSince": "{kg} × {reps} è ancora il meglio, da {n} settimane. | {kg} × {reps} è ancora il meglio, da una settimana. | {kg} × {reps} è ancora il meglio, da {n} settimane.",
+    "stallEffort": "Ripetizioni che restano, in media: {n}.",
+    "stall": {
+      "raise": "Sali a {kg} kg",
+      "deload": "Scarica a {kg} kg",
+      "reps": "Passa a {reps} ripetizioni, {kg} kg"
+    }
+  },
+  "work": {
+    "title": "Carico di lavoro",
+    "readings": {
+      "volume": "Spostati",
+      "sets": "Serie",
+      "effort": "Sforzo"
+    },
+    "label": {
+      "volume": "Spostati a settimana, in migliaia di kg",
+      "sets": "Serie a settimana",
+      "effort": "Sforzo medio, da 1 a 10"
+    },
+    "unit": "serie",
+    "noEffort": "Dopo una serie indica quante ripetizioni ti restavano: qui vedrai quanto spingi."
+  },
+  "goal": {
+    "title": "Obiettivi",
+    "empty": "Fissa un carico e una data: vedi subito se sei in linea.",
+    "text": "Quanto vuoi sollevare, per una ripetizione",
+    "add": "Aggiungi un obiettivo",
+    "choose": "Continua",
+    "by": "Entro il",
+    "future": "Scegli una data futura.",
+    "save": "Salva obiettivo",
+    "remove": "Elimina",
+    "removeOf": "Elimina l'obiettivo {name}",
+    "removeTitle": "Eliminare l'obiettivo?",
+    "from": "Da {n} kg",
+    "due": "Entro il {date}",
+    "liftReps": "{name}, {n} ripetizioni",
+    "state": {
+      "reached": "Raggiunto il {on}",
+      "ok": "In linea: ora {current} kg",
+      "behind": "Ora {current} kg. Per arrivarci in tempo servirebbero {expected} oggi.",
+      "over": "Era per il {due}: sei a {current} kg",
+      "nodata": "Si misura dal prossimo allenamento",
+      "close": "Ci siamo: la stima è {current} kg, resta da sollevarli"
+    },
+    "estimate": "Il valore di oggi è una stima dalle tue serie migliori delle ultime sei settimane."
   }
 }

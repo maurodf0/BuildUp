@@ -16,7 +16,7 @@ const items = computed(() => [
 ])
 // La scheda di un cliente appartiene a Clienti, quella di un modello a Modelli.
 const section = useState<string>('nav-section', () => '')
-const current = computed(() => /^\/schede\/./.test(route.path) ? section.value : route.path.replace(/^\/(gruppi|aderenza)/, '/clienti'))
+const current = computed(() => /^\/schede\/./.test(route.path) ? section.value : route.path.replace(/^\/(gruppi|aderenza)/, '/clienti').replace(/^\/percorsi/, '/schede'))
 const isActive = (to: string) => to === '/' ? current.value === '/' : current.value.startsWith(to)
 const trial = computed(() => {
   const coach = me.value?.coach

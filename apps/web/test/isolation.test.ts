@@ -14,7 +14,7 @@ let a: Team
 let b: Team
 let ids: Record<string, string>
 
-const TABLES = ['client', 'invite', 'program', 'program_version', 'workout_session', 'set_log', 'set_log_revision', 'sync_op', 'check_template', 'check', 'measurement', 'activity', 'nutrition_target', 'lead', 'page_visit', 'profile', 'photo', 'consent', 'client_package', 'daily_log', 'progression_decision', 'form_video', 'device', 'pain_report', 'skinfold', 'review', 'client_max', 'saved_block', 'client_group', 'group_member', 'group_event', 'group_attendance', 'coach_invite', 'member', 'exercise', 'organization']
+const TABLES = ['client', 'invite', 'program', 'program_version', 'workout_session', 'set_log', 'set_log_revision', 'sync_op', 'check_template', 'check', 'measurement', 'activity', 'nutrition_target', 'lead', 'page_visit', 'profile', 'photo', 'consent', 'client_package', 'daily_log', 'progression_decision', 'form_video', 'device', 'pain_report', 'skinfold', 'review', 'client_max', 'saved_block', 'path_template', 'client_path', 'client_goal', 'client_group', 'group_member', 'group_event', 'group_attendance', 'coach_invite', 'member', 'exercise', 'organization']
 const orgOf = async (team: Team) => (await db.execute<{ id: string }>(sql`select organization_id as id from client where id = ${team.clientId}`)).rows[0]!.id
 /** Fotografia di tutti i dati di un'organizzazione, per provare che nessuna richiesta li ha cambiati. */
 async function fingerprint(team: Team) {
@@ -61,7 +61,10 @@ beforeAll(async () => {
   await a.trainee.ok('PUT', `/api/v1/client/events/${event.id}`, { answer: 'yes' })
   const coachInvite = await a.coach.ok('POST', '/api/v1/team/invites', { name: 'Collega segreto' })
   const { user } = await a.coach.ok('GET', '/api/v1/me')
-  ids = { 'groups': group.id, 'events': event.id, 'client/events': event.id, 'team/invites': coachInvite.id, 'team': user.id, 'blocks': block.id, 'pains': report, 'folds': fold.id, 'packages': pack.id, 'form-videos': video, 'client/videos': video, 'leads': lead.id, 'clients': a.clientId, 'programs': a.programId, 'check-templates': template.id, 'checks': check.id, 'client/checks': check.id, 'client/photos': newId(), 'exercises': exercise.id, 'videos': exercise.id }
+  const path = await a.coach.ok('POST', '/api/v1/paths', { name: 'Percorso segreto', weeks: 4, content: { checks: [{ id: 'c', week: 1, templateId: template.id, everyWeeks: null }] } })
+  await a.coach.ok('POST', `/api/v1/paths/${path.id}/assign`, { clientIds: [a.clientId], startsOn: new Date().toISOString().slice(0, 10) })
+  const goal = await a.coach.ok('POST', `/api/v1/clients/${a.clientId}/goals`, { kind: 'lift', exerciseId: exercise.id, target: '71.5', startsOn: '2026-12-01', dueOn: '2030-01-01' })
+  ids = { 'goal': goal.id, 'client/goals': goal.id, 'paths': path.id, 'groups': group.id, 'events': event.id, 'client/events': event.id, 'team/invites': coachInvite.id, 'team': user.id, 'blocks': block.id, 'pains': report, 'folds': fold.id, 'packages': pack.id, 'form-videos': video, 'client/videos': video, 'leads': lead.id, 'clients': a.clientId, 'programs': a.programId, 'check-templates': template.id, 'checks': check.id, 'client/checks': check.id, 'client/photos': newId(), 'exercises': exercise.id, 'videos': exercise.id }
 })
 
 /** Le rotte con un id si leggono dai file: una rotta nuova entra da sola nel test. */
@@ -78,6 +81,10 @@ const bodies: Record<string, () => unknown> = {
   'POST clients/[id]/packages': () => ({ title: 'Rubato', sessions: 1, price: null, startsOn: '2027-01-01', endsOn: null }),
   'PATCH clients/[id]/review': () => ({ published: true }),
   'POST clients/[id]/increases': () => ({ accept: [], dismiss: [] }),
+  'POST clients/[id]/stalls': () => ({ exerciseId: 'base-panca-piana-con-bilanciere', choice: 'keep' }),
+  'POST clients/[id]/goals': () => ({ kind: 'weight', target: '50', startsOn: '2026-12-01', dueOn: '2030-01-01' }),
+  'PUT paths/[id]': () => ({ name: 'Rubato', weeks: 1, content: {} }),
+  'POST paths/[id]/assign': () => ({ clientIds: [b.clientId], startsOn: new Date().toISOString().slice(0, 10) }),
   'POST clients/[id]/maxes': () => ({ maxes: [{ exerciseId: 'base-squat-con-bilanciere', weightKg: '5', measuredOn: '2026-12-01' }] }),
   'POST clients/[id]/tests': () => ({ sessionId: newId(), slotId: 'x', accept: true }),
   'PUT packages/[id]': () => ({ title: 'Rubato', sessions: 1, price: null, startsOn: '2027-01-01', endsOn: null }),
@@ -100,12 +107,12 @@ const bodies: Record<string, () => unknown> = {
 }
 
 describe('accettazione 7: un coach non raggiunge i dati di un altro', () => {
-  it('trova tutte le rotte con un id', () => expect(routes.length).toBeGreaterThanOrEqual(58))
+  it('trova tutte le rotte con un id', () => expect(routes.length).toBeGreaterThanOrEqual(66))
 
   it.each(routes)('$method $path', async ({ path, method }) => {
     const prefix = path.split('/[id]')[0]!
     expect(ids[prefix], `manca un id di prova per ${prefix}`).toBeTruthy()
-    const url = `/api/v1/${path.replace('[id]', ids[prefix]!)}`
+    const url = `/api/v1/${path.replace('[id]', ids[prefix]!).replace('[goalId]', ids.goal!)}`
     const body = bodies[`${method} ${path}`]?.()
     const before = await fingerprint(a)
     const isClient = path.startsWith('client/')
@@ -121,7 +128,7 @@ describe('accettazione 7: un coach non raggiunge i dati di un altro', () => {
   })
 
   it('gli elenchi non mescolano le organizzazioni', async () => {
-    for (const path of ['today', 'clients', 'programs', 'exercises', 'check-templates', 'leads', 'numbers', 'profile', 'groups', 'team', 'adherence']) {
+    for (const path of ['today', 'clients', 'programs', 'exercises', 'check-templates', 'leads', 'numbers', 'profile', 'groups', 'team', 'adherence', 'paths']) {
       expect((await b.coach.call('GET', `/api/v1/${path}`)).text).not.toMatch(/Anna|segreto/i)
     }
     expect((await b.trainee.call('GET', '/api/v1/client/state')).text).not.toMatch(/Anna/)

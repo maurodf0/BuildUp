@@ -3,6 +3,8 @@ import type { AnyPgColumn } from 'drizzle-orm/pg-core'
 import { check, client, consent, exercise, measurement, organization, programVersion, review } from '../../../db/schema.ts'
 import { activitiesOf, sessionsOf } from '../../../services/history.ts'
 import { calendarOf } from '../../../services/groups.ts'
+import { goalsOf } from '../../../services/goals.ts'
+import { advancePaths, pathOf } from '../../../services/paths.ts'
 import { dailyOf } from '../../../services/daily.ts'
 import { maxesOf } from '../../../services/maxes.ts'
 import { nutritionOf } from '../../../services/nutrition.ts'
@@ -16,6 +18,8 @@ import { hasStorage } from '../../../services/storage.ts'
 /** Tutto ciò che serve al telefono per lavorare offline. Le note private del coach non ci sono. */
 export default clientHandler({}, async ({ tx, organizationId, clientId }) => {
   const mine = <T extends { organizationId: AnyPgColumn, clientId: AnyPgColumn }>(t: T) => and(eq(t.organizationId, organizationId), eq(t.clientId, clientId))
+  await advancePaths(tx, organizationId, clientId)
+  const path = await pathOf(tx, organizationId, clientId)
   const [coach] = await tx.select({ name: organization.name, kind: organization.kind }).from(organization).where(eq(organization.id, organizationId))
   const [version] = await tx.select().from(programVersion).where(mine(programVersion)).orderBy(desc(programVersion.publishedAt)).limit(1)
   const [target] = await nutritionOf(tx, organizationId, clientId)
@@ -49,6 +53,9 @@ export default clientHandler({}, async ({ tx, organizationId, clientId }) => {
     pains: await painsOf(tx, organizationId, clientId, 30),
     folds: await foldsOf(tx, organizationId, clientId),
     maxes: await maxesOf(tx, organizationId, clientId),
+    goals: await goalsOf(tx, organizationId, clientId),
+    /** Solo a che punto è: cosa arriverà dopo resta al coach. La settimana la calcola il telefono, che può essere senza rete. */
+    path: path && { name: path.name, startsOn: path.startsOn, weeks: path.weeks },
     daily: await dailyOf(tx, organizationId, clientId),
     /** Solo sedute e scadenza: i pagamenti restano tra il coach e il suo registro. */
     review: asked ? { text: asked.text, shownName: asked.shownName, sent: !!asked.sentAt, published: !!asked.publishedAt } : null,

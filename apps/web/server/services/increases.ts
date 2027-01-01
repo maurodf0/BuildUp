@@ -1,12 +1,12 @@
 import { applyLoads, daySlots, proposeLoads } from '@buildup/shared'
-import type { LoadProposal, ProgramContent } from '@buildup/shared'
+import type { Day, Exercise, LoadProposal, ProgramContent } from '@buildup/shared'
 import { and, desc, eq, gte, inArray, isNull } from 'drizzle-orm'
 import type { Tx } from '../db/client.ts'
 import { client, program, programVersion, progressionDecision, setLog, workoutSession } from '../db/schema.ts'
 
 export interface Increase extends LoadProposal { clientId: string, client: string, programId: string, exercise: string, day: string, at: number }
 
-const lastVersions = (tx: Tx, organizationId: string, clientId?: string) =>
+export const lastVersions = (tx: Tx, organizationId: string, clientId?: string) =>
   tx.selectDistinctOn([programVersion.clientId], { clientId: programVersion.clientId, programId: programVersion.programId, content: programVersion.content }).from(programVersion)
     .where(and(eq(programVersion.organizationId, organizationId), clientId ? eq(programVersion.clientId, clientId) : undefined)).orderBy(programVersion.clientId, desc(programVersion.publishedAt))
 
@@ -39,15 +39,18 @@ export async function increasesOf(tx: Tx, organizationId: string, clientId?: str
   })
 }
 
-/** Pubblica i carichi confermati partendo da ciò che il cliente ha già. Le modifiche del coach non ancora pubblicate restano in bozza. */
-export async function publishLoads(tx: Tx, organizationId: string, clientId: string, changes: Increase[]): Promise<void> {
-  const programId = changes[0]!.programId
+export const publishLoads = (tx: Tx, organizationId: string, clientId: string, changes: Increase[]): Promise<void> =>
+  publishDays(tx, organizationId, clientId, changes[0]!.programId, days => applyLoads(days, changes))
+
+/** Pubblica una modifica partendo da ciò che il cliente ha già. Ciò che il coach non ha ancora pubblicato resta in bozza, con la stessa modifica. */
+export async function publishDays(tx: Tx, organizationId: string, clientId: string, programId: string, edit: (days: Day[]) => Day[], added?: Exercise): Promise<void> {
   const own = and(eq(program.organizationId, organizationId), eq(program.id, programId), eq(program.clientId, clientId))
   const [found] = await tx.select().from(program).where(own).for('update')
   const [version] = await tx.select().from(programVersion).where(and(eq(programVersion.organizationId, organizationId), eq(programVersion.programId, programId))).orderBy(desc(programVersion.number)).limit(1)
   if (!found || !version) throw notFound()
-  const content: ProgramContent = { ...version.content, days: applyLoads(version.content.days, changes) }
+  const { exercises } = version.content
+  const content: ProgramContent = { ...version.content, exercises: added && !exercises.some(e => e.id === added.id) ? [...exercises, added] : exercises, days: edit(version.content.days) }
   const rev = found.draftRev + 1
   await tx.insert(programVersion).values({ organizationId, clientId, programId, number: version.number + 1, content })
-  await tx.update(program).set({ draft: { ...found.draft, days: applyLoads(found.draft.days, changes) }, draftRev: rev, ...(found.publishedRev === found.draftRev ? { publishedRev: rev } : {}), updatedAt: new Date() }).where(own)
+  await tx.update(program).set({ draft: { ...found.draft, days: edit(found.draft.days) }, draftRev: rev, ...(found.publishedRev === found.draftRev ? { publishedRev: rev } : {}), updatedAt: new Date() }).where(own)
 }

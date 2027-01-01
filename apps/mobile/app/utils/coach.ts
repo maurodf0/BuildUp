@@ -1,4 +1,4 @@
-import type { CheckAnswers, CheckQuestion, ClientMax, Day, Days, DaySnapshot, EventMark, Exercise, GroupEvent, Limits, LoggedSet, Pain, Person, PhaseKind } from '@buildup/shared'
+import type { CheckAnswers, CheckQuestion, ClientMax, Day, Days, DaySnapshot, EventMark, Exercise, GroupEvent, Limits, LoggedSet, Pain, Person, PhaseKind, Stall, StallChoice, StallPatch } from '@buildup/shared'
 
 /** Ciò che l'app legge dal pannello. Gli stessi indirizzi, solo i campi che servono qui. */
 interface Named { id: string, name: string }
@@ -16,6 +16,10 @@ export interface CoachToday {
   pains: (Named & { clientId: string, exercise: string, area: string, level: number, at: string })[]
   expiring: { id: string, clientId: string, name: string, title: string, endsOn: string }[]
   phases: (Named & { kind: PhaseKind, startsOn: string })[]
+  /** Assenti nei server precedenti. */
+  stalls?: (Named & { exercises: string[] })[]
+  jumps?: (Named & { kind: 'sets' | 'volume', value: number, usual: number })[]
+  paths?: (Named & { title: string, programId: string | null, on: string, state: 'late' | 'ending' })[]
   requests: Named[]
   videos: Named[]
   reviews: Named[]
@@ -26,6 +30,8 @@ export interface CoachToday {
 export interface CoachClientRow extends Named { goal: string, archived: boolean, joined: boolean, tags: string[], lastWorkoutAt: string | null, program: string | null }
 export interface CoachIncrease { sessionId: string, slotId: string, exercise: string, day: string, from: string, to: string, at: number }
 export interface CoachTest { sessionId: string, slotId: string, exerciseId: string, exercise: string, from: string | null, to: string, at: number }
+export type QuickChoice = Exclude<StallChoice, 'variant'>
+export interface CoachStall extends Stall { exerciseId: string, exercise: string, advice: QuickChoice, previews: Record<QuickChoice, StallPatch> }
 export interface CoachCheck { id: string, name: string, questions: CheckQuestion[], dueOn: string, answers: CheckAnswers | null, submittedAt: string | null, reply: string | null }
 export interface CoachSession { id: string, snapshot: DaySnapshot, startedAt: number, endedAt: number | null, status: string, slots: Record<string, { note?: string }>, sets: LoggedSet[] }
 export interface CoachClient extends Named {
@@ -37,6 +43,7 @@ export interface CoachClient extends Named {
   limits: Limits | null
   pains: (Pain & { id: string, handled: boolean })[]
   increases: CoachIncrease[]
+  stalls?: CoachStall[]
   tests: CoachTest[]
   maxes: (ClientMax & { name: string })[]
   programs: { id: string, name: string, draftRev: number, publishedRev: number | null, endsOn: string | null }[]

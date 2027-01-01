@@ -3,8 +3,8 @@ import {
   boolean, date, foreignKey, index, integer, jsonb, numeric, pgTable, primaryKey, text, timestamp, unique, uniqueIndex, uuid,
 } from 'drizzle-orm/pg-core'
 import type { AnyPgColumn } from 'drizzle-orm/pg-core'
-import { ANSWERS, LEAD_STATES, MAX_SOURCES, PAY_METHODS } from '@buildup/shared'
-import type { Block, Folds, Limits, Pain, Person, PhasePlan, SetExtra, ActivityKind, CheckAnswers, CheckQuestion, Contact, DailyKind, DaySnapshot, HabitGoals, NutritionPlan, ProgramContent, PublicPage, SyncOutcome } from '@buildup/shared'
+import { ANSWERS, GOAL_KINDS, LEAD_STATES, MAX_SOURCES, PAY_METHODS } from '@buildup/shared'
+import type { Block, Folds, Limits, Pain, Person, PhasePlan, SetExtra, AssignedStep, Moment, PathContent, ActivityKind, CheckAnswers, CheckQuestion, Contact, DailyKind, DaySnapshot, HabitGoals, NutritionPlan, ProgramContent, PublicPage, SyncOutcome } from '@buildup/shared'
 
 const at = (name: string) => timestamp(name, { withTimezone: true, mode: 'date' })
 const createdAt = () => at('created_at').notNull().defaultNow()
@@ -351,6 +351,47 @@ export const savedBlock = pgTable('saved_block', {
   createdAt: createdAt(),
 }, t => [index().on(t.organizationId, t.name)])
 
+/** Percorso riutilizzabile: schede, check, fasi e obiettivi con la loro settimana. Dello studio, come i modelli. */
+export const pathTemplate = pgTable('path_template', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  organizationId: org(),
+  name: text('name').notNull(),
+  note: text('note').notNull().default(''),
+  weeks: integer('weeks').notNull(),
+  content: jsonb('content').$type<PathContent>().notNull(),
+  createdAt: createdAt(),
+  updatedAt: at('updated_at').notNull().defaultNow(),
+}, t => [index().on(t.organizationId)])
+/** Percorso assegnato: una copia con le date. Cambiare l'originale non lo tocca. */
+export const clientPath = pgTable('client_path', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  ...clientColumns(),
+  pathId: uuid('path_id').references(() => pathTemplate.id, { onDelete: 'set null' }),
+  name: text('name').notNull(),
+  startsOn: date('starts_on', { mode: 'string' }).notNull(),
+  weeks: integer('weeks').notNull(),
+  steps: jsonb('steps').$type<AssignedStep[]>().notNull(),
+  /** Prossimo giorno con qualcosa da avviare: evita di aprire ogni percorso a ogni richiesta. */
+  nextOn: date('next_on', { mode: 'string' }),
+  createdAt: createdAt(),
+  stoppedAt: at('stopped_at'),
+}, t => [clientKey(t), uniqueIndex('one_open_path').on(t.clientId).where(sql`stopped_at is null`), index().on(t.organizationId, t.nextOn)])
+
+/** Obiettivi con una data. A che punto si è si calcola ogni volta dai risultati. */
+export const clientGoal = pgTable('client_goal', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  ...clientColumns(),
+  kind: text('kind', { enum: GOAL_KINDS }).notNull(),
+  exerciseId: text('exercise_id'),
+  reps: integer('reps').notNull().default(1),
+  /** Valore il giorno in cui è stato scritto. Vuoto: conta il primo dato che arriva. */
+  start: numeric('start', { precision: 6, scale: 2 }),
+  target: numeric('target', { precision: 6, scale: 2 }).notNull(),
+  startsOn: date('starts_on', { mode: 'string' }).notNull(),
+  dueOn: date('due_on', { mode: 'string' }).notNull(),
+  createdAt: createdAt(),
+}, t => [clientKey(t), index().on(t.clientId, t.dueOn)])
+
 /** Persone che si allenano insieme: una scheda in comune e un calendario. */
 export const clientGroup = pgTable('client_group', {
   id: uuid('id').primaryKey().defaultRandom(),
@@ -437,6 +478,8 @@ export const formVideo = pgTable('form_video', {
   createdAt: createdAt(),
   uploadedAt: at('uploaded_at'),
   reply: text('reply'),
+  /** Fotogrammi con i segni e una nota del coach. */
+  moments: jsonb('moments').$type<Moment[]>().notNull().default([]),
   repliedAt: at('replied_at'),
 }, t => [clientKey(t), index().on(t.clientId, t.createdAt)])
 

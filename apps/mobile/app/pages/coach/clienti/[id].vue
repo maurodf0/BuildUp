@@ -25,6 +25,10 @@ async function run(key: string, job: () => Promise<boolean>) {
 const pick = (x: { sessionId: string, slotId: string }) => ({ sessionId: x.sessionId, slotId: x.slotId })
 const raise = (list: CoachIncrease[], accept: boolean, key: string) => run(key, () => source.act('POST', `clients/${id}/increases`, accept ? { accept: list.map(pick), dismiss: [] } : { accept: [], dismiss: list.map(pick) }))
 const decide = (x: CoachTest, accept: boolean) => run(x.sessionId + x.slotId, () => source.act('POST', `clients/${id}/tests`, { ...pick(x), accept }))
+/** Cambiare esercizio richiede di sceglierlo con calma: si fa dal pannello. */
+const QUICK: QuickChoice[] = ['deload', 'reps', 'raise']
+const stallText = (s: CoachStall, c: QuickChoice) => t(`coach.stall.${c}`, { kg: format.decimal(s.previews[c].load!), reps: s.previews[c].target ? `${s.previews[c].target.min}-${s.previews[c].target.max}` : '' })
+const unlock = (s: CoachStall, choice: QuickChoice | 'keep') => run(`${s.exerciseId}-${choice}`, () => source.act('POST', `clients/${id}/stalls`, { exerciseId: s.exerciseId, choice }))
 const handled = (pain: string) => run(pain, () => source.act('PATCH', `pains/${pain}`, { handled: true }))
 const links = computed(() => c.value?.phone
   ? [{ key: 'whatsapp', icon: 'i-lucide-message-circle', href: whatsappLink(c.value.phone, '') }, { key: 'phone', icon: 'i-lucide-phone', href: `tel:${c.value.phone.replace(/[^\d+]/g, '')}` }].filter(l => l.href)
@@ -101,6 +105,19 @@ const h2 = 'text-xl font-semibold text-highlighted'
               <div class="mt-2 flex gap-2"><UButton size="xl" variant="soft" class="flex-1 justify-center" :loading="busy === x.slotId" :disabled="!!busy" :label="t('coach.raise')" :aria-label="t('coach.raiseOf', { name: x.exercise })" @click="raise([x], true, x.slotId)" /><UButton size="xl" variant="ghost" color="neutral" :disabled="!!busy" :label="t('coach.keep')" :aria-label="t('coach.keepOf', { name: x.exercise })" @click="raise([x], false, `no-${x.slotId}`)" /></div>
             </div>
             <UButton v-if="c.increases.length > 1" size="xl" block class="mt-2" :loading="busy === 'all'" :disabled="!!busy" :label="t('coach.raiseAll', { n: c.increases.length })" @click="raise(c.increases, true, 'all')" />
+          </section>
+
+          <section v-if="c.stalls?.length && !c.archivedAt" aria-labelledby="stalls">
+            <h2 id="stalls" :class="h2">{{ t('coach.stalls') }}</h2>
+            <p class="text-toned text-pretty">{{ t('coach.stallsText') }}</p>
+            <div v-for="s in c.stalls" :key="s.exerciseId" class="py-4 border-t border-default first-of-type:border-0">
+              <h3 class="text-lg font-medium leading-snug text-highlighted">{{ s.exercise }}</h3>
+              <p class="num text-toned text-pretty">{{ t('coach.stallSince', { kg: format.decimal(s.best.weightKg), reps: s.best.amount, n: s.weeks }, s.weeks) }}{{ s.rir === null ? '' : ` ${t('coach.stallEffort', { n: format.number(s.rir) })}` }}</p>
+              <div class="mt-3 space-y-2">
+                <UButton v-for="choice in [s.advice, ...QUICK.filter(q => q !== s.advice)]" :key="choice" size="xl" block :variant="choice === s.advice ? 'solid' : 'soft'" :loading="busy === `${s.exerciseId}-${choice}`" :disabled="!!busy" :label="stallText(s, choice)" @click="unlock(s, choice)" />
+                <UButton size="xl" block variant="ghost" color="neutral" :disabled="!!busy" :label="t('coach.keep')" :aria-label="t('coach.keepOf', { name: s.exercise })" @click="unlock(s, 'keep')" />
+              </div>
+            </div>
           </section>
 
           <section v-if="plan.data && c.programs.length" aria-labelledby="adherence">

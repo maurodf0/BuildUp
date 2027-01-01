@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { bestEstimate, comparableFolds, foldSum, rhythm, setsPerMuscle, measurementKindSchema, newId, parseDecimal, stepDecimal } from '@buildup/shared'
-import type { MeasurementKind } from '@buildup/shared'
+import type { Exercise, MeasurementKind } from '@buildup/shared'
 import type { Lift } from '~/db/repository'
 
 const { t } = useI18n()
@@ -36,6 +36,7 @@ const sinceFirst = (list: { at: number, value: number }[], unit: string) => {
 const records = computed(() => lifts.value.map(l => ({ id: l.exerciseId, label: l.name, value: `${format.decimal(l.best.weightKg!)} × ${l.best.amount}`, detail: sinceFirst(l.points, 'kg'), values: l.points.map(p => p.value) })))
 /** Muscoli degli esercizi scritti da chi si allena: il server non li conosce. */
 const own = shallowRef(new Map<string, string>())
+const known = shallowRef<Exercise[]>([])
 const muscles = computed(() => setsPerMuscle(sessions.value, id => own.value.get(id) ?? account.extras?.muscles?.[id], 6))
 const estimate = computed(() => sessions.value.flatMap((s) => {
   const value = bestEstimate(s.sets.filter(x => x.exerciseId === lift.value?.exerciseId))
@@ -44,7 +45,8 @@ const estimate = computed(() => sessions.value.flatMap((s) => {
 async function load() {
   const db = await $database()
   sessions.value = await db.doneSets()
-  own.value = new Map((await db.knownExercises()).flatMap(e => e.muscle ? [[e.id, e.muscle]] : []))
+  known.value = await db.knownExercises()
+  own.value = new Map(known.value.flatMap(e => e.muscle ? [[e.id, e.muscle]] : []))
   // Per primo chi è cresciuto di più: è la prima cosa che si vuole vedere.
   const growth = (l: Lift) => l.points.length > 1 && l.points[0]!.value > 0 ? l.points.at(-1)!.value / l.points[0]!.value : 0
   lifts.value = (await db.lifts()).toSorted((a, b) => growth(b) - growth(a))
@@ -127,6 +129,7 @@ useTone(() => undefined)
       </div>
 
       <template v-if="tab === 'lifts'">
+        <GoalList v-if="account.mode === 'account'" class="mb-10" />
         <template v-if="lift">
           <div role="group" :aria-label="t('progress.reading')" class="mb-4 flex gap-2">
             <button v-for="r in (['best', 'max'] as const)" :key="r" type="button" :aria-pressed="reading === r" class="h-12 px-4 rounded-full font-medium" :class="reading === r ? 'bg-(--selected) text-(--selected-text)' : 'text-toned'" @click="reading = r">{{ t(`progress.readings.${r}`) }}</button>
@@ -140,6 +143,7 @@ useTone(() => undefined)
           <h2 class="mt-8 mb-1 text-xl font-semibold text-highlighted">{{ t('progress.records') }}</h2>
           <TrendPicker v-model="chosen" :items="everyRecord ? records : records.slice(0, FEW)" />
           <UButton v-if="records.length > FEW && !everyRecord" class="mt-2" size="xl" block variant="soft" :label="t('progress.allRecords', { n: records.length })" @click="everyRecord = true" />
+          <LoadWeeks class="mt-10" :sessions="sessions" :exercises="known" />
           <section v-if="account.extras?.maxes?.length" class="mt-10">
             <h2 class="text-xl font-semibold text-highlighted">{{ t('max.title') }}</h2>
             <p class="mb-2 text-toned text-pretty">{{ t('max.text') }}</p>

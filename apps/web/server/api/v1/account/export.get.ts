@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm'
 import { withOrganization } from '../../../db/client.ts'
-import { client, exercise, lead, member, program } from '../../../db/schema.ts'
+import { client, exercise, lead, member, pathTemplate, program } from '../../../db/schema.ts'
 import { audit, exportClient } from '../../../services/account.ts'
 import { exportGroups } from '../../../services/groups.ts'
 import { teamOf } from '../../../services/team.ts'
@@ -30,6 +30,7 @@ export default defineEventHandler(async (event) => {
       requests: await tx.select().from(lead).where(eq(lead.organizationId, id)),
       exercises: await tx.select().from(exercise).where(eq(exercise.organizationId, id)),
       programs: await tx.select({ name: program.name, clientId: program.clientId, draft: program.draft }).from(program).where(eq(program.organizationId, id)),
+      paths: await tx.select({ name: pathTemplate.name, note: pathTemplate.note, weeks: pathTemplate.weeks, content: pathTemplate.content }).from(pathTemplate).where(eq(pathTemplate.organizationId, id)),
       team: await teamOf(tx, id),
       groups,
       clients: await Promise.all(clients.map(async c => ({ id: c.id, privateNote: c.privateNote, ...await exportClient(tx, id, c.id) }))),

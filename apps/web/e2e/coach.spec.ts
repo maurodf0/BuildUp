@@ -373,6 +373,38 @@ test('calorie: ciclizzazione, media della settimana e integrazione arrivano inte
   await expect(page.getByRole('button', { name: 'Diverso per giorno' })).toHaveAttribute('aria-pressed', 'true')
 })
 
+test('calorie: cambiare idea tra i modi riporta i numeri di partenza, e ciò che si scrive conta nella media', async ({ coach }) => {
+  const { page, clientId } = coach
+  await page.goto(`/clienti/${clientId}?vista=calorie`)
+  const mode = (name: string) => page.getByRole('button', { name, exact: true }).click()
+  const kcal = page.getByLabel('Calorie al giorno', { exact: true })
+  const all = async () => Promise.all(['Calorie al giorno', 'Proteine', 'Carboidrati', 'Grassi'].map(x => page.getByLabel(x, { exact: true }).inputValue()))
+  await kcal.fill('2180')
+  await page.getByLabel('Proteine', { exact: true }).fill('150')
+  const start = await all()
+  // Prima tornava la giornata con più carboidrati, e a ogni giro le calorie salivano.
+  for (let i = 0; i < 3; i++) {
+    await mode('Ciclizza i carboidrati')
+    await mode('Ciclizza i carboidrati')
+    await expect(page.getByLabel('Calorie al giorno, Carboidrati alti')).not.toHaveValue('2180')
+    await mode('Uguale ogni giorno')
+    expect(await all()).toEqual(start)
+  }
+  await mode('Ciclizza i carboidrati')
+  await mode('Giorni on e off')
+  await expect(page.getByLabel('Calorie al giorno, Giorno on')).toHaveValue('2180')
+  await mode('Diverso per giorno')
+  await expect(page.getByLabel('Calorie al giorno, Carboidrati alti')).toBeVisible()
+  await mode('Uguale ogni giorno')
+  expect(await all()).toEqual(start)
+  // Da qui i numeri sono cambiati: torna la loro media, non quella vecchia.
+  await mode('Giorni on e off')
+  await page.getByLabel('Calorie al giorno, Giorno on').fill('2800')
+  await page.getByLabel('Calorie al giorno, Giorno off').fill('2100')
+  await mode('Uguale ogni giorno')
+  await expect(kcal).toHaveValue('2400')
+})
+
 test('progressione: una regola per tutta la scheda, salvata e tolta', async ({ coach }) => {
   const { page } = coach
   const program = await newProgram(coach)

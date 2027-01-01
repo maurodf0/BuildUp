@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { newId } from '@buildup/shared'
+import type { Moment } from '@buildup/shared'
 
 /** Il cliente si riprende, il coach commenta. Il file va diretto all'archivio privato: qui serve la rete. */
-interface FormVideo { id: string, exerciseName: string, note: string, createdAt: string, reply: string | null, url: string }
+interface FormVideo { id: string, exerciseName: string, note: string, createdAt: string, reply: string | null, repliedAt: string | null, /** Assente nei server precedenti. */ moments?: Moment[], url: string }
 const MAX = 100_000_000
 const TYPES = ['video/mp4', 'video/webm', 'video/quicktime']
 const { t } = useI18n()
@@ -92,10 +93,10 @@ async function remove() {
         <ul v-if="videos?.length" class="mt-10 space-y-9">
           <li v-for="v in videos" :key="v.id">
             <div class="mb-2 flex items-center gap-3"><div class="flex-1 min-w-0"><h2 class="text-lg font-semibold text-highlighted">{{ v.exerciseName }}</h2><p class="text-sm text-muted">{{ format.shortDay(Date.parse(v.createdAt)) }}</p></div><UButton variant="ghost" color="neutral" size="xl" icon="i-lucide-trash-2" :aria-label="t('technique.remove', { name: v.exerciseName })" @click="removing = v" /></div>
-            <video :src="v.url" controls playsinline preload="metadata" class="w-full max-h-[60dvh] rounded-3xl bg-black object-contain" />
+            <MomentPlayer :src="v.url" :label="v.exerciseName" :moments="v.moments ?? []" :title="t('technique.moments', { coach: account.extras?.coach ?? '' })" :go-to="time => t('technique.goTo', { time })" />
             <p v-if="v.note" class="mt-3 text-toned whitespace-pre-line">{{ v.note }}</p>
             <div v-if="v.reply" class="mt-3 rounded-3xl tone-button text-white p-5"><h3>{{ t('technique.from', { coach: account.extras?.coach ?? '' }) }}</h3><p class="mt-1 text-lg font-medium whitespace-pre-line text-pretty">{{ v.reply }}</p></div>
-            <p v-else class="mt-2 text-muted">{{ t('technique.waiting') }}</p>
+            <p v-else-if="!v.repliedAt" class="mt-2 text-muted">{{ t('technique.waiting') }}</p>
           </li>
         </ul>
       </ConsentGate>

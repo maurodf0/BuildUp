@@ -1,14 +1,17 @@
-import { attendance, datedPhases, packageState } from '@buildup/shared'
+import { addDays, attendance, datedPhases, loadJump, packageState, pathEnd, weekStart } from '@buildup/shared'
 import type { Day } from '@buildup/shared'
-import { and, asc, desc, eq, gte, isNotNull, isNull, lte, max, sql } from 'drizzle-orm'
-import { check, client, formVideo, invite, lead, painReport, program, programVersion, review, workoutSession } from '../../db/schema.ts'
+import { and, asc, count, desc, eq, gte, isNotNull, isNull, lte, max, sql } from 'drizzle-orm'
+import { check, client, clientPath, exercise, formVideo, invite, lead, painReport, program, programVersion, review, setLog, workoutSession } from '../../db/schema.ts'
 import { eventsOf } from '../../services/groups.ts'
 import { increasesOf } from '../../services/increases.ts'
+import { advancePaths } from '../../services/paths.ts'
+import { stallsOf } from '../../services/stalls.ts'
 import { testsOf } from '../../services/maxes.ts'
 import { packagesOf } from '../../services/packages.ts'
 
 const DAY = 86_400_000
 export default coachHandler({}, async ({ tx, organizationId }) => {
+  await advancePaths(tx, organizationId)
   const people = await tx.select({
     id: client.id, name: client.name, joined: isNotNull(client.userId), person: client.person, phases: client.phases, createdAt: client.createdAt,
     lastWorkoutAt: max(workoutSession.startedAt),
@@ -44,7 +47,9 @@ export default coachHandler({}, async ({ tx, organizationId }) => {
   const requests = await tx.select({ id: lead.id, name: lead.name, state: lead.state, nextOn: lead.nextOn, createdAt: lead.createdAt }).from(lead)
     .where(and(eq(lead.organizationId, organizationId), sql`(${lead.state} = 'new' or (${lead.state} in ('contacted', 'trial') and ${lead.nextOn} <= current_date + 1))`)).orderBy(asc(lead.createdAt)).limit(50)
 
-  const increases = Map.groupBy(await increasesOf(tx, organizationId), i => i.clientId)
+  const raises = await increasesOf(tx, organizationId)
+  const increases = Map.groupBy(raises, i => i.clientId)
+  const stalls = Map.groupBy(await stallsOf(tx, organizationId, raises), s => s.clientId)
   const videos = await tx.select({ id: formVideo.id, clientId: client.id, name: client.name, exercise: formVideo.exerciseName, createdAt: formVideo.createdAt }).from(formVideo)
     .innerJoin(client, and(eq(client.organizationId, organizationId), eq(client.id, formVideo.clientId), isNull(client.archivedAt)))
     .where(and(eq(formVideo.organizationId, organizationId), isNotNull(formVideo.uploadedAt), isNull(formVideo.repliedAt))).orderBy(asc(formVideo.createdAt)).limit(50)
@@ -81,9 +86,32 @@ export default coachHandler({}, async ({ tx, organizationId }) => {
     const a = attendance((byClient.get(p.id) ?? []).map(r => r.startedAt.getTime()), p.person?.days ?? days.find(d => d.clientId === p.id)?.n ?? null)
     return a.slowing ? [{ id: p.id, name: p.name, recent: a.recent, before: a.before }] : []
   })
+  /** Serie e kg di ogni allenamento delle ultime sei settimane, per riconoscere chi ha aumentato di colpo. */
+  const loads = await tx.select({
+    clientId: workoutSession.clientId, at: workoutSession.startedAt, sets: count(setLog.id),
+    volume: sql<number>`coalesce(sum(case when ${exercise.measure} = 'seconds' then 0 else ${setLog.weightKg} * ${setLog.amount} + (select coalesce(sum((x ->> 'weightKg')::numeric * (x ->> 'amount')::numeric), 0) from jsonb_array_elements(${setLog.extra}) x) end), 0)::float`,
+  }).from(workoutSession).innerJoin(setLog, and(eq(setLog.organizationId, organizationId), eq(setLog.sessionId, workoutSession.id), isNull(setLog.deletedAt))).leftJoin(exercise, eq(exercise.id, setLog.exerciseId))
+    .where(and(eq(workoutSession.organizationId, organizationId), eq(workoutSession.status, 'completed'), gte(workoutSession.startedAt, new Date(addDays(weekStart(Date.now()), -35))))).groupBy(workoutSession.id)
+  const weeks = Array.from({ length: 6 }, (_, i) => addDays(weekStart(Date.now()), (i - 5) * 7))
+  const jumps = [...Map.groupBy(loads, l => l.clientId)].flatMap(([id, list]) => {
+    const jump = names.has(id) && loadJump(weeks.map((at) => {
+      const own = list.filter(l => weekStart(l.at.getTime()) === at)
+      return { at, sets: own.reduce((n, l) => n + l.sets, 0), volume: own.reduce((n, l) => n + l.volume, 0) }
+    }))
+    return jump ? [{ id, name: names.get(id)!, ...jump }] : []
+  })
+  interface PathNote { id: string, name: string, title: string, programId: string | null, on: string, state: 'late' | 'ending' }
+  const paths = (await tx.select({ clientId: clientPath.clientId, title: clientPath.name, startsOn: clientPath.startsOn, weeks: clientPath.weeks, steps: clientPath.steps }).from(clientPath).where(and(eq(clientPath.organizationId, organizationId), isNull(clientPath.stoppedAt)))).flatMap((p): PathNote[] => {
+    const person = names.get(p.clientId)
+    if (!person) return []
+    const end = pathEnd(p.startsOn, p.weeks)
+    const late = p.steps.find(s => s.kind === 'program' && s.state === 'waiting' && s.on <= today)
+    if (late) return [{ id: p.clientId, name: person, title: late.name, programId: late.programId!, on: late.on, state: 'late' }]
+    return end >= today && end <= soon ? [{ id: p.clientId, name: person, title: p.title, programId: null, on: end, state: 'ending' }] : []
+  })
   // Da quattro ore fa: chi ha appena finito deve ancora fare l'appello.
   const events = await eventsOf(tx, organizationId, { from: new Date(Date.now() - DAY / 6), to: new Date(Date.now() + DAY) })
-  return { events, steps, tests: await testsOf(tx, organizationId), reviews, pains, certificates, phases, slowing, clients: people.length, waiting: people.filter(p => !p.joined).map(p => ({ id: p.id, name: p.name })), trained, idle, checks, expiring, renewals, requests, videos, packages,
+  return { events, steps, jumps, paths, stalls: [...stalls].map(([id, list]) => ({ id, name: list[0]!.client, exercises: list.map(s => s.exercise) })), tests: await testsOf(tx, organizationId), reviews, pains, certificates, phases, slowing, clients: people.length, waiting: people.filter(p => !p.joined).map(p => ({ id: p.id, name: p.name })), trained, idle, checks, expiring, renewals, requests, videos, packages,
     increases: [...increases].map(([id, list]) => ({ id, name: list[0]!.client, count: list.length })),
     rhythm: people.filter(p => p.joined).map(p => ({ id: p.id, name: p.name, times: (byClient.get(p.id) ?? []).map(r => r.startedAt.getTime()) })) }
 })

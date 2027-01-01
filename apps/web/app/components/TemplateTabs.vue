@@ -1,0 +1,16 @@
+<script setup lang="ts">
+const { t } = useI18n()
+const route = useRoute()
+const items = [{ to: '/schede', label: t('path.programs') }, { to: '/percorsi', label: t('path.title') }]
+</script>
+
+<template>
+  <nav :aria-label="t('path.tabs')" class="flex gap-1.5 mb-5">
+    <NuxtLink
+      v-for="i in items" :key="i.to" :to="i.to" :aria-current="route.path === i.to ? 'page' : undefined"
+      class="h-10 px-4 inline-flex items-center rounded-full font-medium transition-colors duration-100" :class="route.path === i.to ? 'tone-button text-white' : 'text-toned hover:bg-muted'"
+    >
+      {{ i.label }}
+    </NuxtLink>
+  </nav>
+</template>

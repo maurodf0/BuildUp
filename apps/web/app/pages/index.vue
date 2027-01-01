@@ -26,10 +26,13 @@ interface Today {
   certificates: (Person & { on: string, expired: boolean })[]
   phases: (Person & { kind: PhaseKind, startsOn: string })[]
   slowing: (Person & { recent: number, before: number })[]
+  stalls: (Person & { exercises: string[] })[]
+  jumps: (Person & { kind: 'sets' | 'volume', at: number, value: number, usual: number })[]
+  paths: (Person & { title: string, programId: string | null, on: string, state: 'late' | 'ending' })[]
   expiring: { id: string, clientId: string, name: string, title: string, endsOn: string }[]
 }
 const { t } = useI18n()
-const { date, decimal, longDate, number, relative, time } = useWhen()
+const { date, decimal, longDate, number, relative, shortDate, time } = useWhen()
 const { data, error, status, refresh } = useFetch<Today>('/api/v1/today', { key: 'today' })
 const todays = computed(() => data.value?.trained.filter(s => isoDay(new Date(s.startedAt)) === isoDay()) ?? [])
 /** Due settimane di tutti, prima chi si è allenato di meno: è da lì che conviene guardare. */
@@ -47,6 +50,7 @@ const tasks = computed<Task[]>(() => {
   const d = data.value
   if (!d) return []
   const dates: Task[] = [
+    ...d.paths.map(p => ({ key: `percorso-${p.id}`, id: p.id, name: p.name, on: p.on, icon: 'i-lucide-route', text: t(`today.path.${p.state}`, { name: p.title, when: relative(p.on) }), to: p.programId ? `/schede/${p.programId}` : `/clienti/${p.id}?vista=schede`, action: p.state === 'late' ? 'complete' : 'open' })),
     ...d.phases.map(p => ({ key: `fase-${p.id}`, id: p.id, name: p.name, on: p.startsOn, icon: 'i-lucide-calendar-range', text: t('today.phaseText', { name: t(`phase.${p.kind}`), when: relative(p.startsOn) }), to: `/clienti/${p.id}?vista=schede`, action: 'prepare' })),
     ...d.certificates.map(p => ({ key: `cert-${p.id}`, id: p.id, name: p.name, on: p.on, icon: 'i-lucide-file-heart', text: t(p.expired ? 'today.certificateExpired' : 'today.certificateText', { when: relative(p.on) }), to: `/clienti/${p.id}?vista=partenza`, action: 'open' })),
     ...d.expiring.map(p => ({ key: p.id, id: p.clientId, name: p.name, on: p.endsOn, icon: 'i-lucide-calendar-clock', text: `${p.title}, ${t('today.ends', { when: relative(p.endsOn) })}`, to: `/schede/${p.id}`, action: 'renew' })),
@@ -61,6 +65,8 @@ const tasks = computed<Task[]>(() => {
     ...d.reviews.map(r => ({ key: `recensione-${r.id}`, id: r.id, name: r.name, kind: 'reply' as const, icon: 'i-lucide-quote', text: t('today.reviewText', { when: relative(r.sentAt) }), to: `/clienti/${r.id}?vista=note`, action: 'read' })),
     ...d.tests.map(x => ({ key: `test-${x.sessionId}-${x.slotId}`, id: x.clientId, name: x.client, kind: 'loads' as const, icon: 'i-lucide-weight', text: t('today.testText', { name: x.exercise, kg: decimal(x.to) }), to: `/clienti/${x.clientId}`, action: 'confirm' })),
     ...d.increases.map(x => ({ key: `carichi-${x.id}`, id: x.id, name: x.name, kind: 'loads' as const, icon: 'i-lucide-trending-up', text: t('today.increaseCount', { n: x.count }, x.count), to: `/clienti/${x.id}`, action: 'confirm' })),
+    ...d.stalls.map(x => ({ key: `fermi-${x.id}`, id: x.id, name: x.name, kind: 'loads' as const, icon: 'i-lucide-move-right', text: t('today.stallText', { names: x.exercises.slice(0, 2).join(', '), n: x.exercises.length - 2 }, x.exercises.length), to: `/clienti/${x.id}`, action: 'confirm' })),
+    ...d.jumps.map(x => ({ key: `salto-${x.id}`, id: x.id, name: x.name, kind: 'loads' as const, icon: 'i-lucide-chart-no-axes-column-increasing', text: t(`load.jump.${x.kind}`, { value: number(x.value), usual: number(x.usual), when: shortDate(x.at) }), to: `/clienti/${x.id}?vista=progressi`, action: 'open' })),
     ...d.idle.map(p => ({ key: `fermo-${p.id}`, id: p.id, name: p.name, kind: 'contact' as const, icon: 'i-lucide-moon', text: p.lastWorkoutAt ? t('today.lastWorkout', { when: relative(p.lastWorkoutAt) }) : t('today.neverTrained'), to: `/clienti/${p.id}`, action: 'open' })),
     ...d.slowing.map(p => ({ key: `rallenta-${p.id}`, id: p.id, name: p.name, kind: 'contact' as const, icon: 'i-lucide-trending-down', text: t('today.slowingText', { recent: number(p.recent), before: number(p.before) }), to: `/clienti/${p.id}`, action: 'open' })),
     ...dates,
