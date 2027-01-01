@@ -134,6 +134,9 @@ il database stesso rifiuta un riferimento tra organizzazioni diverse.
 | `check_template`, `check_assignment`, `check_response` | domande versionate, risposta del coach |
 | `measurement`, `photo` | valore numeric; chiave S3 privata |
 | `consent` | tipo, versione del testo, data, revoca |
+| `path_template`, `client_path` | percorso pronto; copia assegnata a un cliente, con i passi già datati e il loro stato |
+| `client_goal` | carico o peso corporeo, valore numeric, inizio e scadenza |
+| `form_video.moments` | istante, commento e segni sul video, come dati: il file non cambia |
 | `subscription`, `audit_log` | stato Stripe; accessi ed eliminazioni, senza contenuti sensibili |
 
 **Schede come documento.** Bozza e versioni pubblicate sono un JSONB validato da Zod
@@ -230,7 +233,7 @@ Clienti ── Importa da Excel
         ├─ Aderenza di tutti
         └─ Dettaglio: panoramica, aderenza, scheda, storico, progressi, check, note, recensione
 Editor schede (da cliente o da modello), con i blocchi pronti
-Modelli
+Modelli ── Percorsi pronti: schede, check, obiettivi e fasi
 Libreria esercizi
 Check: moduli e risposte
 Impostazioni: profilo, abbonamento, dati e privacy
@@ -316,6 +319,10 @@ Nulla in questo piano equivale a una dichiarazione di conformità.
 31. **Gruppi:** risposte e presenze le vede solo il coach. Va verificata la conservazione.
 32. **App del coach:** i dati dei clienti compaiono su un telefono personale, anche se non vi restano. Servono regole su blocco dello schermo e smarrimento.
 33. **Test del massimale:** è uno sforzo elevato. Va verificato quali avvertenze servono e quando è richiesto un certificato.
+34. **Obiettivi con una data:** il coach può fissare un peso corporeo da raggiungere. Va verificato se serve un consenso a parte e quali avvertenze dare.
+35. **Percorsi che avanzano da soli:** una scheda può partire senza che il coach la riguardi quel giorno. Va chiarito nelle condizioni chi ne risponde.
+36. **Salto del carico di lavoro:** è descritto come segnale da valutare. Va verificato che il testo non faccia pensare a una previsione di infortunio.
+37. **Segni sui video:** commento e angoli possono descrivere la condizione fisica di una persona. Vanno inclusi nell'informativa e nella conservazione dei video.
 
 ## 10. Decisioni aperte
 

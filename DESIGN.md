@@ -34,10 +34,14 @@ Denso e calmo: il colore non riempie, segna. In Oggi una persona compare una vol
 
 Bianco e nero, un solo blu. Il colore non decora: segna l'azione principale, la riga che hai appena scritto e le serie arrivate al coach. L'apertura ha un solo testo e due composizioni con schermate vere: da 1024 px il pannello del coach con il telefono davanti, su fondo della pagina; sotto, due telefoni inclinati su fondo scuro con luce blu. L'editor da provare viene subito dopo. Le sezioni scure sono due: "palestra di sera", con tre telefoni che escono dal bordo basso e la stessa luce blu dell'apertura, e quella finale. Chi arriva con clienti da un altro programma e chi si allena da solo hanno una sezione ciascuno, su grigio chiaro, con le loro schermate. L'unico altro colore lo sceglie chi visita, provando il proprio marchio. Nessun numero, cliente o giudizio inventato.
 
+Il percorso si prova scorrendo dodici settimane: cambia solo ciò che parte. Carichi fermi e obiettivi sono ritagli veri del pannello, con una versione stretta per il telefono.
+
 ## Grafici
 
 Una sola serie, nel colore corrente, con l'ultimo valore scritto in chiaro e una tabella equivalente per lettori di schermo (`LineChart`).
 
 Aderenza: un solo colore, più pieno dove si è più vicini a ciò che era chiesto, con la cifra sempre scritta. Niente rosso: un allenamento saltato non è un errore.
+
+Obiettivi: una barra dalla partenza al traguardo e una tacca dove si dovrebbe essere oggi; lo stato è sempre scritto. Segni sui video: gialli con contorno scuro, leggibili su qualunque immagine.
 
 I token sono in `packages/ui/app/assets/css/tokens.css`.

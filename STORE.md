@@ -23,6 +23,7 @@ Serve un Mac con Xcode: qui il progetto è stato generato ma mai compilato.
 | Allenamenti e note | Funzione principale | Sì |
 | Misure, risposte ai check | Solo con consenso | No |
 | Calorie mangiate | Solo con consenso | No |
+| Obiettivi con una data, anche di peso | Funzione scelta dal coach o dall'utente | No |
 | Foto | Solo con consenso | No |
 | Recensione e nome da mostrare | Solo con consenso; diventa pubblica | No |
 | Errori tecnici, senza identificativi | Affidabilità | Sì |
@@ -41,7 +42,8 @@ Nessuna pubblicità, nessun tracciamento, nessun dato a terzi oltre ai fornitori
 4. Link d'invito aperto da un messaggio.
 5. Foto da fotocamera e galleria.
 6. Promemoria allenamento all'ora scelta, anche dopo un riavvio e con il risparmio energetico.
-7. TalkBack e VoiceOver, testo ingrandito, uso con una mano.
+7. Commento su un video: il tocco su un momento porta al fotogramma giusto e i segni sono al loro posto.
+8. TalkBack e VoiceOver, testo ingrandito, uso con una mano.
 
 ## Notifiche del coach
 Il codice è pronto e resta spento finché mancano questi passaggi, tutti gratuiti.

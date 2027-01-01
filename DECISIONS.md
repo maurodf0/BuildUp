@@ -123,3 +123,12 @@ Scelte minori, prese senza chiedere conferma. Quelle costose da cambiare sono in
 | 2026-12-31 | L'aderenza si calcola ogni volta dai dati e non si salva | Correggere un allenamento corregge anche il conto; nessun punteggio resta archiviato |
 | 2026-12-31 | Gli allenamenti chiesti sono i giorni di una settimana della scheda, se il coach non indica altro | La scheda è in sequenza e non ha giorni fissi: è il numero più vicino a ciò che è stato chiesto |
 | 2026-12-31 | La settimana in corso non entra nell'aderenza, e un allenamento in più non compensa una settimana saltata | Chi si allena il venerdì non è in ritardo il mercoledì |
+| 2027-01-01 | Un percorso assegnato è una copia: cambiare il modello non tocca chi lo sta seguendo | Nessuna sorpresa a metà programma; il coach riassegna se vuole |
+| 2027-01-01 | Del percorso parte subito solo la prima scheda; le altre restano bozze fino al loro giorno | Il coach può adattarle a ogni persona prima che arrivino |
+| 2027-01-01 | Su un carico fermo BUILDUP propone, il coach sceglie | La scheda non cambia mai da sola |
+| 2027-01-01 | In una settimana di scarico un carico non è mai "fermo" | È previsto che non salga |
+| 2027-01-01 | Il salto del carico di lavoro è un segnale, senza percentuali di rischio | Non ci sono basi per prevedere un infortunio da questi numeri |
+| 2027-01-01 | Un obiettivo si dice raggiunto solo con una serie vera; la stima oltre il traguardo è "ci siamo" | Una stima non è un carico sollevato |
+| 2027-01-01 | I segni sul video sono dati disegnati sopra, non un nuovo file | Nessuna copia del video di una persona, e il commento arriva subito |
+| 2027-01-01 | Passando da un modo all'altro delle calorie tornano i numeri di partenza; se sono stati cambiati vale la media della settimana | Tornare a "Uguale ogni giorno" prendeva la giornata più ricca di carboidrati e a ogni giro le calorie salivano |
+| 2027-01-01 | Il sito non promette i video di tecnica commentati | Online restano spenti finché manca l'archivio dei file |

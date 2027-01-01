@@ -139,13 +139,26 @@ test('le pagine per gli store ci sono', async ({ page }) => {
 
 test('le novità ci sono, con le loro schermate', async ({ page }) => {
   await page.goto('/')
-  for (const name of ['Porta con te i clienti che hai già.', 'Ti alleni senza coach? L\'app funziona anche così.']) await expect(page.getByRole('heading', { name })).toBeVisible()
-  for (const image of await page.locator('#arrivi img, #da-solo img').all()) {
+  for (const name of ['Porta con te i clienti che hai già.', 'Dodici settimane, preparate una volta.', 'Il carico non sale più? Scegli tu la mossa.', 'Ti alleni senza coach? L\'app funziona anche così.']) await expect(page.getByRole('heading', { name })).toBeVisible()
+  for (const image of await page.locator('#arrivi img, #da-solo img, #fermi img').all()) {
     await image.scrollIntoViewIfNeeded()
-    await expect.poll(() => image.evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth)).toBeGreaterThan(700)
+    await expect.poll(() => image.evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth)).toBeGreaterThan(600)
   }
   await page.getByText('Si può usare senza un coach?').click()
   await expect(page.getByText(/scegli "Mi alleno da solo"/)).toBeVisible()
+})
+
+test('il percorso si scorre, anche da tastiera, e dice cosa parte', async ({ page }) => {
+  await page.goto('/')
+  const week = page.getByRole('slider', { name: 'Settimana del percorso' })
+  await week.scrollIntoViewIfNeeded()
+  const section = page.locator('#percorsi')
+  await expect(section.getByText('Parte la scheda Base, con 3 allenamenti')).toBeVisible()
+  for (let i = 0; i < 4; i++) await week.press('ArrowRight')
+  await expect(section.getByText('Parte la scheda Forza, al posto di Base.')).toBeVisible()
+  await week.press('End')
+  await expect(section.getByText('Arriva il check, con sette giorni per compilarlo.')).toBeVisible()
+  await expect(week).toHaveAttribute('aria-valuetext', /^Settimana 12 di 12/)
 })
 
 test('chi scrive prima che la pagina sia pronta non perde nulla', async ({ page }) => {
